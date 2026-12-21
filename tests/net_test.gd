@@ -80,6 +80,12 @@ func _exercise() -> void:
 	if aid == bid or state[1].players[aid].name != "Ana" or state[0].players[bid].name != "Ben":
 		_error("Asignación de identificadores")
 		return
+	a.send_input({"action":"crouch"})
+	if not await _until(func(): return state[0].self.stance == "crouched" and state[1].players[aid].stance == "crouched", "Postura agachada replicada a ambos clientes"):
+		return
+	a.send_input({"action":"crouch"})
+	if not await _until(func(): return state[0].self.stance == "standing" and state[1].players[aid].stance == "standing", "Postura de pie replicada a ambos clientes"):
+		return
 	duplicate.join_server("127.0.0.1", "Clon", tokens[0], port)
 	if not await _until(func(): return denied and server._users.size() == 2, "Rechazo de identidad duplicada"):
 		return

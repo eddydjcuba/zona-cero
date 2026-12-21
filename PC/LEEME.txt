@@ -19,6 +19,7 @@ Usa una red de confianza. Esta alfa no incluye cifrado de transporte, cuentas ni
 CONTROLES
 WASD             Moverte
 Mayús            Correr
+C                Agacharte / levantarte
 Ratón            Apuntar al torso
 Clic izquierdo   Disparar, mantener para repetir
 Rueda            Zoom

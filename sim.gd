@@ -161,6 +161,7 @@ func _spawn(p, first: bool):
 		"food":1, "water":1, "med":1, "shield":0.0 if p.bot else 4.0,
 		"weapon":"pistol", "primary":null, "guns":{"pistol":{"mag":12, "reserve":36}},
 		"reload":0.0, "cooldown":0.0, "use_delay":0.0, "exhausted":false,
+		"stance":"standing",
 		"intent":{}, "action":"", "tap":false, "target":0, "goal":point, "rethink":0.0,
 		"route":PackedVector2Array(), "next_shot":0.0, "alert":0.0, "patrol":0.0
 	}, true)
@@ -273,6 +274,8 @@ func _reload(p):
 
 func _perform(p, action):
 	match action:
+		"crouch":
+			p.stance = "standing" if p.stance == "crouched" else "crouched"
 		"loot":
 			_loot(p)
 		"reload":
@@ -457,13 +460,15 @@ func _ai(p) -> Dictionary:
 
 func _move(p, intent, dt):
 	var direction = Vector2(intent.get("dx",0), intent.get("dy",0)).limit_length()
-	var sprint = direction != Vector2.ZERO and intent.get("sprint",false) and not p.exhausted
+	var sprint = direction != Vector2.ZERO and intent.get("sprint",false) and not p.exhausted and p.stance == "standing"
 	p.stamina = clampf(p.stamina + dt * (-19.0 if sprint else 12.0), 0, 100)
 	if p.stamina <= 0:
 		p.exhausted = true
 	elif p.stamina >= 25:
 		p.exhausted = false
 	var speed = 6.3 if sprint else 3.8
+	if p.stance == "crouched":
+		speed = 2.0
 	if p.bot:
 		speed = (2.9 if p.target else 1.2) if p.infected else 2.35
 	var delta = direction * speed * dt
@@ -518,7 +523,7 @@ func step(dt: float):
 
 
 const PUBLIC = ["id","name","bot","infected","x","y","angle","alive","hp","armor","hunger",
-	"thirst","stamina","kills","time","weapon","primary","med","food","water","reload","shield"]
+	"thirst","stamina","kills","time","weapon","primary","med","food","water","reload","shield","stance"]
 
 
 func snapshot() -> Dictionary:
@@ -607,6 +612,7 @@ func save_character(id: int) -> Dictionary:
 	if p and not p.bot:
 		for field in SAVE:
 			data[field] = p[field]
+		data.stance = p.stance
 	return data.duplicate(true)
 
 
@@ -621,6 +627,8 @@ func load_character(id: int, data: Dictionary) -> void:
 				return
 		elif typeof(value) != typeof(p[field]) or (value is float and not is_finite(value)):
 			return
+	if data.has("stance") and data.stance not in ["standing", "crouched"]:
+		return
 	if data.weapon != "pistol" and data.weapon != data.primary:
 		return
 	for field in ["hp", "armor", "hunger", "thirst", "stamina"]:
@@ -640,6 +648,7 @@ func load_character(id: int, data: Dictionary) -> void:
 	var spawn_position = _pos(p)
 	for field in SAVE:
 		p[field] = data[field]
+	p.stance = data.get("stance", "standing") if data.get("stance", "standing") in ["standing", "crouched"] else "standing"
 	p.guns = data.guns.duplicate(true)
 	if not _free(_pos(p)):
 		p.x = spawn_position.x

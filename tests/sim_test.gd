@@ -19,12 +19,36 @@ func _ticks(game, count):
 
 func _init():
 	_combat()
+	_crouch()
 	_cover_and_loot()
 	_world_loot()
 	_survival()
 	_ai()
 	print("Simulación: ", checks, " comprobaciones, ", failures, " fallos.")
 	quit(int(failures > 0))
+
+func _crouch():
+	var game = Sim.new(0,0)
+	var id = game.add("Postura")
+	var player = game._players[id]
+	game.input(id, {"action":"crouch"})
+	game.step(DT)
+	_check(player.stance == "crouched" and game.snapshot().players[0].stance == "crouched", "agacharse y replicar postura")
+	var start = game._pos(player)
+	game.input(id, {"dx":1.0,"sprint":true})
+	_ticks(game,30)
+	_check(game._pos(player).distance_to(start) < 2.1 and player.stamina == 100, "avance agachado sin correr")
+	var saved = game.save_character(id)
+	var restored = Sim.new(0,0)
+	var next_id = restored.add("Postura")
+	restored.load_character(next_id, saved)
+	_check(restored._players[next_id].stance == "crouched", "persistencia de postura")
+	saved.erase("stance")
+	restored.load_character(next_id, saved)
+	_check(restored._players[next_id].stance == "standing", "guardado anterior de pie")
+	game.input(id, {"action":"crouch"})
+	game.step(DT)
+	_check(player.stance == "standing", "levantarse")
 
 
 func _combat():

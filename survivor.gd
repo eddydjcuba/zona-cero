@@ -2,6 +2,10 @@ extends Node3D
 ## Animation only. The shared simulation owns travel, ammunition and hit detection.
 signal footfall(point:Vector3,running:bool)
 const People=preload("res://people.gd")
+const CROUCH_CLIP=preload("res://models/crouch_animation.glb")
+const CROUCH_STEPS=16
+static var _crouch_samples:PackedVector2Array=PackedVector2Array()
+static var _kneel_offsets_shared:PackedFloat32Array=PackedFloat32Array()
 const THIGH=.414
 const SHIN=.418
 const SOLE=.118
@@ -33,6 +37,9 @@ var _carrier:Node3D
 var _since_shot=10.
 var _last_flash=0.
 var _kick=0.
+var _crouch: float = 0.0
+var _crouch_drop: float = 0.0
+var _crouch_pitch: float = 0.0
 
 func setup(p:Dictionary,local:bool):
 	_infected=p.infected
@@ -43,6 +50,25 @@ func setup(p:Dictionary,local:bool):
 	visual=People.HIGH_DETAIL[appearance].instantiate()
 	add_child(visual)
 	rig.attach(visual,People.HEIGHT[appearance])
+	if _crouch_samples.is_empty():
+		# Muestrear una vez el clip de Blender y liberar su rig auxiliar.
+		var clip:Node3D=CROUCH_CLIP.instantiate()
+		get_tree().root.add_child(clip)
+		var player:AnimationPlayer=clip.find_children("*","AnimationPlayer",true,false)[0]
+		var skeleton:Skeleton3D=clip.find_children("*","Skeleton3D",true,false)[0]
+		var hip=skeleton.find_bone("pelvis")
+		var spine=skeleton.find_bone("spine_03")
+		var rest_hip=skeleton.get_bone_global_rest(hip).origin.y
+		var rest_spine=skeleton.get_bone_global_rest(spine).basis.get_euler().x
+		var duration=player.get_animation("Crouch").length
+		player.play("Crouch")
+		for frame in CROUCH_STEPS+1:
+			player.seek(duration*frame/CROUCH_STEPS,true)
+			_crouch_samples.append(Vector2(maxf(0.0,rest_hip-skeleton.get_bone_global_pose(hip).origin.y),
+				maxf(0.0,skeleton.get_bone_global_pose(spine).basis.get_euler().x-rest_spine)))
+		_kneel_offsets_shared=PackedFloat32Array([clip.find_child("KneelFront",true,false).position.z,
+			clip.find_child("KneelRear",true,false).position.z])
+		clip.free()
 	People.dress(visual,_infected)
 	add_child(_legs)
 	add_child(_arms)
@@ -113,7 +139,8 @@ func _move_feet(delta: float, distance: float, run: float) -> void:
 	var stance := minf(0.52,0.36/step)
 	var bounce := cos((_stride-stance*0.45)*2*TAU)
 	var sway := cos((_stride-stance*0.45)*TAU)
-	var up := lerpf(0.902,0.825+0.012*bounce+run*(0.008+0.010*bounce),_weight)
+	var up := lerpf(0.902,0.825+0.012*bounce+run*(0.008+0.010*bounce),_weight) - _crouch_drop
+	var kneel := _crouch*(1.0-smoothstep(0.15,0.65,_pace))
 	# Transfer weight over the planted foot, easing lateral motion at speed.
 	var lean := -sway*lerpf(.025,.014,run)*_weight
 	_legs.position = _legs.basis*Vector3(0,up,lean)
@@ -143,6 +170,8 @@ func _move_feet(delta: float, distance: float, run: float) -> void:
 			var offset := lerpf(-1.,1.,smoothstep(.14,.91,u))-.24*sin(TAU*u)*run
 			target += axis*(step*stance*offset*_weight)
 			roll = (-0.20+0.33*u)*_weight - swing*(0.32+run*0.27)*sin(u*PI*1.46)
+		# Los apoyos de la rodilla vienen de los marcadores del clip de Blender.
+		target += _legs.basis.x*_kneel_offsets_shared[i]*kneel
 		var local := _legs.basis.transposed()*(target-position)-Vector3(0,up,lean)
 		var joint: Vector3 = _hips[i].position
 		# El apoyo no debe cruzar la pierna contraria al moverse de lado.
@@ -176,6 +205,12 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 		distance=0
 		speed=0
 	var moving := distance>0.00045 and speed>0.065
+	_crouch=move_toward(_crouch,1.0 if p.get("stance","standing")=="crouched" else 0.0,delta*4.0)
+	var sample=_crouch*CROUCH_STEPS
+	var before=mini(int(sample),CROUCH_STEPS-1)
+	var posture=_crouch_samples[before].lerp(_crouch_samples[before+1],sample-before)
+	_crouch_drop=posture.x
+	_crouch_pitch=posture.y
 	if moving:
 		_motion=travel.normalized()
 	_pace=lerpf(_pace,clampf(speed,0,6.3) if moving else 0.0,1-exp(-delta*15.0))
@@ -213,7 +248,7 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	_shoulder=lerp_angle(_shoulder,aim,1.-exp(-delta*24.))
 	var lag=clampf(angle_difference(aim,_shoulder),-.41,.41)
 	var facing=Basis(Vector3.UP,-aim)
-	var lean=-.012-.025*_weight-.075*run+.025*_kick
+	var lean=-.012-.025*_weight-.075*run+.025*_kick-_crouch_pitch
 	if _infected:lean-=.19+.068*sway
 	var pelvis=_legs.position+_legs.basis*Vector3(0,.037,.011*balance)
 	var hips=_legs.basis*Basis(Vector3.UP,.122*sway+.013*balance)*Basis(Vector3.RIGHT,.038*sway)*rig.ADAPT

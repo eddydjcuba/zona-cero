@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zona Cero · Paso Norte</title>
+<style>
+@font-face{font-family:Anton;src:url(../public/Anton-Regular.ttf)}
+@font-face{font-family:Barlow;src:url(../public/BarlowCondensed-SemiBold.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#101413;color:#f3efdf;font:19px Barlow,sans-serif}
+main{width:min(95%,1280px,calc((100svh - 188px)*16/9));min-width:min(95%,660px);margin:auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 0}
+h1{font:30px Anton,sans-serif;letter-spacing:.03em;margin:0}i{color:#ff702f;font-style:normal}
+select,a{background:#1f2522;border:1px solid #454b42;color:inherit;font:inherit;padding:8px 13px;text-decoration:none}
+a:hover,select:hover{border-color:#ff702f}
+section{position:relative;overflow:hidden;aspect-ratio:16/9;--split:37%;touch-action:none}
+img,input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+input{opacity:0;cursor:ew-resize}section:focus-within{outline:2px solid #ff702f}
+span{position:absolute;inset:0 auto 0 var(--split);width:2px;background:#ff702f}
+span:after{content:"◀  ▶";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:14px/42px sans-serif;width:42px;text-align:center;border-radius:50%;background:#ff702f;color:#141817}
+footer{color:#bfc4b8}a{color:#f3efdf}
+nav{display:flex;gap:7px;flex-wrap:wrap;padding-bottom:12px}nav a{padding:5px 12px}body{font-family:Barlow,Arial,sans-serif}</style>
+<main>
+<header><h1><i>///</i> ZONA CERO &nbsp; <i>1.5</i></h1>
+<div><select aria-label="Imagen izquierda" id="a"><option value="Antes">1.0 · Original</option><option value="Version11">1.1 · Ultra</option><option value="Version12">1.2 · Ultra</option><option selected value="Version13">1.3 · Ultra</option><option>Bajo</option><option>Medio</option><option>Alto</option><option>Ultra</option></select>
+ &nbsp; / &nbsp; <select aria-label="Imagen derecha" id="b"><option>Bajo</option><option>Medio</option><option>Alto</option><option value="Ultra" selected>1.5 · Ultra</option></select></div></header>
+<section><img id="right" alt="Vista derecha del cruce"><img id="left" alt="Vista izquierda del cruce"><span></span><input aria-label="Porcentaje visible de la imagen izquierda" type="range" value="37" min="0" max="100"></section>
+<footer>Arrastra la línea para comparar las versiones.<a href="Recorrido.mp4">▶ &nbsp; Ver recorrido en Ultra con sonido</a></footer>
+<nav><a href="Supervivientes.png">Supervivientes</a> <a href="Chalecos.png">Chalecos</a> <a href="Rostros.png">Rostros</a> <a href="Carrera.png">Carrera</a> <a href="Disparo.png">Disparo</a> <a href="Personaje.png">En el juego</a> <a href="Rover.png">Todoterreno</a> <a href="Refugio.png">Refugio</a> <a href="Bosque.png">Bosque</a> <a href="Graficos.png">Ajustes</a></nav></main>
+<script>
+const el = id => document.getElementById(id);
+const slider = document.querySelector('input');
+function show(){
+ el('left').src=el('a').value+'.png';
+ el('right').src=el('b').value+'.png';
+}
+el('a').onchange=el('b').onchange=show;
+slider.oninput=()=>slider.parentNode.style.setProperty('--split',slider.value+'%');
+show();
+</script></html>
+

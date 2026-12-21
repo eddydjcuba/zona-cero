@@ -1,0 +1,52 @@
+ZONA CERO    /    ALFA 1.5    /    WINDOWS x64
+
+Abre ZonaCero.exe. No necesitas instalar el editor ni Blender. Conserva todos los archivos de PC juntos.
+
+Para ver las cuatro apariencias, abre «Probar personajes.cmd» y elige Bruno, Inés, Darío o Vera. Esta elección funciona en entrenamiento. Los personajes en red reciben una apariencia estable según su identificador. Empiezan descalzos con camiseta y pantalón corto deportivos. Al recoger un chaleco con E, lo verás sobre el torso hasta que se agote su protección. La capa base es fija.
+
+ENTRENAMIENTO
+Elige Entrenamiento para entrar directamente al valle con 10 rivales controlados por el juego y 12 infectados. Esta partida empieza de cero al volver al menú. Cerca del primer punto de aparición, pulsa E para recoger el fusil. Llévate comida, busca agua y usa los edificios como cobertura. Los infectados acuden a los disparos.
+
+SERVIDOR DEDICADO Y PVP
+1. En un solo PC de la red, abre «Servidor dedicado.cmd». La consola indica la IP. Mantén esa ventana abierta incluso si sales del juego. Si Windows pide acceso, basta con permitir la red privada en la que quieres jugar.
+2. En ese PC abre ZonaCero.exe, elige Jugar en red y conecta a 127.0.0.1. Elige un nombre.
+3. Comparte la carpeta PC completa o el ZIP con los demás. Cada participante abre ZonaCero.exe desde su propio equipo y usa la IP local del servidor. Todos juegan en el mismo valle. El servidor admite 16 personas y usa UDP 27740.
+4. Para probar una segunda identidad en el mismo equipo, abre «Segundo jugador.cmd» y conecta a la misma IP. Usa el perfil Invitado.
+5. Sal del juego antes de cerrar el servidor. El mundo sigue activo mientras esté en ejecución, incluso sin jugadores. Los personajes desconectados quedan guardados fuera del mapa.
+
+Usa una red de confianza. Esta alfa no incluye cifrado de transporte, cuentas ni un servidor público. El perfil local identifica a tu personaje por dirección del servidor. Conserva la misma IP para volver a encontrarlo. No compartas los archivos de usuario.
+
+CONTROLES
+WASD             Moverte
+Mayús            Correr
+Ratón            Apuntar al torso
+Clic izquierdo   Disparar, mantener para repetir
+Rueda            Zoom
+E                Recoger el objeto más cercano
+R                Recargar
+1 / 2            Pistola / arma principal
+3 / 4 / 5        Botiquín / comida / agua
+M                Mapa y distancias
+Tab              Ver jugadores conectados y bajas
+Esc              Menú. Solo pausa en entrenamiento
+F11              Pantalla completa o ventana
+Intro            Reaparecer después de morir
+
+Al morir pierdes el equipo de esa vida. Otras personas pueden recoger el arma principal, el chaleco y parte de los consumibles. Los objetos caídos desaparecen tras 40 segundos. Los suministros del mapa se reponen a los 45 segundos.
+
+Los ajustes y partidas se guardan en %APPDATA%\Godot\app_userdata\Zona Cero. En el servidor, la carpeta jugadores contiene personajes, botín y tiempos de reaparición. Se guarda cada ocho segundos y al desconectar. Los bots y los infectados vuelven a generarse al reiniciar el servidor.
+
+GRÁFICOS
+En el menú principal, entra en Ajustes → Gráficos. Elige Bajo, Medio, Alto o Ultra. También puedes personalizar la resolución 3D, las sombras, el antialiasing, la vegetación, la iluminación y el posprocesado. Se guarda cada cambio automáticamente y se aplica al entrar al mapa. Restablecer recupera Alto, el perfil inicial de una instalación nueva.
+
+Ultra usa resolución 3D del 125 %, sombras de 4096, MSAA 4× y oclusión ambiental. Puedes subir manualmente la resolución al 150 %. Si tu PC va lento, prueba Bajo o reduce primero la resolución 3D. La interfaz mantiene su nitidez. Cada jugador puede usar su propia calidad en el mismo servidor.
+
+Acerca la cámara con la rueda para ver el agarre y el movimiento de la mano al recargar. En Paso Norte encontrarás el todoterreno al este del cruce. Los vehículos siguen siendo coberturas estáticas. Escucha los pasos al pasar del asfalto a la hierba o entrar en una casa.
+
+CRÉDITOS
+Motor Godot 4.6.3 y bibliotecas incluidas, con licencias en licencias/.
+Modelos propios y recursos adaptados en Blender 4.5.9 LTS.
+Portada original generada con ImageGen. Personajes de alta resolución procedentes de Grab3D bajo CC0. El esqueleto procedural procede de recursos MakeHuman CC0. Armas, poses y sonido creados para Zona Cero. Consulta licencias/PersonajesHD.txt y licencias/Personajes.txt.
+Texturas, panorámicas HDR y objetos de Poly Haven bajo CC0. Fuentes en licencias/PolyHaven.txt.
+Fuentes Anton y Barlow Condensed de Google Fonts bajo SIL OFL.
+Iconos de Lucide, adaptados en tamaño y color, bajo las licencias adjuntas.

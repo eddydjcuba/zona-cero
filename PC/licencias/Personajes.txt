@@ -1,0 +1,14 @@
+ZONA CERO 1.5 | CUERPOS Y MOVIMIENTO
+
+Los cuatro personajes se crearon en Blender con la topología, los ajustes
+anatómicos, las texturas de piel y el esqueleto de MakeHuman publicados bajo CC0
+por CharacterCreator. Fuentes originales en output, base_body.glb y
+base_body.joints.json. No se incluye código de CharacterCreator.
+
+https://github.com/kblood/CharacterCreator/blob/e41b9b4368fe923ea2d83e4e635b898ce233d815/LICENSE-NOTES.md
+https://github.com/kblood/CharacterCreator/tree/e41b9b4368fe923ea2d83e4e635b898ce233d815/output
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Las capas deportivas opacas, el chaleco, la adaptación de las mallas y las poses
+se crearon para Zona Cero. La textura de tejido figura en PolyHaven.txt.
+Consulta PersonajesHD.txt para la procedencia de los rostros.

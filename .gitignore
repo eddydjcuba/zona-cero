@@ -1,0 +1,13 @@
+.godot/
+PC/*.log
+*.blend1
+*.zip
+PC/*.exe
+PC/*.pck
+ZonaCero-Windows-x64/
+art/SurvivorsHD.blend
+art/Survivors.blend
+models/*.glb.import
+models/*.jpg.import
+models/*.png.import
+models/*.import

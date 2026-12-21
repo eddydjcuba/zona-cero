@@ -1,0 +1,21 @@
+ZONA CERO 1.5 | ROSTROS
+
+Se recortaron y ajustaron en Blender las cabezas de los siguientes modelos
+de Grab3D, publicados bajo CC0 1.0 y adaptados para Zona Cero.
+https://grab3d.com/license/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Bruno, Hiker
+https://grab3d.com/models/characters/hiker/
+Inés, Female Pilot
+https://grab3d.com/models/characters/female-pilot/
+Darío, Man in T-Shirt and Jeans
+https://grab3d.com/models/characters/man-in-t-shirt/
+Vera, Woman Base Mesh
+https://grab3d.com/models/characters/woman-base-character/
+
+El proveedor indica que parte de sus mallas comienza como borradores generados
+con Meshy y después pasa por limpieza y ajuste en Blender.
+https://grab3d.com/how-we-make-models/
+
+Para el cuerpo y el esqueleto consulta Personajes.txt.

@@ -1,0 +1,252 @@
+extends Node3D
+## Animation only. The shared simulation owns travel, ammunition and hit detection.
+signal footfall(point:Vector3,running:bool)
+const People=preload("res://people.gd")
+const THIGH=.414
+const SHIN=.418
+const SOLE=.118
+var rig=preload("res://human_pose.gd").new()
+var visual:Node3D
+var appearance=-1
+var online=false
+var _legs:=Node3D.new()
+var _hips=[Node3D.new(),Node3D.new()]
+var _knees=[Node3D.new(),Node3D.new()]
+var _feet=[Node3D.new(),Node3D.new()]
+var _arms:=Node3D.new()
+var _held:Node3D
+var _support=[Vector3.ZERO,Vector3.ZERO]
+var _planted=[false,false]
+var _pace:=0.
+var _weight:=0.
+var _motion:=Vector2.ZERO
+var _shoulder:=0.
+var _reload:=0.
+var _infected:=false
+var _gun:=""
+var _clock:=0.
+var _stride:=0.
+var _leg_dir:=0.
+var _last:=Vector2.ZERO
+var _last_armor=false
+var _carrier:Node3D
+var _since_shot=10.
+var _last_flash=0.
+var _kick=0.
+
+func setup(p:Dictionary,local:bool):
+	_infected=p.infected
+	_clock=p.id*.937
+	_last=Vector2(position.x,position.z)
+	_motion=Vector2.from_angle(p.angle)
+	if appearance<0:appearance=People.index_for(p,local,online)
+	visual=People.HIGH_DETAIL[appearance].instantiate()
+	add_child(visual)
+	rig.attach(visual,People.HEIGHT[appearance])
+	People.dress(visual,_infected)
+	add_child(_legs)
+	add_child(_arms)
+	for i in 2:
+		_legs.add_child(_hips[i])
+		_hips[i].position.z=(2*i-1)*.109
+		_hips[i].add_child(_knees[i])
+		_knees[i].position.y=-THIGH
+		_knees[i].add_child(_feet[i])
+		_feet[i].position.y=-SHIN
+	_equip(p.weapon)
+	_armor(p.armor>0)
+	pose(p,0.,0.,p.angle,0.)
+
+const WEAPONS=preload("res://sim.gd").weapons
+
+func _equip(gun:String):
+	_gun=gun
+	_reload=0.
+	_since_shot=10.
+	_last_flash=0.
+	if is_instance_valid(_held):
+		_held.queue_free()
+		_held=null
+	if not _infected and People.PROPS.has(gun):
+		_held=People.PROPS[gun].instantiate()
+		_arms.add_child(_held)
+
+func _armor(equipped:bool):
+	_last_armor=equipped
+	if equipped and not _infected:
+		if not is_instance_valid(_carrier):
+			_carrier=People.EQUIPMENT.torso.instantiate()
+			visual.add_child(_carrier)
+	elif is_instance_valid(_carrier):
+		_carrier.queue_free()
+		_carrier=null
+
+func muzzle()->Vector3:
+	return _arms.to_global(Vector3(People.REACH.get(_gun,.4),.07,0.))
+
+# Eje local Y hacia la articulación anterior. La rodilla flexiona hacia
+# delante incluso durante una zancada lateral o al retroceder.
+func _limb(direction: Vector3, side: Vector3) -> Basis:
+	var up := -direction.normalized()
+	return Basis(up.cross(side),up,side)
+
+func _solve_leg(i: int, ankle: Vector3, roll: float) -> void:
+	var vector: Vector3 = ankle - _hips[i].position
+	var distance := clampf(vector.length(),0.08,THIGH+SHIN-0.0001)
+	var span := vector.normalized()*distance
+	var side := span.cross(Vector3.RIGHT).normalized()
+	var reach := (THIGH*THIGH - SHIN*SHIN + distance*distance)/(2.0*distance)
+	var knee := span.normalized()*reach + side.cross(span).normalized()*sqrt(maxf(0,THIGH*THIGH-reach*reach))
+	var thigh := _limb(knee,side)
+	var calf := _limb(span-knee,side)
+	_hips[i].basis = thigh
+	_knees[i].basis = thigh.transposed()*calf
+	_feet[i].basis = calf.transposed()*Basis(Vector3.BACK,roll)
+
+func _move_feet(delta: float, distance: float, run: float) -> void:
+	# Una vuelta completa por cada dos pasos. A mayor velocidad aumenta
+	# el tiempo de vuelo, no la longitud de la pierna de apoyo.
+	var step := lerpf(0.68,1.14,smoothstep(0.0,3.8,_pace)) + run*0.42
+	if _infected: step *= 0.89
+	var advance := minf(0.495,distance/(2.0*step))
+	_stride = fposmod(_stride+advance,1.0)
+	var stance := minf(0.52,0.36/step)
+	var bounce := cos((_stride-stance*0.45)*2*TAU)
+	var sway := cos((_stride-stance*0.45)*TAU)
+	var up := lerpf(0.902,0.825+0.012*bounce+run*(0.008+0.010*bounce),_weight)
+	# Transfer weight over the planted foot, easing lateral motion at speed.
+	var lean := -sway*lerpf(.025,.014,run)*_weight
+	_legs.position = _legs.basis*Vector3(0,up,lean)
+	var axis := Vector3(_motion.x,0,_motion.y)
+	for i in 2:
+		var phase := fposmod(_stride+0.5*i,1.0)
+		var direction := -1.0 if i==0 else 1.0
+		var neutral := position+_legs.basis*Vector3(-0.031*direction,0,0.117*direction)
+		var target := neutral
+		var roll := 0.0
+		var swing := 0.0
+		var contact := phase<advance and _weight>0.28 and _pace>0.45
+		if phase<stance:
+			if not _planted[i] or contact:
+				_support[i] = neutral + axis*((stance-2.0*phase)*step*_weight)
+			if _weight<0.98:
+				_support[i] = _support[i].lerp(neutral,1.0-exp(-28.0*delta*(1.0-_weight)))
+			_planted[i]=true
+			target=_support[i]
+			# De talón a punta, manteniendo una arista de la suela en el suelo.
+			var u := phase/stance
+			roll = (0.13*(1.0-smoothstep(0,0.26,u))-0.20*smoothstep(0.63,1,u))*_weight
+		else:
+			_planted[i]=false
+			var u := (phase-stance)/(1.0-stance)
+			swing = sin(PI*u)*(1.0+.27*cos(PI*u))*_weight
+			var offset := lerpf(-1.,1.,smoothstep(.14,.91,u))-.24*sin(TAU*u)*run
+			target += axis*(step*stance*offset*_weight)
+			roll = (-0.20+0.33*u)*_weight - swing*(0.32+run*0.27)*sin(u*PI*1.46)
+		var local := _legs.basis.transposed()*(target-position)-Vector3(0,up,lean)
+		var joint: Vector3 = _hips[i].position
+		# El apoyo no debe cruzar la pierna contraria al moverse de lado.
+		local.z=direction*maxf(0.092,local.z*direction)
+		# Al retroceder la punta llega primero. En lateral la suela cae plana.
+		roll *= axis.dot(_legs.basis.x)
+		var lift := swing*(0.109+run*0.147)
+		local.y=SOLE*cos(roll)+absf(sin(roll))*(0.107 if roll>0 else 0.232)+lift-up
+		var horizontal := Vector2(local.x-joint.x,local.z-joint.z)
+		var radius := sqrt(maxf(0.001,pow(THIGH+SHIN-0.002,2)-local.y*local.y))
+		horizontal=horizontal.limit_length(radius)
+		local.x=joint.x+horizontal.x
+		local.z=joint.z+horizontal.y
+		_solve_leg(i,local,roll)
+		if contact:
+			var point: Vector3 = _feet[i].global_position
+			point.y=global_position.y
+			footfall.emit(point,run>0.45)
+
+func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> void:
+	if not visible: return
+	var here := Vector2(position.x,position.z)
+	var travel := here-_last
+	_last = here
+	var distance := travel.length()
+	if _gun != p.weapon: _equip(p.weapon)
+	if (p.armor>0) != _last_armor:_armor(p.armor>0)
+	if delta<=0 or delta>0.46 or distance>maxf(0.58,delta*10.5):
+		# Una reaparición no es un paso.
+		_reset_gait(aim)
+		distance=0
+		speed=0
+	var moving := distance>0.00045 and speed>0.065
+	if moving:
+		_motion=travel.normalized()
+	_pace=lerpf(_pace,clampf(speed,0,6.3) if moving else 0.0,1-exp(-delta*15.0))
+	var run := smoothstep(4.05,5.65,_pace)
+	_weight=lerpf(_weight,smoothstep(0.15,1.65,_pace),1-exp(-delta*20.0))
+	var relative := angle_difference(aim,_motion.angle())
+	# Mezclar hacia atrás sin dar media vuelta al cambiar de dirección.
+	var split := relative * (1.0-smoothstep(1.05,PI,absf(relative)))
+	var yaw := aim+split*_weight
+	_leg_dir=lerp_angle(_leg_dir,yaw,1-exp(-delta*16.0))
+	_legs.rotation.y=-_leg_dir
+	_move_feet(delta,distance if moving else 0.0,run)
+	_clock+=delta
+	_since_shot+=delta
+	# A new shot can arrive on consecutive rendered frames on a slow client.
+	if flash>0. and (flash>_last_flash or flash>=.119):
+		_since_shot=0.
+	_last_flash=flash
+	var power=1.46 if _gun=="shotgun" else (.91 if _gun=="pistol" else 1.)
+	# Short impulse, followed by the return spring and a small downward overshoot.
+	var age=_since_shot
+	_kick=power*exp(-age*15.)*(.81*cos(age*25.)+.87*sin(age*25.))
+	var ready=1.-smoothstep(.14,.51,age)
+	var cycle=_stride*TAU
+	var sway=sin(cycle)*_weight
+	var bob=cos(cycle*2.+.45)*_weight
+	var rest=(1.-_weight)*(1.-ready)
+	var breath=sin(_clock*2.05+.21*sin(_clock*.73))*(.33+.67*rest)
+	var balance=sin(_clock*1.09)*rest
+	var phase=0.
+	if p.reload>0. and WEAPONS.has(_gun):
+		phase=clampf(1.-p.reload/WEAPONS[_gun].reload,0.,1.)
+	var reload_target=smoothstep(0.,.12,phase)-smoothstep(.81,1.,phase)
+	_reload=lerpf(_reload,reload_target,1.-exp(-26.*delta))
+	_shoulder=lerp_angle(_shoulder,aim,1.-exp(-delta*24.))
+	var lag=clampf(angle_difference(aim,_shoulder),-.41,.41)
+	var facing=Basis(Vector3.UP,-aim)
+	var lean=-.012-.025*_weight-.075*run+.025*_kick
+	if _infected:lean-=.19+.068*sway
+	var pelvis=_legs.position+_legs.basis*Vector3(0,.037,.011*balance)
+	var hips=_legs.basis*Basis(Vector3.UP,.122*sway+.013*balance)*Basis(Vector3.RIGHT,.038*sway)*rig.ADAPT
+	var counter=(.079+.054*run)*sway
+	var absorb=power*exp(-age*11.)*sin(age*18.)
+	var chest=facing*Basis(Vector3.UP,-lag-counter+.118+.044*absorb)*Basis(Vector3.BACK,lean+.012*breath+.046*absorb)*Basis(Vector3.RIGHT,.041*sway-.016*balance)
+	var head=facing*Basis(Vector3.UP,-.29*lag+.026*balance)*Basis(Vector3.BACK,-.02-.05*run-.24*_reload+.027*absorb-.012*bob)
+	if _infected:head=chest*Basis(Vector3.RIGHT,.112+.074*sway)
+	rig.legs(self,pelvis,hips)
+	rig.torso(pelvis,hips,chest*rig.ADAPT,head*rig.ADAPT)
+	if _carrier:
+		_carrier.transform=rig.sk.get_bone_global_pose(rig.bone.spine_03)*rig.bind.spine_03.affine_inverse()
+	var lowered=run*(1.-ready)*(1.-_reload)
+	var pistol=_gun=="pistol"
+	var shoulder_height=(rig.shoulders[0].y+rig.shoulders[1].y)*.5-pelvis.y
+	var base=Vector3(.398 if pistol else .286,shoulder_height-(.085 if pistol else .052),.04 if pistol else .118)
+	base.x+=-.043*_kick-.046*_reload-.043*lowered+.036*ready*float(pistol)
+	base.y+=.004*breath-.013*bob-.077*lowered+.036*ready-.069*_reload
+	base.z+=.018*sway+.025*lowered-.023*_reload+.007*balance
+	_arms.position=pelvis+facing*base
+	var pitch=-.115*(1.-ready)-.39*lowered+.009*breath-.026*bob
+	pitch+=_kick*(.20 if pistol else .103)+_reload*(.29-.07*cos(phase*TAU))
+	var cant=-.58*_reload+.033*sway-.24*lowered-.041*absorb
+	_arms.basis=facing*Basis(Vector3.BACK,pitch)*Basis(Vector3.RIGHT,cant)
+	rig.hands(self,facing*rig.ADAPT,_reload,phase)
+
+func _reset_gait(aim:float):
+	_planted.fill(false)
+	_stride=0.
+	_pace=0.
+	_weight=0.
+	_leg_dir=aim
+	_shoulder=aim
+	_reload=0.
+	_since_shot=10.
+	_last_flash=0.

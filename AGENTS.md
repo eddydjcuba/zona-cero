@@ -1,5 +1,11 @@
 # Working agreements
 
+## Zona Cero · Entrada para cada persona o IA
+
+- Para desarrollar el juego lee [CONTRIBUTING.md](CONTRIBUTING.md), [studio/PROJECT.md](studio/PROJECT.md) y [la cola única](studio/plan/PLAN.md#cola). Abre la ficha del primer ID sin cerrar. Antes de editar comprueba el issue activo, el commit y las reservas de archivos.
+- Trabaja solo en ese ID. Si está bloqueado, resuelve el bloqueo. No adelantes tareas, ni siquiera en otra rama o con otro agente. Un cambio de planificación explícito se tramita por separado.
+- Ejecuta `python studio/tools/comprobar_plan.py` y las [pruebas de la ficha](studio/plan/PRUEBAS.md). No cierres por generar código o documentación. Exige evidencia de la revisión integrada. Solo el cierre verificado habilita la fila siguiente.
+
 This repository is a small game-development workflow toolkit. When installed in a game, apply these agreements to that game's existing conventions.
 
 - Work on one requested feature at a time. Do not expand it into an engine rewrite or unrelated refactor.

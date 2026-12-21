@@ -1,4 +1,7 @@
 # Zona Cero 1.5
+
+Para desarrollar, seguir el [plan por módulos](plan/PLAN.md), el [contrato de equipo](../CONTRIBUTING.md) y la [matriz de pruebas](plan/PRUEBAS.md). Esta ficha describe la alfa de partida. El reparto histórico de la versión 1.5 no reserva archivos para trabajos futuros.
+
 - Los cuatro perfiles usan models/athlete_*.glb. Un rig directo de 53 huesos mueve cuerpo, cabeza y dedos. La capa base deportiva es fija. El chaleco independiente sigue al pecho según el campo armor. El inventario de ropa queda pendiente. Pruebas adicionales en tests/high_detail_test.gd, tests/cast.gd y tests/route.gd -- --carrier --ultra --personaje=vera.
 - Motor Godot 4.6.3 estable, GDScript, renderizador Compatibility con cámara 3D ortográfica e interfaz 2D. Entrada main.tscn en la raíz. Primero Windows x64, interfaz escalable para móvil.
 - Servidor dedicado ENet con autoridad en el servidor, puerto UDP 27740. Mapa compartido de 128 x 128 metros. La partida continúa sin clientes. Entrenamiento sin red.

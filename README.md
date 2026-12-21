@@ -2,6 +2,14 @@
 
 Alfa jugable de supervivencia PvP en tercera dimensión con cámara isométrica, para Windows x64. [Guía del jugador y del servidor](PC/LEEME.txt).
 
+## Trabajar en Zona Cero
+
+1. Abre el [plan por módulos](studio/plan/PLAN.md) y busca la primera fila sin cerrar en la [cola única](studio/plan/PLAN.md#cola).
+2. Lee el [contrato para colaboradores e IA](CONTRIBUTING.md) y el [issue de la tarea](https://github.com/eddydjcuba/zona-cero/issues). Reserva tus archivos antes de editar.
+3. Comprueba el orden con `python studio/tools/comprobar_plan.py`. Adjunta [pruebas y evidencias](studio/plan/PRUEBAS.md) antes de cerrar.
+
+La prioridad es Survival en PC. [Battle Royale](studio/BATTLE-ROYALE.md) y Android están planificados. Las fichas describen trabajo futuro, no funciones ya disponibles en la alfa.
+
 [Comparar con la versión anterior](capturas/Comparar.html) · [Recorrido en Ultra](capturas/Recorrido.mp4)
 
 Los [cuatro supervivientes](capturas/Supervivientes.png) usan un esqueleto por personaje con 53 huesos y dedos articulados en todos los perfiles. `human_pose.gd` anima directamente el cuerpo y las manos. Vera lleva el pelo recogido. [Origen de los rostros](PC/licencias/PersonajesHD.txt) y [base anatómica](PC/licencias/Personajes.txt).

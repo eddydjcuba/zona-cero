@@ -71,8 +71,8 @@ Esta tabla en `main` es la única fuente del orden y el estado. Las fichas descr
 
 | ID y contrato | Módulo | Entrega | Estado | Evidencia |
 | --- | --- | --- | --- | --- |
-| [ZC-01](M01.md#zc-01) | M01 | Una elección común para la señal y la recogida | LISTO | — |
-| [ZC-02](M01.md#zc-02) | M01 | Catálogo único de tipos | PENDIENTE | — |
+| [ZC-01](M01.md#zc-01) | M01 | Una elección común para la señal y la recogida | CERRADO | [Acta](actas/ZC-01.md) |
+| [ZC-02](M01.md#zc-02) | M01 | Catálogo único de tipos | LISTO | — |
 | [ZC-03](M01.md#zc-03) | M01 | Objetos apoyados en el escenario | PENDIENTE | — |
 | [ZC-04](M02.md#zc-04) | M02 | Versión de sesión y datos privados | PENDIENTE | — |
 | [ZC-05](M02.md#zc-05) | M02 | Identidad del ejemplar y su origen | PENDIENTE | — |

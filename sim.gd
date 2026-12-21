@@ -3,23 +3,16 @@ extends RefCounted
 # Only the host advances the match. Human input contains intentions, never state.
 const World = preload("res://world.gd")
 const Loot = preload("res://loot_selector.gd")
+const Catalog = preload("res://item_catalog.gd")
+const ItemText = preload("res://item_text_es.gd")
 const reach = Loot.REACH
 const RADIUS = 0.35
 const REFILL_SECONDS = 45.0
 const DROP_SECONDS = 40.0
 const RESERVE_LIMIT = 9999
-const weapons = {
-	"pistol": {"capacity": 12, "damage": 26, "range": 25, "delay": 0.29, "reload": 1.35},
-	"rifle": {"capacity": 30, "damage": 22, "range": 36, "delay": 0.10, "reload": 1.9},
-	"shotgun": {"capacity": 6, "damage": 72, "range": 13, "delay": 0.76, "reload": 2.2}
-}
-const LABELS = {
-	"ammo": "Munición", "med": "Botiquín", "water": "Agua", "food": "Comida",
-	"armor": "Chaleco", "rifle": "Fusil", "shotgun": "Escopeta"
-}
-const CONSUMABLES = {
-	"med": ["hp", 45], "water": ["thirst", 55], "food": ["hunger", 50]
-}
+const weapons = Catalog.WEAPONS
+const LABELS = ItemText.NAMES
+const CONSUMABLES = Catalog.CONSUMABLES
 const NAMES = ["Cuervo", "Lince", "Níquel", "Ceniza", "Hiena", "Bruma", "Lobo", "Víbora", "Eco", "Topo"]
 var world = World.new()
 var _players = {}
@@ -251,7 +244,7 @@ func _loot(p):
 				if chosen.has("gun"):
 					p.guns[kind] = chosen.gun.duplicate()
 		_:
-			if p[kind] >= 5:
+			if p[kind] >= Catalog.definition(kind).max_stack:
 				_message(p, "Inventario lleno")
 				return
 			p[kind] += 1
@@ -559,7 +552,7 @@ func _valid_gun(kind, gun) -> bool:
 
 
 func _valid_item(it, timer: String, limit: float) -> bool:
-	return it is Dictionary and LABELS.has(it.get("type")) \
+	return it is Dictionary and Catalog.is_ground(it.get("type","")) \
 		and it.get("x") is float and it.get("y") is float and _pos(it).is_finite() \
 		and it.get(timer) is float and it[timer] > 0.0 and it[timer] <= limit + 0.001
 

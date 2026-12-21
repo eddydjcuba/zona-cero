@@ -8,6 +8,12 @@ func check():
 	root.add_child(scene)
 	await process_frame
 	var points: PackedVector3Array = scene.get_node("Relieve").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var zones: PackedVector2Array = scene.get_node("Relieve").mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	for point in points:
+		if point.y != 0.0:
+			push_error("Desnivel en " + str(point))
+			quit(1)
+			return
 	var material = scene.get_node("Relieve").mesh.surface_get_material(0)
 	var mask: Image = material.get_shader_parameter("routes").get_image()
 	if not connected(mask):
@@ -17,13 +23,13 @@ func check():
 	var seen := {}
 	var sizes := []
 	for i in points.size():
-		if points[i].y <= 0 or seen.has(i):
+		if zones[i].x <= 0 or seen.has(i):
 			continue
 		var pending := [i]
 		var count := 0
 		while pending.size():
 			var k: int = pending.pop_back()
-			if seen.has(k) or points[k].y <= 0:
+			if seen.has(k) or zones[k].x <= 0:
 				continue
 			if k % stride in [0,512] or k < stride or k >= stride * 512:
 				push_error("Tierra en el borde")

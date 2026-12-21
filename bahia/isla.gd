@@ -6,14 +6,14 @@ const STEP := WIDTH / N
 var noise := FastNoiseLite.new()
 @onready var camera: Camera3D = $Vista
 var center := Vector3(4000, 0, 4000)
-var tilted := false
+var tilted := true
 
 
 func river(z: float) -> float:
 	return 3830 + 240 * sin(z / 475) + 118 * sin(z / 173) + 52 * sin(z / 82)
 
 
-func height(x: float, z: float) -> float:
+func shore_distance(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	var relief := noise.get_noise_2dv(p)
 	var jagged := relief * 195 + noise.get_noise_2dv(p * 3.7) * 64
@@ -29,12 +29,7 @@ func height(x: float, z: float) -> float:
 	if z < 6000:
 		var half_width := 67 + 25 * relief + 160 * smoothstep(4970, 5850, z)
 		shore = minf(shore, absf(x - river(z)) - half_width)
-	if shore <= 0:
-		return maxf(-35, shore * 0.23)
-	var north := 1.0 - smoothstep(720, 2800, z)
-	var ridge := pow(1.0 - absf(relief), 3)
-	var hills := 46 + 55 * relief + 32 * ridge + north * (190 + 360 * ridge)
-	return shore * 0.15 * (1 - smoothstep(0, 330, shore)) + maxf(12, hills) * smoothstep(0, 430, shore)
+	return shore
 
 
 func _ready() -> void:
@@ -42,12 +37,16 @@ func _ready() -> void:
 	noise.frequency = 0.0023
 	noise.fractal_octaves = 5
 	var points := PackedVector3Array()
+	var zones := PackedVector2Array()
 	var indices := PackedInt32Array()
 	for row in N + 1:
 		for col in N + 1:
 			var x := col * STEP
 			var z := row * STEP
-			points.append(Vector3(x, height(x, z), z))
+			points.append(Vector3(x, 0, z))
+			# Distancia a la orilla y mezcla de biomas, independientes de la altura.
+			var region := noise.get_noise_2d(x * 0.32, z * 0.32)
+			zones.append(Vector2(shore_distance(x,z), region + 0.35 * noise.get_noise_2d(x,z)))
 			if row < N and col < N:
 				var a := row * (N + 1) + col
 				var b := a + N + 1
@@ -55,19 +54,22 @@ func _ready() -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = zones
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://bahia/relieve.gdshader")
-	preload("res://bahia/rutas.gd").install(self, mat)
+	for surface in ["aerial_grass_rock", "forest_floor", "mossy_rock", "worn_asphalt"]:
+		mat.set_shader_parameter(surface, load("res://public/materials/%s_Diffuse.jpg" % surface))
+	preload("res://bahia/rutas.gd").install(mat)
 	mesh.surface_set_material(0, mat)
 	$Relieve.mesh = mesh
 	update_view()
 
 
 func update_view() -> void:
-	camera.position = center + (Vector3(0, 10000, 8500) if tilted else Vector3(0, 10000, 0))
+	camera.position = center + (Vector3(8000, 8000, 8000) if tilted else Vector3(0, 10000, 0))
 	camera.look_at(center, Vector3.FORWARD if not tilted else Vector3.UP)
 
 
@@ -82,9 +84,11 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
 		tilted = not tilted
+		if camera.size >= 7100:
+			camera.size = 7100 if tilted else 8350
 		update_view()
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			camera.size = maxf(200, camera.size / 1.2)
+			camera.size = maxf(35, camera.size / 1.2)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			camera.size = minf(9000, camera.size * 1.2)

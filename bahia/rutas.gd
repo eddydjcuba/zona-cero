@@ -33,7 +33,7 @@ const TRACKS := [
 ]
 
 
-static func install(parent: Node3D, material: ShaderMaterial) -> void:
+static func install(material: ShaderMaterial) -> void:
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="4096" height="4096" viewBox="0 0 8000 8000"><rect width="8000" height="8000" fill="black"/>'
 	for network in [TRACKS, ROADS]:
 		var paved: bool = network == ROADS
@@ -45,16 +45,3 @@ static func install(parent: Node3D, material: ShaderMaterial) -> void:
 		return
 	mask.generate_mipmaps()
 	material.set_shader_parameter("routes", ImageTexture.create_from_image(mask))
-	var deck := StandardMaterial3D.new()
-	deck.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	deck.albedo_color = Color("92938b")
-	for span in [Vector4(3500,1260,4260,1260), Vector4(3650,4050,4200,4050),
-			Vector4(3260,5390,4020,5390), Vector4(4100,5630,4100,6280),
-			Vector4(4050,6640,4050,7510)]:
-		var bridge := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(maxf(14,span.z-span.x),1.5,maxf(14,span.w-span.y))
-		bridge.position = Vector3((span.x+span.z)/2,3.25,(span.y+span.w)/2)
-		bridge.mesh = box
-		bridge.material_override = deck
-		parent.add_child(bridge)

@@ -19,12 +19,13 @@ const WEAPONS = {
 }
 const CONSUMABLES = {"med":["hp",45], "water":["thirst",55], "food":["hunger",50]}
 
-static func definition(def_id:String)->Dictionary:
+static func definition(def_id)->Dictionary:
+	if not def_id is String:return {}
 	for item in DEFINITIONS:
 		if item.def_id==def_id:return item.duplicate(true)
 	return {}
 
-static func is_ground(def_id:String)->bool:
+static func is_ground(def_id)->bool:
 	return definition(def_id).get("ground",false)
 
 static func validate_ground_ids(ids:Array)->Array[String]:

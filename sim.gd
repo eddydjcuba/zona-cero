@@ -2,7 +2,8 @@ extends RefCounted
 
 # Only the host advances the match. Human input contains intentions, never state.
 const World = preload("res://world.gd")
-const reach = 2.0
+const Loot = preload("res://loot_selector.gd")
+const reach = Loot.REACH
 const RADIUS = 0.35
 const REFILL_SECONDS = 45.0
 const DROP_SECONDS = 40.0
@@ -28,6 +29,7 @@ var _clock = 0.0
 var _uid = 0
 var _seq = 0
 var _walls: Array[Rect2] = []
+var _loot_walls:Array[AABB] = []
 var _nearby = {}
 const CELL = 6.0
 const EMPTY = []
@@ -46,6 +48,7 @@ func _init(bot_count: int = 10, infected_count: int = 12):
 		var size = Vector2(b.w, b.h)
 		var rect = Rect2(_pos(b) - size * 0.5, size)
 		_walls.append(rect)
+		_loot_walls.append(AABB(Vector3(rect.position.x,rect.position.y,-0.5),Vector3(rect.size.x,rect.size.y,1)))
 		var expanded = rect.grow(RADIUS)
 		for x in range(floori(expanded.position.x / CELL), floori(expanded.end.x / CELL) + 1):
 			for y in range(floori(expanded.position.y / CELL), floori(expanded.end.y / CELL) + 1):
@@ -218,14 +221,8 @@ func _drop(p, kind: String, offset: Vector2):
 
 
 func _loot(p):
-	var chosen = null
-	var nearest = reach
-	for it in _items:
-		var d = _pos(p).distance_to(_pos(it))
-		if it.ready <= _clock and d <= nearest and _visible(p, it):
-			chosen = it
-			nearest = d
-	if not chosen:
+	var chosen=Loot.choose(_pos(p),_items,_clock,_loot_walls)
+	if chosen.is_empty():
 		_message(p, "Sin suministros al alcance")
 		return
 	var kind = chosen.type

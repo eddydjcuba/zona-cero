@@ -60,6 +60,7 @@ func _ready() -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://bahia/relieve.gdshader")
+	preload("res://bahia/rutas.gd").install(self, mat)
 	mesh.surface_set_material(0, mat)
 	$Relieve.mesh = mesh
 	update_view()

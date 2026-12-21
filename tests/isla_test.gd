@@ -8,6 +8,11 @@ func check():
 	root.add_child(scene)
 	await process_frame
 	var points: PackedVector3Array = scene.get_node("Relieve").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var material = scene.get_node("Relieve").mesh.surface_get_material(0)
+	var mask: Image = material.get_shader_parameter("routes").get_image()
+	if not connected(mask):
+		quit(1)
+		return
 	var stride := 513
 	var seen := {}
 	var sizes := []
@@ -40,3 +45,26 @@ func check():
 		quit(root.get_texture().get_image().save_png("res://capturas/Isla.png"))
 	else:
 		quit()
+
+
+func connected(mask: Image) -> bool:
+	# Recorrer la máscara real a unos dos metros por píxel.
+	var destinations := [Vector2(1450,6850), Vector2(1550,4050), Vector2(1650,1750),
+		Vector2(4050,950), Vector2(6550,1950), Vector2(4000,4050), Vector2(6750,4200),
+		Vector2(6750,7050), Vector2(4100,5850), Vector2(4100,6470), Vector2(4050,7510)]
+	var scale_factor := mask.get_width() / 8000.0
+	var pending := [Vector2i(destinations[0] * scale_factor)]
+	var seen := {}
+	while not pending.is_empty():
+		var p: Vector2i = pending.pop_back()
+		if seen.has(p) or mask.get_pixelv(p).v < 0.3:
+			continue
+		seen[p] = true
+		for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			pending.append(p + offset)
+	for place in destinations:
+		if not seen.has(Vector2i(place * scale_factor)):
+			push_error("Sin conexión en " + str(place))
+			return false
+	print("Red visual conectada en 11 destinos")
+	return true

@@ -1,8 +1,10 @@
 # Contrato del valle
 
+[Bahía del Vigía, mapa objetivo de 8 × 8 km](BAHIA-DEL-VIGIA.md) · [Arte descargado y candidatos](BAHIA-ARTE.md)
+
 [Plan](PLAN.md) · [Primera expedición](M05.md) · [Expansión](M10.md) · [Red](RED.md)
 
-**Base.** `world.gd` usa metros en el plano X,Y de la simulación. En `arena.gd` se representan en X,Z. La cuadrícula siguiente representa los centros de los nueve lugares actuales en 128 × 128 m. No representa carreteras transitables ni certifica colisiones. El norte del mapa aquí es Y decreciente, con cámara oblicua en juego.
+**Base de la alfa actual.** `world.gd` usa metros en el plano X,Y de la simulación. En `arena.gd` se representan en X,Z. La cuadrícula siguiente representa los centros de los nueve lugares actuales en 128 × 128 m. Es el área piloto y no la geografía definitiva de Bahía del Vigía. No representa carreteras transitables ni certifica colisiones. El norte del mapa aquí es Y decreciente, con cámara oblicua en juego.
 
 ```text
 Aserradero (22,22)       La Clínica (66,19)      El Arsenal (108,22)

@@ -1,0 +1,49 @@
+# Bahía del Vigía · mapa objetivo
+
+[Plan de producción](PLAN.md) · [Contrato del mundo](MUNDO.md) · [Catálogo de arte](BAHIA-ARTE.md)
+
+La imagen «Mapa táctico de Bahía del Vigía.png» facilitada por la dirección es la referencia de composición. Se conserva fuera del repositorio hasta confirmar su procedencia y permiso de redistribución. Esta ficha traduce sus lugares a un diseño construible. No afirma que sus edificios, 8 km de terreno ni 64 plazas estén implementados.
+
+## Escala y coordenadas
+
+El destino es un cuadrado jugable de 8.000 × 8.000 m. X aumenta al este, Y al sur. Las celdas A–H y 1–8 miden 1.000 × 1.000 m cada una. La posición indicada es un centro de diseño aproximado en metros. Antes de crear un terreno definitivo se contrastará cada costa, cauce y carretera con la referencia y con una prueba de trayecto a pie. La alfa actual ocupa 128 × 128 m y sus guardados no se pueden abrir como si ya midieran 8 km.
+
+| Lugar | Celda y centro propuesto | Papel en la partida | Primera prueba física |
+| --- | --- | --- | --- |
+| Aeródromo | B2 · (1.650, 1.750) | Instalación de riesgo alto con pista, hangares y accesos abiertos | Entrar desde bosque y abandonar el perímetro por dos rutas. |
+| Búnker | D1 · (4.050, 950) | Riesgo extremo en montaña, acceso limitado | Confirmar llegada a pie, cobertura y salida sin caída. |
+| Base Militar | G2 · (6.550, 1.950) | Riesgo alto con varias entradas y patrullas | Comprobar perímetro, rutas ocultas y líneas de tiro. |
+| Ciudad de la clínica | B4 · (1.550, 4.050) | Riesgo medio, medicina, edificios densos | Seguir una manzana sin perder orientación. |
+| Paso Norte | D4 · (4.000, 4.050) | Nudo de carretera, intercambio y emboscadas | Identificar cuatro salidas y dos coberturas útiles. |
+| Cantera | G4 · (6.750, 4.200) | Trabajo y materiales con vista abierta | Entrar por camino de servicio y retirarse de una posición elevada. |
+| Puente del valle | D6 · (4.100, 5.850) | Paso disputado hacia la costa | Encontrar cruce alternativo antes de bloquearlo con amenazas. |
+| Puerto Viejo | B7 · (1.450, 7.050) | Comienzo costero, suministros comunes y muelles | Ir del pueblo al agua y volver con carga. |
+| Isla de Cuarentena | D7 · (4.150, 7.100) | Medicina y riesgo aislado | Acercarse en embarcación y disponer de retirada. |
+| Santa Bruma | D8 · (4.050, 7.750) | Población costera de entrada | Encontrar agua y una salida terrestre o marítima. |
+| Astillero | G7 · (6.750, 7.050) | Industria naval, reparación futura | Recorrer un muelle sin caer ni quedar encerrado. |
+
+Las etiquetas TIER 1–4 de la referencia expresan riesgo y recompensa, no una prohibición de paso. El litoral ofrece equipo básico, la ciudad más medicina y los recintos militares equipo raro con mayor exposición. Nunca hacer de un solo lugar la fuente exclusiva de agua, vendajes o munición inicial.
+
+## Estructura que habrá que construir
+
+1. Macizo montañoso al norte y bosques con claros. El búnker se integra en la montaña. El aeródromo ocupa la llanura noroeste y la base militar la meseta noreste.
+2. El río nace al norte de Paso Norte, lo bordea y desemboca en la bahía. Su anchura, corriente, vados y cauce se fijarán con una prueba de navegación y visibilidad. El gran puente del sur conecta rutas costeras. Habrá un segundo cruce viable para evitar un único bloqueo permanente.
+3. La carretera principal conecta Aeródromo, Ciudad, Paso Norte, Base, Cantera, costa y Astillero mediante curvas reconocibles. Caminos de tierra llevan a granjas, miradores y retiros. Cada lugar importante tendrá al menos dos entradas practicables.
+4. Un ferrocarril recorre el perímetro con estación o desvío en el oeste y en el este. Será referencia visual primero. Los trenes móviles requieren otro contrato y pruebas de red.
+5. La bahía incluye litoral rocoso, Puerto Viejo, Santa Bruma, Isla de Cuarentena y Astillero. Las rutas de lancha son propuestas de navegación. La costa debe permitir primero nadar y salir por puntos marcados.
+
+## Construcción por sectores
+
+La malla de 1 km permite reservar y revisar cada sector. La simulación persistente, IDs y coordenadas pertenecen al servidor aunque un cliente descargue arte lejano. La distancia de dibujo no autoriza enviar posiciones de rivales ocultos. Para la primera entrega jugable se construirá Paso Norte y el trayecto occidental hasta la Ciudad de la clínica en un área de trabajo medible. Al probar combate, botín, spawn, interiores y recuperación allí se incorporan los sectores de costa. Después montaña, instalaciones militares y expansión de rutas. Cada sector se aprueba a pie, en red y con una vista aérea antes de ensamblar el siguiente.
+
+El objetivo de 64 jugadores requiere medir y rediseñar relevancia de red, navegación, carga, persistencia y ancho de banda. Las 16 conexiones de la alfa no prueban ese objetivo. No cambiar el límite por una cifra sin una prueba de capacidad sostenida con el mapa real.
+
+## Cámara isométrica y posible primera persona
+
+Separar la geometría física de los trucos de ocultación de techo. Toda pared, suelo, puerta, ventana, barandilla, escalera y borde de acantilado tiene tamaño y colisión coherentes en metros. Preparar interiores navegables a altura humana, materiales visibles de cerca, techos con caras interiores y mallas de detalle que no dependan de la cámara ortográfica. Un árbol dibujado como mancha puede llenar la distancia, pero no será cobertura física si el servidor no la valida.
+
+La primera persona es una opción futura, no un modo ya prometido. Antes de extenderla, crear una prueba en Paso Norte con caminar, girar, mirar por ventana, abrir puerta, apuntar, recargar y recibir disparos. Revisar ventaja de visión, mareo, cámara y animación de brazos entre ambas vistas. Ajustar reglas de PvP a evidencia, no a la perspectiva elegida.
+
+## Criterio de aceptación del mapa completo
+
+Se podrán recorrer a pie todos los lugares y regresar por una ruta distinta. El mapa y la brújula corresponderán al terreno. Ningún puente, puerta o costa permitirá atravesar una pared ni dejará al jugador sin salida. Dos clientes, en Bajo y Ultra, recibirán la misma cobertura y el mismo resultado de combate. El equipo documentará tiempos de viaje, densidad, semillas, carga de sectores y restauración después de cerrar el servidor. El resultado se juzgará dentro del juego, no solo en la vista táctica.

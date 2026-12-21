@@ -4,6 +4,8 @@
 
 [Reglas para personas e IA](../../CONTRIBUTING.md) · [Mapa](MUNDO.md) · [Interfaz, arte y audio](EXPERIENCIA.md) · [Red y datos](RED.md) · [Pruebas](PRUEBAS.md) · [Rondas](../BATTLE-ROYALE.md)
 
+**Dirección del mapa.** [Bahía del Vigía](BAHIA-DEL-VIGIA.md) es el destino de 8 × 8 km representado por la imagen facilitada por la dirección. [El registro de arte](BAHIA-ARTE.md) distingue los modelos descargados de los candidatos. La escala actual de 128 × 128 m y las 16 plazas son el punto de partida. Se validará un sector piloto antes de extender el terreno y aumentar la capacidad. Se conservará la opción de evaluar primera persona mediante una prueba específica.
+
 ## Qué juego estamos construyendo
 
 Un survival PvP isométrico original. Quieres llegar con vida a la siguiente decisión. En el cruce hay agua y una mochila que pesa. Al norte hay medicina, se oyen pasos tras la valla y un disparo podría atraer infectados. Puedes rodear, negociar, curar a un desconocido o pelear. Si caes, tu cuerpo y tus pertenencias quedan en un valle que sigue activo. Otra persona puede reconocer el lugar y llegar antes que tú.

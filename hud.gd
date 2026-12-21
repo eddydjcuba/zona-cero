@@ -3,6 +3,9 @@ extends Control
 
 const Sim = preload("res://sim.gd")
 const Loot = preload("res://loot_selector.gd")
+const Catalog = preload("res://item_catalog.gd")
+const ItemText = preload("res://item_text_es.gd")
+const ItemArt = preload("res://item_presentation.gd")
 const World = preload("res://world.gd")
 const FONT = preload("res://public/BarlowCondensed-SemiBold.ttf")
 const HEAD = preload("res://public/Anton-Regular.ttf")
@@ -15,7 +18,6 @@ const PANEL = Color("#0e1413da")
 const MUTED = Color("#c2c9bf")
 const FAINT = Color("#e2eae536")
 const GOLD = Color("#ffc265")
-const WEAPONS = {"pistol":"PISTOLA", "rifle":"FUSIL", "shotgun":"ESCOPETA"}
 const QUARTER := PI * 0.25
 
 # Campos opcionales de la instantánea para los próximos módulos.
@@ -26,8 +28,6 @@ const VITALS = ["thirst", "hunger", "blood", "hp"]
 const STATUS_ICONS = {"sick":4, "full":5, "sleepy":6}
 const STANCES = {"standing":7, "crouched":8, "prone":9}
 const FIRE_MODES = {"auto":"Automático", "semi":"Semiauto", "burst":"Ráfaga de 3"}
-# Rendered from models/held_*.glb and models/drop_*.glb in this order.
-const ITEM_ICONS = {"pistol":0, "rifle":1, "shotgun":2, "med":3, "food":4, "water":5}
 const SLOT_COUNT := 10
 const SLOT_SIZE := 46
 const SLOT_GAP := 3
@@ -65,8 +65,8 @@ func refresh(player: Dictionary, state: Dictionary):
 		_pos=Vector2(_p.x,_p.y)
 		var chosen=Loot.choose(_pos,state.get("loot",[]),0.0,_walls)
 		if not chosen.is_empty():
-			_pickup=Sim.LABELS.get(chosen.type,"")
-			if chosen.type in Sim.CONSUMABLES and _p.get(chosen.type,0)>=5:
+			_pickup=ItemText.NAMES.get(chosen.type,"")
+			if chosen.type in Catalog.CONSUMABLES and _p.get(chosen.type,0)>=Catalog.definition(chosen.type).max_stack:
 				_pickup_note="MOCHILA LLENA"
 	queue_redraw()
 
@@ -77,7 +77,7 @@ func _draw():
 		_pos = Vector2(_p.x, _p.y)
 		_atlas()
 		return
-	if WEAPONS.has(_p.weapon):
+	if Catalog.WEAPONS.has(_p.weapon):
 		_weapon()
 	_stamina()
 	_belt()
@@ -212,7 +212,7 @@ func _weapon():
 	var chamber := clampi(_p.get("chamber", 1), 0, mini(1, loaded))
 	var rounds := "%d (%d)" % [chamber, loaded - chamber]
 	_caption(origin + Vector2(20, 39), rounds, 18, WHITE, true)
-	_caption(origin + Vector2(91, 29), WEAPONS[kind], 20, WHITE, true)
+	_caption(origin + Vector2(91, 29), ItemText.upper(kind), 20, WHITE, true)
 	_box(origin + Vector2(142, 8), 1.5, 31, Color(WHITE, 0.55))
 	var mode: String = FIRE_MODES.get(_p.get("fire_mode", "auto"), "—")
 	var metres: int = _p.get("zeroing_m", weapon.range)
@@ -241,8 +241,8 @@ func _belt():
 		var rect := Rect2(at, Vector2(SLOT_SIZE, SLOT_SIZE))
 		draw_rect(rect, Color("#adbbb763") if selected else Color("#11161980"))
 		draw_rect(rect, Color("#f5f8f8dd") if selected else Color("#f5f8f822"), false, 1)
-		var count: int = _p.get(item, 0) if item in Sim.CONSUMABLES else 1
-		if count > 0 and ITEM_ICONS.has(item):
+		var count: int = _p.get(item, 0) if item in Catalog.CONSUMABLES else 1
+		if item is String and count > 0 and ItemArt.item(item).get("icon",-1)>=0:
 			_belt_item(at, item)
 			if count > 1:
 				_caption(at + Vector2(35, 42), str(count), 15, WHITE, true)
@@ -251,8 +251,8 @@ func _belt():
 
 func _belt_item(at: Vector2, item: String):
 	var cell := float(ITEMS.get_height())
-	var source := Rect2(ITEM_ICONS[item] * cell, 0, cell, cell)
-	var side := 44 if item in WEAPONS else 36
+	var source := Rect2(ItemArt.item(item).icon * cell, 0, cell, cell)
+	var side := 44 if Catalog.WEAPONS.has(item) else 36
 	var rect := Rect2(at + Vector2(24, 26) - Vector2.ONE * (side * 0.5), Vector2(side, side))
 	draw_texture_rect_region(ITEMS, Rect2(rect.position + Vector2.DOWN, rect.size), source, SHADOW)
 	draw_texture_rect_region(ITEMS, rect, source)

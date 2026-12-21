@@ -2,23 +2,17 @@ extends RefCounted
 
 # Only the host advances the match. Human input contains intentions, never state.
 const World = preload("res://world.gd")
-const reach = 2.0
+const Loot = preload("res://loot_selector.gd")
+const Catalog = preload("res://item_catalog.gd")
+const ItemText = preload("res://item_text_es.gd")
+const reach = Loot.REACH
 const RADIUS = 0.35
 const REFILL_SECONDS = 45.0
 const DROP_SECONDS = 40.0
 const RESERVE_LIMIT = 9999
-const weapons = {
-	"pistol": {"capacity": 12, "damage": 26, "range": 25, "delay": 0.29, "reload": 1.35},
-	"rifle": {"capacity": 30, "damage": 22, "range": 36, "delay": 0.10, "reload": 1.9},
-	"shotgun": {"capacity": 6, "damage": 72, "range": 13, "delay": 0.76, "reload": 2.2}
-}
-const LABELS = {
-	"ammo": "Munición", "med": "Botiquín", "water": "Agua", "food": "Comida",
-	"armor": "Chaleco", "rifle": "Fusil", "shotgun": "Escopeta"
-}
-const CONSUMABLES = {
-	"med": ["hp", 45], "water": ["thirst", 55], "food": ["hunger", 50]
-}
+const weapons = Catalog.WEAPONS
+const LABELS = ItemText.NAMES
+const CONSUMABLES = Catalog.CONSUMABLES
 const NAMES = ["Cuervo", "Lince", "Níquel", "Ceniza", "Hiena", "Bruma", "Lobo", "Víbora", "Eco", "Topo"]
 var world = World.new()
 var _players = {}
@@ -28,6 +22,7 @@ var _clock = 0.0
 var _uid = 0
 var _seq = 0
 var _walls: Array[Rect2] = []
+var _loot_walls:Array[AABB] = []
 var _nearby = {}
 const CELL = 6.0
 const EMPTY = []
@@ -46,6 +41,7 @@ func _init(bot_count: int = 10, infected_count: int = 12):
 		var size = Vector2(b.w, b.h)
 		var rect = Rect2(_pos(b) - size * 0.5, size)
 		_walls.append(rect)
+		_loot_walls.append(AABB(Vector3(rect.position.x,rect.position.y,-0.5),Vector3(rect.size.x,rect.size.y,1)))
 		var expanded = rect.grow(RADIUS)
 		for x in range(floori(expanded.position.x / CELL), floori(expanded.end.x / CELL) + 1):
 			for y in range(floori(expanded.position.y / CELL), floori(expanded.end.y / CELL) + 1):
@@ -161,6 +157,7 @@ func _spawn(p, first: bool):
 		"food":1, "water":1, "med":1, "shield":0.0 if p.bot else 4.0,
 		"weapon":"pistol", "primary":null, "guns":{"pistol":{"mag":12, "reserve":36}},
 		"reload":0.0, "cooldown":0.0, "use_delay":0.0, "exhausted":false,
+		"stance":"standing",
 		"intent":{}, "action":"", "tap":false, "target":0, "goal":point, "rethink":0.0,
 		"route":PackedVector2Array(), "next_shot":0.0, "alert":0.0, "patrol":0.0
 	}, true)
@@ -217,14 +214,8 @@ func _drop(p, kind: String, offset: Vector2):
 
 
 func _loot(p):
-	var chosen = null
-	var nearest = reach
-	for it in _items:
-		var d = _pos(p).distance_to(_pos(it))
-		if it.ready <= _clock and d <= nearest and _visible(p, it):
-			chosen = it
-			nearest = d
-	if not chosen:
+	var chosen=Loot.choose(_pos(p),_items,_clock,_loot_walls)
+	if chosen.is_empty():
 		_message(p, "Sin suministros al alcance")
 		return
 	var kind = chosen.type
@@ -253,7 +244,7 @@ func _loot(p):
 				if chosen.has("gun"):
 					p.guns[kind] = chosen.gun.duplicate()
 		_:
-			if p[kind] >= 5:
+			if p[kind] >= Catalog.definition(kind).max_stack:
 				_message(p, "Inventario lleno")
 				return
 			p[kind] += 1
@@ -273,6 +264,8 @@ func _reload(p):
 
 func _perform(p, action):
 	match action:
+		"crouch":
+			p.stance = "standing" if p.stance == "crouched" else "crouched"
 		"loot":
 			_loot(p)
 		"reload":
@@ -457,13 +450,15 @@ func _ai(p) -> Dictionary:
 
 func _move(p, intent, dt):
 	var direction = Vector2(intent.get("dx",0), intent.get("dy",0)).limit_length()
-	var sprint = direction != Vector2.ZERO and intent.get("sprint",false) and not p.exhausted
+	var sprint = direction != Vector2.ZERO and intent.get("sprint",false) and not p.exhausted and p.stance == "standing"
 	p.stamina = clampf(p.stamina + dt * (-19.0 if sprint else 12.0), 0, 100)
 	if p.stamina <= 0:
 		p.exhausted = true
 	elif p.stamina >= 25:
 		p.exhausted = false
 	var speed = 6.3 if sprint else 3.8
+	if p.stance == "crouched":
+		speed = 2.0
 	if p.bot:
 		speed = (2.9 if p.target else 1.2) if p.infected else 2.35
 	var delta = direction * speed * dt
@@ -518,7 +513,7 @@ func step(dt: float):
 
 
 const PUBLIC = ["id","name","bot","infected","x","y","angle","alive","hp","armor","hunger",
-	"thirst","stamina","kills","time","weapon","primary","med","food","water","reload","shield"]
+	"thirst","stamina","kills","time","weapon","primary","med","food","water","reload","shield","stance"]
 
 
 func snapshot() -> Dictionary:
@@ -557,7 +552,7 @@ func _valid_gun(kind, gun) -> bool:
 
 
 func _valid_item(it, timer: String, limit: float) -> bool:
-	return it is Dictionary and LABELS.has(it.get("type")) \
+	return it is Dictionary and Catalog.is_ground(it.get("type","")) \
 		and it.get("x") is float and it.get("y") is float and _pos(it).is_finite() \
 		and it.get(timer) is float and it[timer] > 0.0 and it[timer] <= limit + 0.001
 
@@ -607,6 +602,7 @@ func save_character(id: int) -> Dictionary:
 	if p and not p.bot:
 		for field in SAVE:
 			data[field] = p[field]
+		data.stance = p.stance
 	return data.duplicate(true)
 
 
@@ -621,6 +617,8 @@ func load_character(id: int, data: Dictionary) -> void:
 				return
 		elif typeof(value) != typeof(p[field]) or (value is float and not is_finite(value)):
 			return
+	if data.has("stance") and data.stance not in ["standing", "crouched"]:
+		return
 	if data.weapon != "pistol" and data.weapon != data.primary:
 		return
 	for field in ["hp", "armor", "hunger", "thirst", "stamina"]:
@@ -640,6 +638,7 @@ func load_character(id: int, data: Dictionary) -> void:
 	var spawn_position = _pos(p)
 	for field in SAVE:
 		p[field] = data[field]
+	p.stance = data.get("stance", "standing") if data.get("stance", "standing") in ["standing", "crouched"] else "standing"
 	p.guns = data.guns.duplicate(true)
 	if not _free(_pos(p)):
 		p.x = spawn_position.x

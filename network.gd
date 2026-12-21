@@ -7,7 +7,7 @@ signal failed(reason: String)
 const Sim = preload("res://sim.gd")
 const STEP := 1.0 / 30.0
 const TIMEOUT_MS := 8500
-const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn"]
+const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn", "crouch"]
 enum { LOGIN = 1, CONTROL, FRAME, REJECT }
 var save_dir := "user://jugadores"
 var _peer: ENetMultiplayerPeer

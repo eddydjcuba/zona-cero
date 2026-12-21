@@ -3,6 +3,7 @@ extends SceneTree
 ## Dos clientes ENet reales por loopback, servidor dedicado en puerto temporal.
 const Net = preload("res://network.gd")
 const Sim = preload("res://sim.gd")
+const Hud = preload("res://hud.gd")
 var server := Net.new()
 var a := Net.new()
 var b := Net.new()
@@ -49,7 +50,7 @@ func _receive(snapshot: Dictionary, id: int, slot: int) -> void:
 	for p in snapshot.players:
 		all[p.id] = p
 	if all.has(id):
-		state[slot] = {"self": all[id], "players": all, "events": snapshot.events}
+		state[slot] = {"self": all[id], "players": all, "events": snapshot.events,"loot":snapshot.loot}
 
 
 func _until(check: Callable, label: String, ms := 2500) -> bool:
@@ -80,9 +81,55 @@ func _exercise() -> void:
 	if aid == bid or state[1].players[aid].name != "Ana" or state[0].players[bid].name != "Ben":
 		_error("Asignación de identificadores")
 		return
+	a.send_input({"action":"crouch"})
+	if not await _until(func(): return state[0].self.stance == "crouched" and state[1].players[aid].stance == "crouched", "Postura agachada replicada a ambos clientes"):
+		return
+	a.send_input({"action":"crouch"})
+	if not await _until(func(): return state[0].self.stance == "standing" and state[1].players[aid].stance == "standing", "Postura de pie replicada a ambos clientes"):
+		return
 	duplicate.join_server("127.0.0.1", "Clon", tokens[0], port)
 	if not await _until(func(): return denied and server._users.size() == 2, "Rechazo de identidad duplicada"):
 		return
+	# Dos clientes disputan una unidad. El servidor recalcula la selección.
+	var first:Dictionary=server._game._players[aid]
+	var second:Dictionary=server._game._players[bid]
+	var old_items=server._game._items.duplicate(true)
+	second.x=first.x
+	second.y=first.y
+	server._game._items=[{"x":first.x+0.5,"y":first.y,"type":"water","ready":0.0}]
+	if not await _until(func(): return state[0].get("loot",[]).size()==1 and state[1].get("loot",[]).size()==1,
+		"Ambos clientes reciben la misma unidad cercana"):
+		return
+	var hint_a=Hud.new()
+	var hint_b=Hud.new()
+	root.add_child(hint_a)
+	root.add_child(hint_b)
+	hint_a.refresh(state[0].self,{"players":state[0].players.values(),"loot":state[0].loot})
+	hint_b.refresh(state[1].self,{"players":state[1].players.values(),"loot":state[1].loot})
+	if hint_a._pickup!="Agua" or hint_b._pickup!="Agua":
+		_error("Los avisos de ambos clientes no coinciden")
+		return
+	a.send_input({"action":"loot"})
+	b.send_input({"action":"loot"})
+	if not await _until(func(): return (state[0].get("loot",[1]).is_empty() and state[1].get("loot",[1]).is_empty() and
+		state[0].self.water+state[1].self.water==3 and
+		state[0].players[bid].water==state[1].self.water and state[1].players[aid].water==state[0].self.water),
+		"Dos clientes disputan una unidad sin duplicarla"):
+		return
+	a.send_input({"action":"loot"})
+	b.send_input({"action":"loot"})
+	await create_timer(0.18).timeout
+	if first.water+second.water!=3:
+		_error("E repetida duplicó el suministro")
+		return
+	hint_a.refresh(state[0].self,{"players":state[0].players.values(),"loot":state[0].loot})
+	hint_b.refresh(state[1].self,{"players":state[1].players.values(),"loot":state[1].loot})
+	if not hint_a._pickup.is_empty() or not hint_b._pickup.is_empty():
+		_error("Aviso persistió tras la disputa")
+		return
+	hint_a.free()
+	hint_b.free()
+	server._game._items=old_items
 
 	# Situar a la víctima a un metro, en algún lado libre, sin escudo.
 	var shooter: Dictionary = server._game._players[aid]

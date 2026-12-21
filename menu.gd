@@ -262,10 +262,10 @@ func _draw():
 		"help":
 			_eyebrow("GUÍA DE CAMPO")
 			_txt(x,y+89,"CONTROLES",70,TEXT,FACE)
-			var lines=[["W A S D","Moverte"],["MAYÚS","Correr"],["RATÓN  /  CLIC IZQ.","Apuntar y disparar"],["RUEDA","Acercar o alejar la cámara"],["E  /  R","Recoger el objeto más cercano / Recargar"],["1  /  2","Pistola / Arma principal"],["3  /  4  /  5","Curarte / Comer / Beber"],["M  /  ESC","Mapa / Menú"]]
+			var lines=[["W A S D","Moverte"],["MAYÚS","Correr"],["C","Agacharte / levantarte"],["RATÓN  /  CLIC IZQ.","Apuntar y disparar"],["RUEDA","Acercar o alejar la cámara"],["E  /  R","Recoger / Recargar"],["1  /  2","Pistola / Arma principal"],["3  /  4  /  5","Curarte / Comer / Beber"],["M  /  ESC","Mapa / Menú"]]
 			for i in lines.size():
-				_txt(x,y+144+i*40,lines[i][0],21,FIRE)
-				_txt(x+193,y+144+i*40,lines[i][1],23)
+				_txt(x,y+144+i*36,lines[i][0],21,FIRE)
+				_txt(x+193,y+144+i*36,lines[i][1],23)
 			_txt(x,y+464,"TAB",21,FIRE)
 			_txt(x+193,y+464,"Ver supervivientes en red",23)
 			_btn("home","VOLVER","arrow-left",493)

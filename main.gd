@@ -6,7 +6,7 @@ const Menu=preload("res://menu.gd")
 const HUD=preload("res://hud.gd")
 const Sound=preload("res://sound.gd")
 
-const ACTIONS={KEY_E:"loot",KEY_R:"reload",KEY_1:"1",KEY_2:"2",KEY_3:"med",KEY_4:"food",KEY_5:"water"}
+const ACTIONS={KEY_E:"loot",KEY_R:"reload",KEY_1:"1",KEY_2:"2",KEY_3:"med",KEY_4:"food",KEY_5:"water",KEY_C:"crouch"}
 var net=Network.new()
 var config=ConfigFile.new()
 var graphics
@@ -60,6 +60,7 @@ func _ready():
 	hud=HUD.new()
 	layer.add_child(hud)
 	hud.hide()
+	hud.toast=""
 	menu=Menu.new()
 	layer.add_child(menu)
 	if args.has("--guest"):
@@ -140,7 +141,8 @@ func _resume():
 	menu.set_page("")
 	hud.show_map=false
 	hud.show()
-	Input.mouse_mode=Input.MOUSE_MODE_HIDDEN
+	# Keep aiming available through the system pointer without drawing a HUD reticle.
+	Input.set_default_cursor_shape(Input.CURSOR_CROSS)
 	_reset_input()
 	killer=""
 
@@ -166,10 +168,9 @@ func _leave():
 	timer=0
 	hud.hide()
 	hud.toast=""
-	hud.damage=0.0
-	hud.hit=0.0
+	toast_time=0
 	_reset_input()
-	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 func _failed(reason):
 	_leave()
@@ -201,7 +202,6 @@ func _receive(frame:Dictionary,who:int):
 		print("Entrada al mapa. Jugador ",id,". Red ",online)
 	if not old.is_empty():
 		if me.hp<old.hp:
-			hud.damage=1
 			sound.play_sfx("hurt")
 		if me.reload>0 and old.reload==0:sound.play_sfx("reload")
 		if me.alive and not old.alive:_resume()
@@ -218,7 +218,7 @@ func _receive(frame:Dictionary,who:int):
 		menu.stats=("Te eliminó "+killer+"     /     " if killer!="" else "")+"Bajas  %d     /     Tiempo  %02d:%02d"%[me.kills,int(me.time)/60,int(me.time)%60]
 		menu.set_page("dead")
 		hud.hide()
-		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 func _pan(offset:Vector3):
 	return clampf((offset.x-offset.z)*.106,-.94,.94)
@@ -240,7 +240,6 @@ func _event(e):
 				var contact=Vector3(e.tx-me.x,0,e.ty-me.y)
 				if contact.length()<17:sound.play_sfx("impact",contact.length(),_pan(contact))
 			if e.id==id and e.hit!=null:
-				hud.hit=1
 				sound.play_sfx("hit")
 		"message":
 			if e.id==id:
@@ -250,10 +249,9 @@ func _event(e):
 			if e.victimId==id:killer=e.killer
 			if e.killerId==id:
 				sound.play_sfx("kill")
-				_notify("BAJA    /    "+e.victim.to_upper())
 
-func _notify(s):
-	hud.toast=s
+func _notify(message:String):
+	hud.toast=message
 	toast_time=1.6
 
 func _pause():
@@ -261,7 +259,7 @@ func _pause():
 	menu.stats="El mundo sigue activo mientras estás en el menú." if online else "Entrenamiento en pausa"
 	menu.set_page("pause")
 	hud.hide()
-	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and arena:
@@ -289,7 +287,7 @@ func _unhandled_input(event):
 			if event.keycode==KEY_M:
 				hud.show_map=not hud.show_map
 				_reset_input()
-			elif ACTIONS.has(event.keycode):pending=ACTIONS[event.keycode]
+			elif not hud.show_map and ACTIONS.has(event.keycode):pending=ACTIONS[event.keycode]
 	if not arena or menu.visible or hud.show_map:return
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT:
@@ -324,7 +322,7 @@ func _physics_process(dt):
 		move=Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		move=(move+touch_move).limit_length().rotated(-PI/4)
 	var sprint=Input.is_key_pressed(KEY_SHIFT) or touch_move.length()>.96
-	var cmd={"dx":move.x,"dy":move.y,"angle":mouse_aim,"sprint":sprint,"fire":control and (firing or tap or touch_aim.length()>.35),"action":pending}
+	var cmd={"dx":move.x,"dy":move.y,"angle":mouse_aim,"sprint":sprint,"fire":control and (firing or tap or touch_aim.length()>.35),"action":pending if control else ""}
 	tap=false
 	pending=""
 	if online:
@@ -344,9 +342,6 @@ func _process(delta):
 	var cursor=_cursor()
 	if not menu.visible:mouse_aim=arena.aim_at(cursor,me)
 	arena.render(state,me,delta,mouse_aim)
-	hud.cursor=cursor
-	hud.hit=maxf(0,hud.hit-delta*4)
-	hud.damage=maxf(0,hud.damage-delta*2.8)
 	toast_time-=delta
 	if toast_time<=0:hud.toast=""
 	if not menu.visible:

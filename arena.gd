@@ -16,13 +16,13 @@ var glow_material=ShaderMaterial.new()
 var glow_quad=QuadMesh.new()
 
 const World = preload("res://world.gd")
+const Catalog = preload("res://item_catalog.gd")
+const ItemArt = preload("res://item_presentation.gd")
 const Terrain = preload("res://terrain.gd")
 const Survivor = preload("res://survivor.gd")
 const FNT = preload("res://public/BarlowCondensed-SemiBold.ttf")
 const ANGLE = 37.0
 const DIR = Vector3(0.56472,0.601815,0.56472)
-const NAMES = {"med":"BOTIQUÍN","rifle":"FUSIL","shotgun":"ESCOPETA","ammo":"MUNICIÓN","water":"AGUA","armor":"CHALECO","food":"COMIDA"}
-const COLORS = {"med":"eb4639","rifle":"ffa637","shotgun":"ffa637","ammo":"e8d48a","water":"56c9f9","armor":"89aed1","food":"a8d46d"}
 var world = World.new()
 var camera = Camera3D.new()
 var zoom = 14.8
@@ -118,10 +118,10 @@ func _box(parent,p,s,col,bright=false):
 	return node
 
 func _model(file:String,at:Vector3,tint="ffffff"):
-	var model=load("res://models/"+file+".glb").instantiate()
+	var model=load(file if file.begins_with("res://") else "res://models/"+file+".glb").instantiate()
 	add_child(model)
 	model.position=at
-	var mat=materials.finish("salvage","dbd5c9") if file.begins_with("drop_") else materials.finish(file,tint)
+	var mat=materials.finish("salvage","dbd5c9") if file.get_file().begins_with("drop_") else materials.finish(file,tint)
 	for child in model.find_children("*","MeshInstance3D",true,false):
 		child.material_override=mat
 	return model
@@ -328,10 +328,12 @@ func _contact(point:Vector3,running:bool,who:int):
 func _supply(item):
 	var at=Vector3(item.x,0,item.y)
 	if surface_at(at)=="wood":at.y=.14
-	var node=_model("drop_"+item.type,at)
-	var gun=item.type in ["rifle","shotgun"]
+	var art=ItemArt.item(item.type)
+	var node=_model(art.ground_model,at)
+	node.scale=Vector3.ONE*art.scale
+	var gun=Catalog.WEAPONS.has(item.type)
 	materials.shadow(node,Vector3.ZERO,2.05 if gun else 1.13,1.19,.78)
-	var ptr=_box(node,Vector3(0,.716,0),Vector3(.103,.103,.031),COLORS[item.type],true)
+	var ptr=_box(node,Vector3(0,.716,0),Vector3(.103,.103,.031),art.color,true)
 	ptr.rotation_degrees=Vector3(-37,45,45)
 	ptr.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
@@ -340,7 +342,8 @@ func sync_items(state,me):
 	var kept={}
 	for i in state.loot:
 		if absf(i.x-me.x)>26 or absf(i.y-me.y)>26: continue
-		var k=Vector3(i.x,i.y,NAMES.keys().find(i.type))
+		if not Catalog.is_ground(i.type):continue
+		var k=Vector3(i.x,i.y,Catalog.GROUND_ORDER.find(i.type))
 		if not supplies.has(k): supplies[k]=_supply(i)
 		kept[k]=true
 	for k in supplies.keys():

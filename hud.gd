@@ -1,106 +1,120 @@
 extends Control
-## Read-only HUD. The game loop owns input so the map and overlays never steal focus.
+## The server snapshot is read-only. Map and roster appear only on request.
 
 const Sim = preload("res://sim.gd")
+const Loot = preload("res://loot_selector.gd")
+const Catalog = preload("res://item_catalog.gd")
+const ItemText = preload("res://item_text_es.gd")
+const ItemArt = preload("res://item_presentation.gd")
 const World = preload("res://world.gd")
 const FONT = preload("res://public/BarlowCondensed-SemiBold.ttf")
 const HEAD = preload("res://public/Anton-Regular.ttf")
+const ICONS = preload("res://public/icons/vitals.svg")
+const ITEMS = preload("res://public/icons/belt.png")
 const IVORY = Color("#f4f1df")
 const ORANGE = Color("#ff652b")
 const INK = Color("#0e1413")
 const PANEL = Color("#0e1413da")
 const MUTED = Color("#c2c9bf")
 const FAINT = Color("#e2eae536")
-const BLUE = Color("#78d6f5")
 const GOLD = Color("#ffc265")
-const ALERT = Color("#ff624d")
-const WEAPONS = {"pistol":"PISTOLA", "rifle":"FUSIL", "shotgun":"ESCOPETA"}
 const QUARTER := PI * 0.25
+
+# Campos opcionales de la instantánea para los próximos módulos.
+# blood y condition se expresan de 0 a 100. statuses contiene solo los ID activos.
+# stance y fire_mode usan las claves de abajo. belt asigna un ID o null por ranura.
+# chamber cuenta dentro de mag (total cargado). zeroing_m se expresa en metros.
+const VITALS = ["thirst", "hunger", "blood", "hp"]
+const STATUS_ICONS = {"sick":4, "full":5, "sleepy":6}
+const STANCES = {"standing":7, "crouched":8, "prone":9}
+const FIRE_MODES = {"auto":"Automático", "semi":"Semiauto", "burst":"Ráfaga de 3"}
+const SLOT_COUNT := 10
+const SLOT_SIZE := 46
+const SLOT_GAP := 3
+const WHITE = Color("#f7f8f6")
+const YELLOW = Color("#ffdb52")
+const VERMILION = Color("#ff783e")
+const RED = Color("#ff3439")
+const SHADOW = Color("#070b10b0")
+const ICON_STEP = 43.0
 
 var show_map := false
 var online := false
 var toast := ""
-var hit := 0.0
-var damage := 0.0
-var cursor := Vector2.ZERO
-
 var _p := {}
 var _pos := Vector2.ZERO
-var _area := ""
-var _pickup := ""
-var roster=[]
 var _world := World.new()
-var _boxes: Array[AABB] = []
+var _roster := []
+var _pickup := ""
+var _pickup_note := ""
+var _walls:Array[AABB] = []
 
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for b in _world.obstacles:
-		var extent = Vector3(b.w, b.h, 1)
-		_boxes.append(AABB(Vector3(b.x, b.y, 0) - extent * 0.5, extent))
+	for obstacle in _world.obstacles:
+		var extent=Vector3(obstacle.w,obstacle.h,1)
+		_walls.append(AABB(Vector3(obstacle.x,obstacle.y,0)-extent*0.5,extent))
 
 func refresh(player: Dictionary, state: Dictionary):
 	_p = player
-	queue_redraw()
-	if not _p.has_all(Sim.PUBLIC) or not _p.has_all(["mag", "reserve"]):
-		_p = {}
-		return
-	_pos = Vector2(_p.x, _p.y)
-	roster=state.players.filter(func(q):return not q.bot)
-	_area = "Bosque"
-	var closest := 18.0
-	for s in World.sites:
-		var d := _pos.distance_to(Vector2(s[0], s[1]))
-		if d < closest:
-			closest = d
-			_area = s[2]
+	_roster = state.get("players", [])
 	_pickup = ""
-	closest = Sim.reach
-	for obj in state.get("loot", []):
-		var pt := Vector2(obj.x, obj.y)
-		var d := _pos.distance_to(pt)
-		if d <= closest and _clear_path(pt):
-			closest = d
-			_pickup = Sim.LABELS.get(obj.type, "")
-
-func _clear_path(pt: Vector2) -> bool:
-	# Do not advertise loot through a wall. The server still decides the pickup.
-	var start = Vector3(_pos.x,_pos.y,0)
-	var end = Vector3(pt.x,pt.y,0)
-	for box in _boxes:
-		if box.intersects_segment(start,end) != null:
-			return false
-	return true
+	_pickup_note = ""
+	if _p.get("alive",false) and _p.has_all(Sim.PUBLIC):
+		_pos=Vector2(_p.x,_p.y)
+		var chosen=Loot.choose(_pos,state.get("loot",[]),0.0,_walls)
+		if not chosen.is_empty():
+			_pickup=ItemText.NAMES.get(chosen.type,"")
+			if chosen.type in Catalog.CONSUMABLES and _p.get(chosen.type,0)>=Catalog.definition(chosen.type).max_stack:
+				_pickup_note="MOCHILA LLENA"
+	queue_redraw()
 
 func _draw():
-	if _p.is_empty() or not _p.alive:
+	if not _p.get("alive", false) or not _p.has_all(Sim.PUBLIC) or not _p.has("mag"):
 		return
 	if show_map:
+		_pos = Vector2(_p.x, _p.y)
 		_atlas()
-	else:
-		_region()
-		_radar()
-		_messages()
-		_reticle()
+		return
+	if Catalog.WEAPONS.has(_p.weapon):
+		_weapon()
+	_stamina()
+	_belt()
 	_vitals()
-	_gear()
-	_ammo()
-	if online and Input.is_key_pressed(KEY_TAB) and not show_map:
-		var base=Vector2(size.x*.5-244,148)
-		_cut(base,488,80+roster.size()*28,Color("0d1413f2"))
-		_text(base+Vector2(22,37),"SUPERVIVIENTES    %d / 16"%roster.size(),24,ORANGE,HEAD)
-		_text(base+Vector2(390,37),"BAJAS",18)
-		for i in roster.size():
-			var q=roster[i]
-			var row=base+Vector2(22,74+28*i)
-			var tone=ORANGE if q.id==_p.id else IVORY
-			_text(row,q.name,22,tone)
-			if not q.alive:_text(row+Vector2(254,0),"CAÍDO",18,MUTED)
-			_text(row+Vector2(385,0),str(q.kills),22,tone)
-	var red := maxf(damage * 0.6, clampf((25.0 - _p.hp) / 100.0, 0, 0.22))
-	if red > 0:
-		for i in 18:
-			draw_rect(Rect2(Vector2.ZERO,size).grow(-i * 4.0), Color(0.87,0.06,0.02,red * pow(1.0 - i/18.0, 3)), false, 4)
+	if not _pickup.is_empty():_pickup_hint()
+	if not toast.is_empty():_toast_hint()
+	if online and Input.is_key_pressed(KEY_TAB):
+		_scoreboard()
+
+func _pickup_hint():
+	var label=_pickup_note if not _pickup_note.is_empty() else "RECOGER   "+_pickup.to_upper()
+	var width=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+66
+	var origin=Vector2((size.x-width)*0.5,size.y-150).round()
+	_cut(origin,width,40,Color("#0d1413ee"))
+	_box(origin+Vector2(7,7),26,26,ORANGE)
+	_text(origin+Vector2(16,27),"E",20,INK)
+	_text(origin+Vector2(44,27),label,19)
+
+func _toast_hint():
+	var width=FONT.get_string_size(toast,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+32
+	var origin=Vector2((size.x-width)*0.5,size.y-202).round()
+	_cut(origin,width,35,PANEL)
+	_center(origin+Vector2(width*0.5,25),toast,20)
+
+func _scoreboard():
+	var roster = _roster.filter(func(q): return not q.bot)
+	var base=Vector2(size.x*.5-244,148)
+	_cut(base,488,80+roster.size()*28,Color("0d1413f2"))
+	_text(base+Vector2(22,37),"SUPERVIVIENTES    %d / 16"%roster.size(),24,ORANGE,HEAD)
+	_text(base+Vector2(390,37),"BAJAS",18)
+	for i in roster.size():
+		var q=roster[i]
+		var row=base+Vector2(22,74+28*i)
+		var tone=ORANGE if q.id==_p.id else IVORY
+		_text(row,q.name,22,tone)
+		if not q.alive:_text(row+Vector2(254,0),"CAÍDO",18,MUTED)
+		_text(row+Vector2(385,0),str(q.kills),22,tone)
 
 func _text(at: Vector2, s: String, px: int = 20, color: Color = IVORY, font: Font = FONT):
 	draw_string(font, at.round(), s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
@@ -121,170 +135,139 @@ func _poly(at: Vector2, points: Array, color: Color):
 		shape.append(at+Vector2(points[i],points[i+1]))
 	draw_colored_polygon(shape, color)
 
-func _region():
-	var a = Vector2(30,28)
-	_cut(a,218,95)
-	_box(a,4,95,ORANGE)
-	draw_circle(a+Vector2(21,18), 4, Color("#90e9a0") if online else GOLD)
-	_text(a+Vector2(33,24), "EN RED" if online else "ENTRENAMIENTO",17,MUTED)
-	_text(a+Vector2(16,56), _area.to_upper(), 28, IVORY, HEAD)
-	var elapsed := int(_p.time)
-	draw_arc(a+Vector2(24,76),7,0,TAU,20,MUTED,1.7,true)
-	draw_polyline([a+Vector2(24,71),a+Vector2(24,76),a+Vector2(28,78)], MUTED, 1.7,true)
-	_text(a+Vector2(39,83),"%02d:%02d" % [floori(elapsed/60.0),elapsed%60],19)
-	_box(a+Vector2(100,69),1,15,FAINT)
-	var b = a+Vector2(118,75)
-	draw_circle(b,6.8,MUTED)
-	_box(b+Vector2(-4,3),8,6,MUTED)
-	for side in [-1,1]:
-		draw_circle(b+Vector2(3*side,1),2,INK)
-	_text(a+Vector2(132,83),str(_p.kills)+" BAJAS" if _p.kills != 1 else "1 BAJA",19)
+func _caption(at: Vector2, label: String, px: int, color: Color, centered := false):
+	if centered:
+		at.x -= FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x * 0.5
+	at = at.round()
+	draw_string_outline(FONT, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 4, Color(SHADOW, color.a * 0.82))
+	_text(at, label, px, color)
 
-func _gauge(pt: Vector2, w: float, h: float, value: float, color: Color):
-	_box(pt,w,h,FAINT)
-	_box(pt,roundf(w*clampf(value/100,0,1)),h,color)
-	for i in range(1,5):
-		_box(pt+Vector2(roundf(i*w/5.0),0),1.5,h,INK)
+func _icon(center: Vector2, index: int, color: Color):
+	var cell := float(ICONS.get_height())
+	var source := Rect2(index * cell, 0, cell, cell)
+	var rect := Rect2(center.round() - Vector2(15,15), Vector2(30,30))
+	var shade := Color(SHADOW, color.a * 0.65)
+	for offset in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		draw_texture_rect_region(ICONS, Rect2(rect.position + offset, rect.size), source, shade)
+	draw_texture_rect_region(ICONS, rect, source, color)
+
+func _vital_color(percent: int) -> Color:
+	if percent <= 10:
+		# Pulse twice a second, keeping the value visible at the low point.
+		var phase := TAU * Time.get_ticks_msec() / 500.0
+		return Color(RED, 0.68 + 0.32 * cos(phase))
+	if percent <= 20:
+		return RED
+	if percent <= 30:
+		return VERMILION
+	if percent <= 50:
+		return YELLOW
+	return WHITE
 
 func _vitals():
-	var a = Vector2(30,size.y-134)
-	_cut(a,305,106)
-	_cross(a+Vector2(23,25), ALERT, 10)
-	_text(a+Vector2(43,36),str(ceili(_p.hp)),29,IVORY,HEAD)
-	_gauge(a+Vector2(98,16),190,10,_p.hp,ALERT)
-	_gauge(a+Vector2(98,31),190,5,_p.armor,BLUE)
-	_box(a+Vector2(14,49),274,1,FAINT)
-	for i in 3:
-		var value: float = _p[["stamina","hunger","thirst"][i]]
-		var color: Color = [Color("#c4e991"), GOLD, BLUE][i]
-		if value<20:
-			color = ALERT
-		var b = a+Vector2(18+i*94,70)
-		var icon = b+Vector2(8,3)
-		match i:
-			0: _poly(icon, [1,-10,-7,2,-1,2,-4,11,7,-2,1,-2,5,-10],color)
-			1:
-				for t in [-7,-4,-1]:
-					_box(icon+Vector2(t,-9),1.7,8,color)
-				_box(icon+Vector2(-7,-3),8,3,color)
-				_box(icon+Vector2(-4,0),2.3,10,color)
-				_poly(icon,[3,-1,5,-9,7,-9,7,10,5,10,5,2,3,2], color)
-			2:
-				draw_circle(icon+Vector2(0,3),6.5,color)
-				_poly(icon,[-6,1,0,-10,6,1],color)
-		_text(b+Vector2(25,9),str(ceili(value)),20)
-		_gauge(b+Vector2(0,18),76,4,value,color)
-	if _p.shield>0:
-		_cut(a-Vector2(0,37),144,31)
-		_text(a+Vector2(12,-15),"PROTECCIÓN   %d s"%ceili(_p.shield),18,BLUE)
-	elif _p.armor>0:
-		_cut(a-Vector2(0,37),135,31)
-		_text(a+Vector2(12,-15),"CHALECO   %d"%_p.armor,18,BLUE)
+	var first := size - Vector2(52 + (VITALS.size() - 1) * ICON_STEP, 59)
+	for i in VITALS.size():
+		var at := first + Vector2(i * ICON_STEP, 0)
+		var value = _p.get(VITALS[i])
+		var label := "—"
+		var color := Color(WHITE, 0.72)
+		if value != null:
+			var percent := ceili(clampf(value, 0.0, 100.0))
+			label = "%d%%" % percent
+			color = _vital_color(percent)
+		_icon(at, i, color)
+		_caption(at + Vector2(0, 32), label, 17, color, true)
 
-func _cross(at: Vector2, color: Color, radius: float):
-	_box(at-Vector2(radius,radius*0.34),radius*2,radius*0.68,color)
-	_box(at-Vector2(radius*0.34,radius),radius*0.68,radius*2,color)
+	var active = _p.get("statuses", [])
+	var count := 0
+	for key in STATUS_ICONS:
+		if key in active:
+			count += 1
+			_icon(first - Vector2(count * ICON_STEP + 12, 0), STATUS_ICONS[key], WHITE)
+	if count > 0:
+		_box(first - Vector2(28, 10), 1.5, 21, Color(WHITE, 0.7))
 
-func _gun(at: Vector2, gun: String, color: Color):
-	match gun:
-		"pistol":
-			_poly(at,[-15,-10,16,-10,16,-3,1,-3,-1,0,-5,0,-7,11,-16,11,-12,-3,-15,-3],color)
-			draw_polyline([at+Vector2(-6,3),at+Vector2(2,3),at+Vector2(5,-5)],color,2,true)
-			_box(at+Vector2(10,-12),3,3,color)
-			for i in 3: _box(at+Vector2(-12+i*3,-9),1.2,4,INK)
-		"rifle":
-			_poly(at,[-25,-5,-14,-5,-12,-8,14,-8,14,-1,5,-1,8,8,2,10,-1,-1,-7,-1,-10,7,-15,7,-12,-1,-25,4],color)
-			_box(at+Vector2(12,-6),13,3,color)
-			_box(at+Vector2(-11,-11),9,4,color)
-			_box(at+Vector2(16,-9),2,5,color)
-			for i in 3: _box(at+Vector2(5+i*3,-7),1,3,INK)
-		"shotgun":
-			_box(at+Vector2(-11,-6),36,4,color)
-			_box(at+Vector2(-1,-2),15,4,GOLD)
-			_poly(at,[-25,1,-11,-6,-2,-4,-7,1,-14,2,-25,9],color)
-			_box(at+Vector2(20,-8),2,3,color)
-		_:
-			_box(at-Vector2(7,1),14,2,color)
+func _condition_color(value: float) -> Color:
+	if value <= 0:
+		return RED # Destrozada
+	if value <= 40:
+		return VERMILION # Dañada
+	if value <= 75:
+		return YELLOW # Gastada
+	return Color("#83df79") # Nueva
 
-func _gear():
-	var a = Vector2(roundf(size.x*0.5)-191,size.y-96)
-	for i in 5:
-		var b = a+Vector2(i*78,0)
-		var selected: bool = i == 0 and _p.weapon=="pistol" or i == 1 and _p.weapon!="pistol"
-		var col = ORANGE if selected else MUTED
-		_cut(b,70,68,Color("#281b14ee") if selected else PANEL)
-		_box(b,70,3 if selected else 1,col if selected else FAINT)
-		_text(b+Vector2(7,20),str(i+1),17,col)
-		var c = b+Vector2(35,36)
-		match i:
-			0: _gun(c,"pistol",IVORY)
-			1: _gun(c, _p.primary if _p.primary else "", IVORY if _p.primary else MUTED)
-			2:
-				draw_rect(Rect2(c-Vector2(15,10),Vector2(30,23)),ALERT)
-				draw_rect(Rect2(c-Vector2(6,14),Vector2(12,5)),ALERT,false,2)
-				_cross(c+Vector2(0,1),IVORY,7)
-			3:
-				_box(c-Vector2(10,13),20,26,GOLD)
-				_box(c-Vector2(11,14),22,3,IVORY)
-				_box(c+Vector2(-11,11),22,3,IVORY)
-				for t in [-7,5]: _box(c+Vector2(-10,t),20,2,Color("#b06e3b"))
-				draw_circle(c,4,INK)
-			4:
-				_poly(c,[-4,-11,4,-11,8,-6,8,13,-8,13,-8,-6],BLUE)
-				_box(c-Vector2(5,15),10,3,IVORY)
-				_box(c-Vector2(8,4),16,10,Color("#3985a5"))
-				_box(c-Vector2(6,3),2,7,IVORY)
-		if i>=2:
-			var amount: int = _p[["med","food","water"][i-2]]
-			_text(b+Vector2(49,60),str(amount),18,IVORY if amount else ALERT)
-
-func _ammo():
-	var a = size - Vector2(265,124)
-	_cut(a,235,96)
-	_text(a+Vector2(16,30),WEAPONS[_p.weapon],23,IVORY)
-	draw_set_transform(a+Vector2(54,57),0,Vector2(1.5,1.5))
-	_gun(Vector2.ZERO,_p.weapon,MUTED)
-	draw_set_transform(Vector2.ZERO)
-	_text(a+Vector2(108,67),"%02d"%_p.mag,42,ALERT if _p.mag<=3 else IVORY,HEAD)
-	_text(a+Vector2(162,67),"/  %d"%_p.reserve,22,MUTED)
-	if _p.reload>0:
-		_cut(a+Vector2(90,-38),145,32)
-		_text(a+Vector2(106,-15),"RECARGANDO",19,GOLD)
-		_gauge(a+Vector2(16,81),203,5,100*(1.0-_p.reload/Sim.weapons[_p.weapon].reload),GOLD)
+func _weapon():
+	var kind: String = _p.weapon
+	var weapon: Dictionary = Sim.weapons[kind]
+	var origin := Vector2(36, size.y - 103)
+	var dot := origin + Vector2(20, 13)
+	draw_circle(dot, 6, SHADOW, true, -1, true)
+	if _p.get("condition") == null:
+		draw_circle(dot, 3.75, WHITE, false, 1.6, true)
 	else:
-		_gauge(a+Vector2(16,81),203,5,100.0*_p.mag/Sim.weapons[_p.weapon].capacity,ORANGE)
-		if _p.mag<Sim.weapons[_p.weapon].capacity:
-			_text(a+Vector2(109,22),"R   RECARGAR" if _p.reserve else "SIN RESERVA",16,MUTED)
+		draw_circle(dot, 4.5, _condition_color(_p.condition), true, -1, true)
 
-func _messages():
-	if not _pickup.is_empty():
-		var s = "RECOGER   "+_pickup.to_upper()
-		var w = FONT.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+66
-		var a = (size*0.5+Vector2(-w*0.5,87)).round()
-		_cut(a,w,40,Color("#0d1413ee"))
-		_box(a+Vector2(7,7),26,26,ORANGE)
-		_text(a+Vector2(16,27),"E",20,INK)
-		_text(a+Vector2(44,27),s,19)
-	if not toast.is_empty():
-		var w = FONT.get_string_size(toast,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x+50
-		_cut(Vector2((size.x-w)*0.5,53),w,43)
-		_box(Vector2((size.x-w)*0.5,53),4,43,ORANGE)
-		_center(Vector2(size.x*0.5,82),toast,23)
+	# El modelo actual repite el tiro al mantener pulsado y solo registra el total.
+	var loaded: int = _p.mag
+	var chamber := clampi(_p.get("chamber", 1), 0, mini(1, loaded))
+	var rounds := "%d (%d)" % [chamber, loaded - chamber]
+	_caption(origin + Vector2(20, 39), rounds, 18, WHITE, true)
+	_caption(origin + Vector2(91, 29), ItemText.upper(kind), 20, WHITE, true)
+	_box(origin + Vector2(142, 8), 1.5, 31, Color(WHITE, 0.55))
+	var mode: String = FIRE_MODES.get(_p.get("fire_mode", "auto"), "—")
+	var metres: int = _p.get("zeroing_m", weapon.range)
+	_caption(origin + Vector2(156, 20), mode, 17, WHITE)
+	_caption(origin + Vector2(156, 39), "%d m" % metres, 16, WHITE)
 
-func _reticle():
-	for i in 4:
-		var d = Vector2.RIGHT.rotated(i*PI/2)
-		draw_line(cursor+7*d,cursor+16*d,Color("#10100ecc"),4,true)
-		draw_line(cursor+8*d,cursor+15*d,IVORY,2,true)
-		if hit>0:
-			var u = d.rotated(QUARTER)
-			draw_line(cursor+10*u,cursor+22*u,Color(ORANGE,hit),3,true)
-	draw_circle(cursor,2.7,INK)
-	draw_circle(cursor,1.6,IVORY)
-	if _p.reload>0:
-		draw_arc(cursor,22,-PI/2,-PI/2+TAU*(1.0-_p.reload/Sim.weapons[_p.weapon].reload),40,GOLD,3,true)
+func _stamina():
+	var at := Vector2(56, size.y - 40)
+	var pose: int = STANCES.get(_p.get("stance", "standing"), STANCES.standing)
+	_icon(at, pose, WHITE)
+	var bar := at + Vector2(22, -2)
+	var remaining := clampf(_p.stamina / 100.0, 0.0, 1.0)
+	_box(bar - Vector2.ONE, 185, 6, SHADOW)
+	_box(bar, 183, 4, Color(WHITE, 0.25))
+	_box(bar, roundf(183 * remaining), 4, WHITE)
 
-# Both maps use the same bearing as the camera. No remote players are disclosed.
+func _belt():
+	# Slots 1–5 match main.gd actions. A future inventory can supply ordered item IDs.
+	var slots: Array = _p.get("belt", ["pistol", _p.primary, "med", "food", "water"])
+	var width := SLOT_COUNT * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP
+	var start := Vector2(roundf((size.x - width) * 0.5), size.y - SLOT_SIZE - 30)
+	for i in SLOT_COUNT:
+		var at := start + Vector2(i * (SLOT_SIZE + SLOT_GAP), 0)
+		var item = slots[i] if i < slots.size() else null
+		var selected: bool = item != null and item == _p.weapon
+		var rect := Rect2(at, Vector2(SLOT_SIZE, SLOT_SIZE))
+		draw_rect(rect, Color("#adbbb763") if selected else Color("#11161980"))
+		draw_rect(rect, Color("#f5f8f8dd") if selected else Color("#f5f8f822"), false, 1)
+		var count: int = _p.get(item, 0) if item in Catalog.CONSUMABLES else 1
+		if item is String and count > 0 and ItemArt.item(item).get("icon",-1)>=0:
+			_belt_item(at, item)
+			if count > 1:
+				_caption(at + Vector2(35, 42), str(count), 15, WHITE, true)
+		_box(at + Vector2(2, 2), 13, 15, WHITE if selected else SHADOW)
+		_text(at + Vector2(5, 15), str((i + 1) % 10), 15, INK if selected else WHITE)
+
+func _belt_item(at: Vector2, item: String):
+	var cell := float(ITEMS.get_height())
+	var source := Rect2(ItemArt.item(item).icon * cell, 0, cell, cell)
+	var side := 44 if Catalog.WEAPONS.has(item) else 36
+	var rect := Rect2(at + Vector2(24, 26) - Vector2.ONE * (side * 0.5), Vector2(side, side))
+	draw_texture_rect_region(ITEMS, Rect2(rect.position + Vector2.DOWN, rect.size), source, SHADOW)
+	draw_texture_rect_region(ITEMS, rect, source)
+
+func _area_name() -> String:
+	var area := "Bosque"
+	var closest := 18.0
+	for site in World.sites:
+		var distance := _pos.distance_to(Vector2(site[0], site[1]))
+		if distance < closest:
+			closest = distance
+			area = site[2]
+	return area
+
+# The map uses the same bearing as the camera. No remote players are disclosed.
 func _map_marker(at: Vector2):
 	draw_circle(at,10,INK)
 	draw_arc(at,10,0,TAU,32,IVORY,1.3,true)
@@ -331,25 +314,6 @@ func _stroke_map(at: Vector2, origin: Vector2, scale_px: float, radius_px: float
 				_box(-extent*0.5,extent.x,extent.y,IVORY if b.type=="wall" else Color("#afb1a3"))
 				draw_set_transform(Vector2.ZERO)
 
-func _radar():
-	var c = Vector2(size.x-120,123)
-	draw_circle(c,95,PANEL)
-	draw_circle(c,82, Color("#3b4a3ef2"))
-	_stroke_map(c,_pos,2.65,81)
-	draw_arc(c,83,0,TAU,96,INK,6,true)
-	for i in 32:
-		var dir = Vector2.RIGHT.rotated(i*TAU/32)
-		draw_line(c+dir*84,c+dir*(92 if i%4==0 else 87),MUTED if i%4==0 else FAINT,1.3,true)
-	draw_arc(c,81,0,TAU,96,FAINT,1.1,true)
-	var north = c+Vector2(63,-63)
-	draw_circle(north,12,INK)
-	_center(north+Vector2(0,7),"N",19,ORANGE)
-	_map_marker(c)
-	_cut(c+Vector2(-43,84),86,31)
-	_box(c+Vector2(-37,89),21,21,MUTED)
-	_text(c+Vector2(-33,105),"M",16,INK)
-	_text(c+Vector2(-9,105),"MAPA",16)
-
 func _atlas():
 	_box(Vector2.ZERO,size.x,size.y,Color("#050a09b8"))
 	var c = Vector2(size.x*0.5, size.y*0.5-33)
@@ -378,7 +342,7 @@ func _atlas():
 	_center(north+Vector2(0,8),"N",22,ORANGE)
 	_text(Vector2(38,66),"MAPA TÁCTICO",36,IVORY,HEAD)
 	_text(Vector2(38,96),"M    CERRAR MAPA",20,ORANGE)
-	_text(Vector2(38,132),"%s    /    %03d  %03d" % [_area.to_upper(), roundi(_pos.x),roundi(_pos.y)],21)
+	_text(Vector2(38,132),"%s    /    %03d  %03d" % [_area_name().to_upper(), roundi(_pos.x),roundi(_pos.y)],21)
 	_poly(Vector2(48,166),[-10,8,0,-10,10,8],GOLD)
 	_box(Vector2(47,162),2,6,INK)
 	_box(Vector2(47,170),2,2,INK)

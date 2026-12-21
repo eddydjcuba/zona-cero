@@ -70,7 +70,8 @@ func legs(actor,pelvis:Vector3,twist:Basis):
 		var height=_rest("foot"+side).y*ankle.basis.y.y+absf(roll)*(.034 if roll>0 else .175)*scale_factor
 		var shoe=ankle.origin+Vector3.UP*(height-sole)
 		var upright=hip.lerp(shoe,.49)+actor._legs.basis.x*.026
-		var lower=upright.lerp(knee.origin,actor._weight)
+		# En reposo agachado, conservar la rodilla flexionada del IK.
+		var lower=upright.lerp(knee.origin,maxf(actor._weight,actor._crouch))
 		var yaw=actor._legs.basis*ADAPT
 		_along("thigh"+side,"calf"+side,hip,lower,yaw)
 		_along("calf"+side,"foot"+side,lower,shoe,yaw)

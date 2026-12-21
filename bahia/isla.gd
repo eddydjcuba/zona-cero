@@ -66,6 +66,7 @@ func _ready() -> void:
 	preload("res://bahia/rutas.gd").install(mat)
 	mesh.surface_set_material(0, mat)
 	$Relieve.mesh = mesh
+	preload("res://bahia/rutas.gd").build(self)
 	add_child(vegetation)
 	vegetation.populate(self,mat.get_shader_parameter("routes").get_image())
 	update_view()

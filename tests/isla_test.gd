@@ -7,6 +7,26 @@ func check():
 	var scene = preload("res://bahia/isla.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
+	await physics_frame
+	for kind in ["Asfalto","Tierra"]:
+		var road = scene.get_node_or_null(kind)
+		if road == null or road.get_child_count() == 0:
+			quit(1)
+			return
+		var vertices: PackedVector3Array = road.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for i in range(0,vertices.size(),2):
+			var width := vertices[i].distance_to(vertices[i+1])
+			if absf(width-(12 if kind == "Asfalto" else 6)) > 0.005:
+				quit(1)
+				return
+		var mid := (vertices[100]+vertices[101])*0.5
+		var ray := PhysicsRayQueryParameters3D.create(mid+Vector3.UP,mid-Vector3.UP)
+		var hit: Dictionary = road.get_world_3d().direct_space_state.intersect_ray(ray)
+		if hit.is_empty() or hit.collider.get_parent() != road:
+			push_error(kind)
+			quit(1)
+			return
+		print(kind, " secciones ",vertices.size()/2)
 	var points: PackedVector3Array = scene.get_node("Relieve").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var zones: PackedVector2Array = scene.get_node("Relieve").mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
 	for point in points:
@@ -71,6 +91,14 @@ func check():
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		if root.get_texture().get_image().save_png("res://capturas/Isla.png") != OK:
+			quit(1)
+			return
+		scene.center = Vector3(1550,0,4050)
+		scene.camera.size = 55
+		scene.update_view()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		if root.get_texture().get_image().save_png("res://capturas/CruceIsla.png") != OK:
 			quit(1)
 			return
 		scene.center = trees.cells[sample][15].origin

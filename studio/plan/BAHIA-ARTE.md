@@ -6,6 +6,12 @@ El realismo se juzga en una escena Godot a escala de juego. Esta lista distingue
 
 ## Descarga inicial comprobada
 
+### Calzadas de la isla
+
+Godot genera las mallas planas y su colisión a partir de las curvas de `bahia/rutas.gd`. El asfalto mide 12 m y las pistas 6 m. Los cruces sobre agua son superficies provisionales. [Captura del cruce](../../capturas/CruceIsla.png).
+
+Los originales JPG 2K de [Asphalt 02 de Rob Tuytel](https://polyhaven.com/a/asphalt_02) y [Gravel Road de Amal Kumar](https://polyhaven.com/a/gravel_road) están en `bahia/` bajo [CC0](https://polyhaven.com/license). Se verificaron contra los MD5 del catálogo. El material añade pintura, arcenes y rodadas.
+
 | Recurso | Origen y licencia | Estado y uso |
 | --- | --- | --- |
 | Coastal Cliff 01, glTF con texturas 2K | [Poly Haven, Rico Cilliers y Rob Tuytel](https://polyhaven.com/a/coastal_cliff_01) · [CC0](https://polyhaven.com/license) | Original en `art/bahia/coastal_cliff_01/`, verificado contra MD5 de su API. Copia importable en `models/bahia/coastal_cliff_01/` y tres instancias en la vista aislada B7. La escala original ronda 92 × 11 m. Aún faltan colisión propia, ajuste de orientación en Blender y niveles de detalle; no es cobertura de juego. |

@@ -45,3 +45,78 @@ static func install(material: ShaderMaterial) -> void:
 		return
 	mask.generate_mipmaps()
 	material.set_shader_parameter("routes", ImageTexture.create_from_image(mask))
+
+
+# Subconjunto absoluto de SVG usado por ROADS y TRACKS.
+static func curve(path: String) -> Curve2D:
+	var line := Curve2D.new()
+	line.bake_interval = 4.0
+	var pos := Vector2.ZERO
+	var control := Vector2.ZERO
+	var parser := RegEx.new()
+	parser.compile("([MLHVQCTS])([0-9 ]+)")
+	for item in parser.search_all(path):
+		var op := item.get_string(1)
+		var v := item.get_string(2).strip_edges().split_floats(" ")
+		var end := Vector2(v[0],pos.y) if op == "H" else Vector2(pos.x,v[0]) if op == "V" else Vector2(v[-2],v[-1])
+		var outgoing := Vector2.ZERO
+		var incoming := Vector2.ZERO
+		if op in ["Q","T"]:
+			control = Vector2(v[0],v[1]) if op == "Q" else 2*pos-control
+			outgoing = (control-pos)*2/3
+			incoming = (control-end)*2/3
+		elif op in ["C","S"]:
+			outgoing = Vector2(v[0],v[1])-pos if op == "C" else pos-control
+			control = Vector2(v[-4],v[-3])
+			incoming = control-end
+		if line.point_count:
+			line.set_point_out(line.point_count-1,outgoing)
+		line.add_point(end,incoming)
+		pos = end
+	return line
+
+
+static func build(parent: Node3D) -> void:
+	var junctions := PackedVector2Array()
+	for path in ROADS + TRACKS:
+		var branch := curve(path)
+		junctions.append(branch.get_point_position(0))
+		junctions.append(branch.get_point_position(branch.point_count-1))
+	for paved in [true,false]:
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var index := 0
+		var width := 12.0 if paved else 6.0
+		for path in (ROADS if paved else TRACKS):
+			var line := curve(path)
+			var length := line.get_baked_length()
+			var steps := ceili(length/5.0)
+			for i in steps+1:
+				var d := length*i/steps
+				var p := line.sample_baked(d)
+				var tangent := line.sample_baked(minf(length,d+3))-line.sample_baked(maxf(0,d-3))
+				var across := Vector2(-tangent.y,tangent.x).normalized()
+				var nearest := 30.0
+				for junction in junctions:
+					nearest = minf(nearest,p.distance_to(junction))
+				for side in [-1,1]:
+					var edge: Vector2 = p + across*side*width*0.5
+					surface.set_uv(Vector2(side*width*0.5,d))
+					surface.set_uv2(Vector2(nearest,0))
+					surface.set_normal(Vector3.UP)
+					surface.add_vertex(Vector3(edge.x,0,edge.y))
+				if i:
+					for offset in [-2,0,-1,-1,0,1]:
+						surface.add_index(index+offset)
+				index += 2
+		var road := MeshInstance3D.new()
+		road.name = "Asfalto" if paved else "Tierra"
+		road.mesh = surface.commit()
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://bahia/calzada.gdshader")
+		mat.set_shader_parameter("paved",paved)
+		mat.set_shader_parameter("asphalt",preload("res://bahia/asphalt_02.jpg"))
+		mat.set_shader_parameter("gravel",preload("res://bahia/gravel_road.jpg"))
+		road.material_override = mat
+		parent.add_child(road)
+		road.create_trimesh_collision()

@@ -43,12 +43,7 @@ func _setup():
 func _update(dt:float,aim:float):
 	app._receive(app.game.snapshot(),app.id)
 	app.arena.render(app.state,app.me,dt,aim)
-	var screen=root.get_visible_rect().size
-	app.hud.cursor=screen*.5+Vector2(cos(aim+PI/4),sin(aim+PI/4)*.602)*268.0
 	app.hud.refresh(app.me,app.state)
-	app.hud.hit=maxf(0,app.hud.hit-dt*4)
-	app.toast_time-=dt
-	if app.toast_time<=0:app.hud.toast=""
 func _movie():
 	var frames=OS.get_environment("ZC_MOVIE_FRAMES")
 	app.arena.zoom=3.75

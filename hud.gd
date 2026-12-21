@@ -39,19 +39,42 @@ const ICON_STEP = 43.0
 
 var show_map := false
 var online := false
+var toast := ""
 var _p := {}
 var _pos := Vector2.ZERO
 var _world := World.new()
 var _roster := []
+var _pickup := ""
+var _boxes:Array[AABB] = []
 
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for obstacle in _world.obstacles:
+		var extent=Vector3(obstacle.w,obstacle.h,1)
+		_boxes.append(AABB(Vector3(obstacle.x,obstacle.y,0)-extent*0.5,extent))
 
 func refresh(player: Dictionary, state: Dictionary):
 	_p = player
 	_roster = state.get("players", [])
+	_pickup = ""
+	if _p.get("alive",false) and _p.has_all(Sim.PUBLIC):
+		_pos=Vector2(_p.x,_p.y)
+		var closest=Sim.reach
+		for obj in state.get("loot",[]):
+			var pt=Vector2(obj.x,obj.y)
+			var distance=_pos.distance_to(pt)
+			if distance<=closest and _clear_path(pt):
+				closest=distance
+				_pickup=Sim.LABELS.get(obj.type,"")
 	queue_redraw()
+
+func _clear_path(pt:Vector2)->bool:
+	var start=Vector3(_pos.x,_pos.y,0)
+	var end=Vector3(pt.x,pt.y,0)
+	for box in _boxes:
+		if box.intersects_segment(start,end)!=null:return false
+	return true
 
 func _draw():
 	if not _p.get("alive", false) or not _p.has_all(Sim.PUBLIC) or not _p.has("mag"):
@@ -65,8 +88,25 @@ func _draw():
 	_stamina()
 	_belt()
 	_vitals()
+	if not _pickup.is_empty():_pickup_hint()
+	if not toast.is_empty():_toast_hint()
 	if online and Input.is_key_pressed(KEY_TAB):
 		_scoreboard()
+
+func _pickup_hint():
+	var label="RECOGER   "+_pickup.to_upper()
+	var width=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+66
+	var origin=Vector2((size.x-width)*0.5,size.y-150).round()
+	_cut(origin,width,40,Color("#0d1413ee"))
+	_box(origin+Vector2(7,7),26,26,ORANGE)
+	_text(origin+Vector2(16,27),"E",20,INK)
+	_text(origin+Vector2(44,27),label,19)
+
+func _toast_hint():
+	var width=FONT.get_string_size(toast,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+32
+	var origin=Vector2((size.x-width)*0.5,size.y-202).round()
+	_cut(origin,width,35,PANEL)
+	_center(origin+Vector2(width*0.5,25),toast,20)
 
 func _scoreboard():
 	var roster = _roster.filter(func(q): return not q.bot)

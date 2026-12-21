@@ -25,6 +25,7 @@ var firing=false
 var tap=false
 var timer=0.0
 var last_seq=-1
+var toast_time=0.0
 var id=0
 var killer=""
 var args=OS.get_cmdline_user_args()
@@ -59,6 +60,7 @@ func _ready():
 	hud=HUD.new()
 	layer.add_child(hud)
 	hud.hide()
+	hud.toast=""
 	menu=Menu.new()
 	layer.add_child(menu)
 	if args.has("--guest"):
@@ -165,6 +167,8 @@ func _leave():
 	online=false
 	timer=0
 	hud.hide()
+	hud.toast=""
+	toast_time=0
 	_reset_input()
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
@@ -238,11 +242,17 @@ func _event(e):
 			if e.id==id and e.hit!=null:
 				sound.play_sfx("hit")
 		"message":
-			if e.id==id and e.text.contains("+"):sound.play_sfx("loot")
+			if e.id==id:
+				if e.text.contains("+"):sound.play_sfx("loot")
+				_notify(e.text)
 		"kill":
 			if e.victimId==id:killer=e.killer
 			if e.killerId==id:
 				sound.play_sfx("kill")
+
+func _notify(message:String):
+	hud.toast=message
+	toast_time=1.6
 
 func _pause():
 	_reset_input()
@@ -332,5 +342,7 @@ func _process(delta):
 	var cursor=_cursor()
 	if not menu.visible:mouse_aim=arena.aim_at(cursor,me)
 	arena.render(state,me,delta,mouse_aim)
+	toast_time-=delta
+	if toast_time<=0:hud.toast=""
 	if not menu.visible:
 		hud.refresh(me,state)

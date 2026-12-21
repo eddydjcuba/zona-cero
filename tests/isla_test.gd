@@ -8,6 +8,29 @@ func check():
 	root.add_child(scene)
 	await process_frame
 	await physics_frame
+	var bridges = scene.get_node("Puentes")
+	if bridges.get_child_count() != 5:
+		quit(1)
+		return
+	for bridge in bridges.get_children():
+		for edge in bridge.get_children():
+			if not edge is CollisionShape3D:
+				continue
+			var p: Vector3 = edge.global_position
+			var side := PhysicsRayQueryParameters3D.create(p+Vector3.UP*2,p-Vector3.UP)
+			var contact: Dictionary = scene.get_world_3d().direct_space_state.intersect_ray(side)
+			if contact.get("collider") != bridge:
+				push_error("Falta lateral en " + str(p))
+				quit(1)
+				return
+	for p in [Vector3(3860,0,4050),Vector3(3550,0,5390),Vector3(4100,0,5900),Vector3(4050,0,7050),Vector3(4050,0,1260)]:
+		var down := PhysicsRayQueryParameters3D.create(p+Vector3.UP*6,p-Vector3.UP)
+		var deck: Dictionary = scene.get_world_3d().direct_space_state.intersect_ray(down)
+		if deck.is_empty() or deck.collider.get_parent().name != "Asfalto" or absf(deck.position.y)>0.001:
+			push_error("Tablero interrumpido en " + str(p))
+			quit(1)
+			return
+	print("Cinco tableros a nivel y laterales comprobados")
 	for kind in ["Asfalto","Tierra"]:
 		var road = scene.get_node_or_null(kind)
 		if road == null or road.get_child_count() == 0:
@@ -91,6 +114,14 @@ func check():
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		if root.get_texture().get_image().save_png("res://capturas/Isla.png") != OK:
+			quit(1)
+			return
+		scene.center = Vector3(4050,0,6880)
+		scene.camera.size = 45
+		scene.update_view()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		if root.get_texture().get_image().save_png("res://capturas/PuenteIsla.png") != OK:
 			quit(1)
 			return
 		scene.center = Vector3(1550,0,4050)

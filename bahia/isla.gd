@@ -67,6 +67,10 @@ func _ready() -> void:
 	mesh.surface_set_material(0, mat)
 	$Relieve.mesh = mesh
 	preload("res://bahia/rutas.gd").build(self)
+	var bridges := preload("res://bahia/puentes.gd").new()
+	bridges.name = "Puentes"
+	add_child(bridges)
+	bridges.build(self)
 	add_child(vegetation)
 	vegetation.populate(self,mat.get_shader_parameter("routes").get_image())
 	update_view()

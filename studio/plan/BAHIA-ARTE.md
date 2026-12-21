@@ -8,7 +8,9 @@ El realismo se juzga en una escena Godot a escala de juego. Esta lista distingue
 
 ### Calzadas de la isla
 
-Godot genera las mallas planas y su colisión a partir de las curvas de `bahia/rutas.gd`. El asfalto mide 12 m y las pistas 6 m. Los cruces sobre agua son superficies provisionales. [Captura del cruce](../../capturas/CruceIsla.png).
+Los cinco puentes siguen las curvas del asfalto al nivel del suelo. Las cerchas laterales y apoyos se generan en `bahia/puentes.gd` con acero pintado y hormigón del proyecto. Los extremos usan [Concrete Road Barrier 02 de Amal Kumar](https://polyhaven.com/a/concrete_road_barrier_02), [CC0](https://polyhaven.com/license), glTF 2K original a escala 1 en `models/bahia/concrete_road_barrier_02/`. Cinco archivos verificados por MD5. [Vista de la entrada](../../capturas/PuenteIsla.png). La colisión lateral simplificada protege el paso a nivel del suelo. Quedan pendientes los vehículos y el tiro en red.
+
+Godot genera las mallas planas y su colisión a partir de las curvas de `bahia/rutas.gd`. El asfalto mide 12 m y las pistas 6 m. [Captura del cruce](../../capturas/CruceIsla.png).
 
 Los originales JPG 2K de [Asphalt 02 de Rob Tuytel](https://polyhaven.com/a/asphalt_02) y [Gravel Road de Amal Kumar](https://polyhaven.com/a/gravel_road) están en `bahia/` bajo [CC0](https://polyhaven.com/license). Se verificaron contra los MD5 del catálogo. El material añade pintura, arcenes y rodadas.
 

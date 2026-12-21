@@ -7,6 +7,7 @@ var noise := FastNoiseLite.new()
 @onready var camera: Camera3D = $Vista
 var center := Vector3(4000, 0, 4000)
 var tilted := true
+var vegetation := preload("res://bahia/vegetacion.gd").new()
 
 
 func river(z: float) -> float:
@@ -65,12 +66,15 @@ func _ready() -> void:
 	preload("res://bahia/rutas.gd").install(mat)
 	mesh.surface_set_material(0, mat)
 	$Relieve.mesh = mesh
+	add_child(vegetation)
+	vegetation.populate(self,mat.get_shader_parameter("routes").get_image())
 	update_view()
 
 
 func update_view() -> void:
 	camera.position = center + (Vector3(8000, 8000, 8000) if tilted else Vector3(0, 10000, 0))
 	camera.look_at(center, Vector3.FORWARD if not tilted else Vector3.UP)
+	vegetation.update_view(center,camera)
 
 
 func _process(delta: float) -> void:
@@ -92,3 +96,4 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera.size = maxf(35, camera.size / 1.2)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			camera.size = minf(9000, camera.size * 1.2)
+		update_view()

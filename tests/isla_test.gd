@@ -16,6 +16,28 @@ func check():
 			return
 	var material = scene.get_node("Relieve").mesh.surface_get_material(0)
 	var mask: Image = material.get_shader_parameter("routes").get_image()
+	var trees = scene.vegetation
+	if not is_instance_valid(trees) or trees.cells.is_empty():
+		quit(1)
+		return
+	var sample := Vector2i.ZERO
+	var total := 0
+	for key in trees.cells:
+		if trees.cells[key].size() > trees.cells.get(sample,[]).size():
+			sample = key
+		for tree in trees.cells[key]:
+			var p := Vector2(tree.origin.x,tree.origin.z)
+			for site in trees.RESERVAS.values():
+				if abs(p.x-site.x) < site.z and abs(p.y-site.y) < site.w:
+					push_error("Árbol en reserva")
+					quit(1)
+					return
+			if mask.get_pixelv(Vector2i(p*0.512)).v > 0 or scene.shore_distance(p.x,p.y) < 24:
+				push_error("Árbol sobre vía u orilla")
+				quit(1)
+				return
+			total += 1
+	print("Árboles ", total, " muestra ",sample)
 	if not connected(mask):
 		quit(1)
 		return
@@ -48,7 +70,15 @@ func check():
 		return
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
-		quit(root.get_texture().get_image().save_png("res://capturas/Isla.png"))
+		if root.get_texture().get_image().save_png("res://capturas/Isla.png") != OK:
+			quit(1)
+			return
+		scene.center = trees.cells[sample][15].origin
+		scene.camera.size = 42
+		scene.update_view()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		quit(root.get_texture().get_image().save_png("res://capturas/BosqueIsla.png"))
 	else:
 		quit()
 

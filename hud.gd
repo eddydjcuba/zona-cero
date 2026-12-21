@@ -10,6 +10,7 @@ const World = preload("res://world.gd")
 const FONT = preload("res://public/BarlowCondensed-SemiBold.ttf")
 const HEAD = preload("res://public/Anton-Regular.ttf")
 const ICONS = preload("res://public/icons/vitals.svg")
+const VITAL_FILL = preload("res://public/icons/vitals_fill.svg")
 const ITEMS = preload("res://public/icons/belt.png")
 const IVORY = Color("#f4f1df")
 const ORANGE = Color("#ff652b")
@@ -21,12 +22,15 @@ const GOLD = Color("#ffc265")
 const QUARTER := PI * 0.25
 
 # Campos opcionales de la instantánea para los próximos módulos.
-# blood y condition se expresan de 0 a 100. statuses contiene solo los ID activos.
+# blood y condition se expresan de 0 a 100. temperature_c es opcional.
+# statuses contiene solo los ID activos.
 # stance y fire_mode usan las claves de abajo. belt asigna un ID o null por ranura.
 # chamber cuenta dentro de mag (total cargado). zeroing_m se expresa en metros.
-const VITALS = ["thirst", "hunger", "blood", "hp"]
-const STATUS_ICONS = {"sick":4, "full":5, "sleepy":6}
-const STANCES = {"standing":7, "crouched":8, "prone":9}
+const VITALS = ["thirst", "hunger", "temperature_c", "blood", "hp"]
+const VITAL_GLYPHS = {"thirst":0, "hunger":1, "blood":2, "hp":3, "temperature_c":4}
+const STATUS_ICONS = {"wet":"wet", "bleeding":"bleeding", "sick":"sickness", "sickness":"sickness", "fracture":"fracture", "pain":"pain", "full":"full_stomach", "full_stomach":"full_stomach", "poisoning":"poisoning", "sleepy":"fatigue", "fatigue":"fatigue", "cold":"cold", "heat":"heat", "infection":"infection", "shock":"shock", "concussion":"concussion", "drowning":"drowning", "chemical":"chemical", "illness_immunity":"illness_immunity"}
+const STANCES = {"standing":"idle", "idle":"idle", "walk":"walk", "walking":"walk", "jog":"jog", "jogging":"jog", "sprint":"sprint", "running":"sprint", "run":"sprint", "sprinting":"sprint", "crouched":"crouch", "crouch":"crouch", "crouch_walk":"crouch_walk", "prone":"prone", "crawl":"crawl", "crawling":"crawl", "crouch_idle":"crouch", "prone_idle":"prone", "crouch_walking":"crouch_walk"}
+var _hud_icons: Dictionary = {}
 const FIRE_MODES = {"auto":"Automático", "semi":"Semiauto", "burst":"Ráfaga de 3"}
 const SLOT_COUNT := 10
 const SLOT_SIZE := 46
@@ -36,7 +40,8 @@ const YELLOW = Color("#ffdb52")
 const VERMILION = Color("#ff783e")
 const RED = Color("#ff3439")
 const SHADOW = Color("#070b10b0")
-const ICON_STEP = 43.0
+const ICON_STEP = 46.0
+const VITAL_GROUP_GAP = 5.0
 
 var show_map := false
 var online := false
@@ -48,15 +53,31 @@ var _roster := []
 var _pickup := ""
 var _pickup_note := ""
 var _walls:Array[AABB] = []
+var _trend_actor = null
+var _trend_at := 0.0
+var _trend_values := {}
+var _trends := {}
 
 func _ready():
+	for icon in STANCES.values():
+		_load_hud_icon("movement", icon)
+	for icon in STATUS_ICONS.values():
+		_load_hud_icon("status", icon)
+	for level in range(1, 5):
+		_load_hud_icon("noise", "noise_%d" % level)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for obstacle in _world.obstacles:
 		var extent=Vector3(obstacle.w,obstacle.h,1)
 		_walls.append(AABB(Vector3(obstacle.x,obstacle.y,0)-extent*0.5,extent))
 
+func _process(_delta: float):
+	# Redraw independently of network snapshots so critical alerts keep blinking.
+	if _p.get("alive", false):
+		queue_redraw()
+
 func refresh(player: Dictionary, state: Dictionary):
+	_update_trends(player)
 	_p = player
 	_roster = state.get("players", [])
 	_pickup = ""
@@ -77,9 +98,7 @@ func _draw():
 		_pos = Vector2(_p.x, _p.y)
 		_atlas()
 		return
-	if Catalog.WEAPONS.has(_p.weapon):
-		_weapon()
-	_stamina()
+	_player_panel()
 	_belt()
 	_vitals()
 	if not _pickup.is_empty():_pickup_hint()
@@ -142,20 +161,33 @@ func _caption(at: Vector2, label: String, px: int, color: Color, centered := fal
 	draw_string_outline(FONT, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 4, Color(SHADOW, color.a * 0.82))
 	_text(at, label, px, color)
 
-func _icon(center: Vector2, index: int, color: Color):
+func _icon(center: Vector2, index: int, color: Color, side: float = 30.0):
 	var cell := float(ICONS.get_height())
 	var source := Rect2(index * cell, 0, cell, cell)
-	var rect := Rect2(center.round() - Vector2(15,15), Vector2(30,30))
+	var rect := Rect2(center.round() - Vector2.ONE * (side * 0.5), Vector2.ONE * side)
 	var shade := Color(SHADOW, color.a * 0.65)
 	for offset in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 		draw_texture_rect_region(ICONS, Rect2(rect.position + offset, rect.size), source, shade)
 	draw_texture_rect_region(ICONS, rect, source, color)
 
+func _load_hud_icon(group: String, icon: String):
+	var key := group + "/" + icon
+	if _hud_icons.has(key):
+		return
+	var path := "res://public/icons/" + key + ".svg"
+	if ResourceLoader.exists(path):
+		_hud_icons[key] = load(path) as Texture2D
+
+func _hud_icon(center: Vector2, key: String, side: float) -> bool:
+	var texture: Texture2D = _hud_icons.get(key)
+	if texture == null:
+		return false
+	var rect := Rect2(center.round() - Vector2.ONE * side * 0.5, Vector2.ONE * side)
+	draw_texture_rect(texture, Rect2(rect.position + Vector2.DOWN, rect.size), false, SHADOW)
+	draw_texture_rect(texture, rect, false, WHITE)
+	return true
+
 func _vital_color(percent: int) -> Color:
-	if percent <= 10:
-		# Pulse twice a second, keeping the value visible at the low point.
-		var phase := TAU * Time.get_ticks_msec() / 500.0
-		return Color(RED, 0.68 + 0.32 * cos(phase))
 	if percent <= 20:
 		return RED
 	if percent <= 30:
@@ -164,28 +196,100 @@ func _vital_color(percent: int) -> Color:
 		return YELLOW
 	return WHITE
 
+static func trend_for_rate(rate:float)->int:
+	var speed=absf(rate)
+	if speed<0.12:return 0
+	var count=3 if speed>=0.85 else (2 if speed>=0.7 else 1)
+	return count if rate>0 else -count
+
+func _update_trends(player:Dictionary):
+	if not player.get("alive",false) or not player.has("time"):
+		_trend_actor=null
+		_trends.clear()
+		return
+	var elapsed=float(player.time)
+	if _trend_actor!=player.get("id") or elapsed<_trend_at:
+		_trend_actor=player.get("id")
+		_trend_at=elapsed
+		_trend_values.clear()
+		_trends.clear()
+		for key in VITALS:
+			if player.get(key) is float or player.get(key) is int:_trend_values[key]=float(player[key])
+		return
+	var dt=elapsed-_trend_at
+	if dt<0.5:return
+	for key in VITALS:
+		var value=player.get(key)
+		if (value is float or value is int) and _trend_values.has(key):
+			_trends[key]=trend_for_rate((float(value)-_trend_values[key])/dt)
+		else:
+			_trends.erase(key)
+		if value is float or value is int:_trend_values[key]=float(value)
+		else:_trend_values.erase(key)
+	_trend_at=elapsed
+
+func _filled_vital(center:Vector2,index:int,fill:float,color:Color):
+	var cell=float(VITAL_FILL.get_height())
+	var side=36.0
+	var rect=Rect2(center.round()-Vector2.ONE*(side*0.5),Vector2.ONE*side)
+	var outline_index=10 if index==4 else index
+	_icon(center,outline_index,color,side)
+	var amount=clampf(fill,0.0,1.0)
+	if amount>0.0:
+		var crop= (3.0 + 26.0 * (1.0-amount)) / 32.0
+		var visible_fraction = 1.0-crop
+		draw_texture_rect_region(VITAL_FILL,
+			Rect2(rect.position+Vector2(0,side*crop),Vector2(side,side*visible_fraction)),
+			Rect2(index*cell,cell*crop,cell,cell*visible_fraction),color)
+
+func _trend_arrows(center:Vector2,trend:int):
+	var count := mini(absi(trend), 3)
+	for i in count:
+		var point := center + Vector2(0, -32.0 - i * 6.0)
+		var direction := -1.0 if trend > 0 else 1.0
+		var points := PackedVector2Array([point + Vector2(-10, -direction * 2.5), point + Vector2(0, direction * 2.5), point + Vector2(10, -direction * 2.5)])
+		draw_polyline(points, Color(SHADOW, 0.65), 3.5, true)
+		draw_polyline(points, WHITE, 2.0, true)
+
 func _vitals():
-	var first := size - Vector2(52 + (VITALS.size() - 1) * ICON_STEP, 59)
+	var first := size - Vector2(52 + (VITALS.size() - 1) * ICON_STEP + 2.0 * VITAL_GROUP_GAP, 59)
 	for i in VITALS.size():
-		var at := first + Vector2(i * ICON_STEP, 0)
-		var value = _p.get(VITALS[i])
-		var label := "—"
+		var group_offset := (0.0 if i < 2 else VITAL_GROUP_GAP if i == 2 else 2.0 * VITAL_GROUP_GAP)
+		var at := first + Vector2(i * ICON_STEP + group_offset, 0)
+		if i == 2 or i == 3:
+			_box(at - Vector2((ICON_STEP + VITAL_GROUP_GAP) * 0.5, 10), 2.0, 20, Color(WHITE, 0.7))
+		var key:String=VITALS[i]
+		var value = _p.get(key)
 		var color := Color(WHITE, 0.72)
-		if value != null:
+		var fill:=0.0
+		var label := "—"
+		if key=="temperature_c":
+			if value is float or value is int:
+				fill=1.0
+				label = "%.1f°" % float(value)
+		elif value is float or value is int:
 			var percent := ceili(clampf(value, 0.0, 100.0))
-			label = "%d%%" % percent
 			color = _vital_color(percent)
-		_icon(at, i, color)
-		_caption(at + Vector2(0, 32), label, 17, color, true)
+			label = "%d%%" % percent
+			fill=clampf(float(value), 0.0, 100.0)/100.0
+			if float(value) < 10.0:
+				color = RED if Time.get_ticks_msec() % 1000 < 500 else Color(RED, 0.08)
+		_filled_vital(at,VITAL_GLYPHS[key],fill,color)
+		_trend_arrows(at,_trends.get(key,0))
+		if key != "temperature_c" and (value is float or value is int):
+			_caption(at + Vector2(0, 32), label, 16, WHITE, true)
 
 	var active = _p.get("statuses", [])
-	var count := 0
-	for key in STATUS_ICONS:
-		if key in active:
-			count += 1
-			_icon(first - Vector2(count * ICON_STEP + 12, 0), STATUS_ICONS[key], WHITE)
-	if count > 0:
-		_box(first - Vector2(28, 10), 1.5, 21, Color(WHITE, 0.7))
+	var shown: Array[String] = []
+	if active is Array:
+		for key in active:
+			var icon: String = STATUS_ICONS.get(key, "")
+			if icon.is_empty() or icon in shown:
+				continue
+			# Keep optional status icons above the vitals, away from the hotbar.
+			var at := first + Vector2((shown.size() % 5) * ICON_STEP, -76 - floori(float(shown.size()) / 5.0) * 32)
+			if _hud_icon(at, "status/" + icon, 26.0):
+				shown.append(icon)
 
 func _condition_color(value: float) -> Color:
 	if value <= 0:
@@ -196,38 +300,64 @@ func _condition_color(value: float) -> Color:
 		return YELLOW # Gastada
 	return Color("#83df79") # Nueva
 
-func _weapon():
-	var kind: String = _p.weapon
-	var weapon: Dictionary = Sim.weapons[kind]
-	var origin := Vector2(36, size.y - 103)
-	var dot := origin + Vector2(20, 13)
-	draw_circle(dot, 6, SHADOW, true, -1, true)
-	if _p.get("condition") == null:
-		draw_circle(dot, 3.75, WHITE, false, 1.6, true)
-	else:
-		draw_circle(dot, 4.5, _condition_color(_p.condition), true, -1, true)
+func _player_panel():
+	var origin := Vector2(20, size.y - 105)
+	_held_item_panel(origin)
+	_stamina_bar(origin + Vector2(19, 70))
 
-	# El modelo actual repite el tiro al mantener pulsado y solo registra el total.
-	var loaded: int = _p.mag
+func _held_item_panel(origin: Vector2):
+	var raw = _p.get("held_item", _p.get("weapon", ""))
+	if raw == null or not raw is String:
+		return
+	var kind: String = raw
+	if kind.to_lower() in ["", "none", "empty", "unarmed", "fists", "hands"]:
+		return
+	var weapon: Dictionary = Sim.weapons.get(kind, {})
+	var firearm: bool = not weapon.is_empty()
+	var height := 42.0 if firearm else 26.0
+	var panel := origin + Vector2(0, 57.0 - height)
+	var width := 286.0
+	_box(panel, width, height, Color(0.18, 0.18, 0.18, 0.38))
+	var dot := panel + Vector2(12, 11)
+	var condition = _p.get("condition")
+	var dot_color: Color = WHITE
+	if condition is int or condition is float:
+		dot_color = _condition_color(clampf(float(condition), 0.0, 100.0))
+	draw_circle(dot, 4.0, dot_color, true, -1.0, true)
+	var font: Font = ThemeDB.fallback_font
+	var label: String = ItemText.upper(kind)
+	draw_string(font, panel + Vector2(29, 16), label, HORIZONTAL_ALIGNMENT_LEFT, 158 if firearm else 245, 14, WHITE)
+	if not firearm:
+		return
+	var loaded: int = maxi(0, int(_p.get("mag", 0)))
 	var chamber := clampi(_p.get("chamber", 1), 0, mini(1, loaded))
 	var rounds := "%d (%d)" % [chamber, loaded - chamber]
-	_caption(origin + Vector2(20, 39), rounds, 18, WHITE, true)
-	_caption(origin + Vector2(91, 29), ItemText.upper(kind), 20, WHITE, true)
-	_box(origin + Vector2(142, 8), 1.5, 31, Color(WHITE, 0.55))
 	var mode: String = FIRE_MODES.get(_p.get("fire_mode", "auto"), "—")
-	var metres: int = _p.get("zeroing_m", weapon.range)
-	_caption(origin + Vector2(156, 20), mode, 17, WHITE)
-	_caption(origin + Vector2(156, 39), "%d m" % metres, 16, WHITE)
+	var metres: int = _p.get("zeroing_m", weapon.get("range", 0))
+	_text(panel + Vector2(7, 35), rounds, 13, WHITE, font)
+	_text(panel + Vector2(190, 16), mode, 13, WHITE, font)
+	_text(panel + Vector2(190, 35), "%d m" % metres, 13, WHITE, font)
 
-func _stamina():
-	var at := Vector2(56, size.y - 40)
-	var pose: int = STANCES.get(_p.get("stance", "standing"), STANCES.standing)
-	_icon(at, pose, WHITE)
-	var bar := at + Vector2(22, -2)
+func _stamina_bar(at: Vector2):
+	var stance: String = str(_p.get("stance", "standing")).to_lower()
+	var movement: String = str(_p.get("movement_state", "")).to_lower()
+	var pose: String = STANCES.get(movement, STANCES.get(stance, "idle"))
+	# Posture takes precedence over a generic locomotion state.
+	if stance in ["crouched", "crouch", "crouch_idle", "crouch_walk"]:
+		pose = "crouch" if pose in ["idle", "crouch"] else "crouch_walk"
+	elif stance in ["prone", "prone_idle", "crawl"]:
+		pose = "prone" if pose in ["idle", "prone"] else "crawl"
+	_hud_icon(at, "movement/" + pose, 32.0)
+	var noise = _p.get("noise_level")
+	if noise is int or noise is float:
+		var level := clampi(int(noise), 0, 4)
+		if level > 0:
+			_hud_icon(at + Vector2(27, 0), "noise/noise_%d" % level, 22.0)
+	var bar := at + Vector2(44, -2)
 	var remaining := clampf(_p.stamina / 100.0, 0.0, 1.0)
-	_box(bar - Vector2.ONE, 185, 6, SHADOW)
-	_box(bar, 183, 4, Color(WHITE, 0.25))
-	_box(bar, roundf(183 * remaining), 4, WHITE)
+	_box(bar - Vector2.ONE, 194, 6, SHADOW)
+	_box(bar, 192, 4, Color(WHITE, 0.25))
+	_box(bar, roundf(192 * remaining), 4, WHITE)
 
 func _belt():
 	# Slots 1–5 match main.gd actions. A future inventory can supply ordered item IDs.
@@ -368,4 +498,3 @@ func _nearby(y: float):
 		_text(a+Vector2(35,8),place.label,22)
 		_text(a+Vector2(190,8),"%d m"%roundi(place.distance),20,MUTED)
 		_box(a+Vector2(0,21),239,1,FAINT)
-

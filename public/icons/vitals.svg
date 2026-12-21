@@ -1,20 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="96" viewBox="0 0 320 32"
-     fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+<svg xmlns="http://www.w3.org/2000/svg" width="1056" height="96" viewBox="0 0 352 32"
+     fill="none" stroke="#fff" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round">
   <!-- Each 32-unit cell is tinted independently in the HUD. -->
   <g id="water">
-    <path d="M12.5 3h7v4h-7z M13 7v2c0 2-4.5 3.5-4.5 7v10a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3V16c0-3.5-4.5-5-4.5-7V7"/>
-    <path d="M9 17h14 M9 24h14" stroke-width="1.7"/>
+    <path d="M13 3H19V9L22 13V27Q22 29 20 29H12Q10 29 10 27V13L13 9Z"/>
   </g>
   <g id="food" transform="translate(32 0)">
-    <path d="M16 11C9 6 3 11 4.5 19c1 5 4 10 7.5 10 1.5 0 2.5-1 4-1s2.5 1 4 1c3.5 0 6.5-5 7.5-10C29 11 23 6 16 11Z"/>
+    <path d="M16 11C12 8 5 9 5 17C5 23 9 29 13 29Q16 27 19 29C23 29 27 23 27 17C27 9 20 8 16 11Z"/>
     <path d="M16 11c0-4-1-6-3-8 M17 7c1-3 4-4.5 8-4-1 3-3.5 4.5-8 4Z"/>
-    <path d="M9 18q-.2-3 2-4" stroke-width="1.7"/>
   </g>
   <g id="blood" transform="translate(64 0)">
-    <path d="M16 2.5C13.5 8 6 15 6 19a10 10 0 0 0 20 0c0-4-7.5-11-10-16.5Z"/>
-    <path d="M10.5 19.5q.5 4.5 5 5" stroke-width="1.9"/>
+    <path d="M16 2.5C14 8 7.5 15 7.5 21A8.5 8.5 0 0 0 24.5 21C24.5 15 18 8 16 2.5Z"/>
   </g>
-  <path id="health" transform="translate(96 0)" d="M11.5 3h9v8.5H29v9h-8.5V29h-9v-8.5H3v-9h8.5Z"/>
+  <path id="health" transform="translate(96 0)" d="M11 3H21V11H28V21H21V29H11V21H4V11H11Z"/>
   <g id="sick" transform="translate(128 0)">
     <circle cx="16" cy="16" r="9"/>
     <path d="M16 7V3m0 22v4M7 16H3m22 0h4M9.5 9.5l-3-3m16 16 3 3m-16-3-3 3m16-16 3-3"/>
@@ -45,4 +42,5 @@
     <path d="M1 18l2 2 8-1 7-2 4 2 4 1 1 2-6-1-2 2h-7l-5 1H1v-2l9-1-9 1z"/>
     <path d="M21 18h7v1h3v1H21zM10 16l7-2 1 2-8 2z"/>
   </g>
+  <path id="temperature" transform="translate(320 0)" d="M12.5 5A3.5 3.5 0 0 1 19.5 5V19A6 6 0 1 1 12.5 19Z"/>
 </svg>

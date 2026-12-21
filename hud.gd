@@ -2,6 +2,7 @@ extends Control
 ## The server snapshot is read-only. Map and roster appear only on request.
 
 const Sim = preload("res://sim.gd")
+const Loot = preload("res://loot_selector.gd")
 const World = preload("res://world.gd")
 const FONT = preload("res://public/BarlowCondensed-SemiBold.ttf")
 const HEAD = preload("res://public/Anton-Regular.ttf")
@@ -45,36 +46,29 @@ var _pos := Vector2.ZERO
 var _world := World.new()
 var _roster := []
 var _pickup := ""
-var _boxes:Array[AABB] = []
+var _pickup_note := ""
+var _walls:Array[AABB] = []
 
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for obstacle in _world.obstacles:
 		var extent=Vector3(obstacle.w,obstacle.h,1)
-		_boxes.append(AABB(Vector3(obstacle.x,obstacle.y,0)-extent*0.5,extent))
+		_walls.append(AABB(Vector3(obstacle.x,obstacle.y,0)-extent*0.5,extent))
 
 func refresh(player: Dictionary, state: Dictionary):
 	_p = player
 	_roster = state.get("players", [])
 	_pickup = ""
+	_pickup_note = ""
 	if _p.get("alive",false) and _p.has_all(Sim.PUBLIC):
 		_pos=Vector2(_p.x,_p.y)
-		var closest=Sim.reach
-		for obj in state.get("loot",[]):
-			var pt=Vector2(obj.x,obj.y)
-			var distance=_pos.distance_to(pt)
-			if distance<=closest and _clear_path(pt):
-				closest=distance
-				_pickup=Sim.LABELS.get(obj.type,"")
+		var chosen=Loot.choose(_pos,state.get("loot",[]),0.0,_walls)
+		if not chosen.is_empty():
+			_pickup=Sim.LABELS.get(chosen.type,"")
+			if chosen.type in Sim.CONSUMABLES and _p.get(chosen.type,0)>=5:
+				_pickup_note="MOCHILA LLENA"
 	queue_redraw()
-
-func _clear_path(pt:Vector2)->bool:
-	var start=Vector3(_pos.x,_pos.y,0)
-	var end=Vector3(pt.x,pt.y,0)
-	for box in _boxes:
-		if box.intersects_segment(start,end)!=null:return false
-	return true
 
 func _draw():
 	if not _p.get("alive", false) or not _p.has_all(Sim.PUBLIC) or not _p.has("mag"):
@@ -94,7 +88,7 @@ func _draw():
 		_scoreboard()
 
 func _pickup_hint():
-	var label="RECOGER   "+_pickup.to_upper()
+	var label=_pickup_note if not _pickup_note.is_empty() else "RECOGER   "+_pickup.to_upper()
 	var width=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+66
 	var origin=Vector2((size.x-width)*0.5,size.y-150).round()
 	_cut(origin,width,40,Color("#0d1413ee"))

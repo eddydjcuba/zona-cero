@@ -1,5 +1,6 @@
 extends SceneTree
 const Sim = preload("res://sim.gd")
+const Loot = preload("res://loot_selector.gd")
 const DT = 1.0 / 30
 var failures = 0
 var checks = 0
@@ -20,12 +21,69 @@ func _ticks(game, count):
 func _init():
 	_combat()
 	_crouch()
+	_selection()
 	_cover_and_loot()
 	_world_loot()
 	_survival()
 	_ai()
 	print("Simulación: ", checks, " comprobaciones, ", failures, " fallos.")
 	quit(int(failures > 0))
+
+func _selection():
+	var game=Sim.new(0,0)
+	var id=game.add("Selectora")
+	var p=game._players[id]
+	p.x=50.0
+	p.y=50.0
+	game._loot_walls.clear()
+	var water={"x":49.0,"y":50.0,"type":"water","ready":0.0}
+	var food={"x":51.0,"y":50.0,"type":"food","ready":0.0}
+	for order in [[water,food],[food,water]]:
+		game._items=order.duplicate(true)
+		_check(Loot.choose(Vector2(50,50),game._items,game._clock,game._loot_walls).type=="water",
+			"empate X ascendente en ambos órdenes")
+		p.water=1
+		game._loot(p)
+		_check(p.water==2,"E recoge agua en empate")
+		# Static supplies remain in the world until their refill timer expires.
+		_check(game.snapshot().loot.size()==1 and game.snapshot().loot[0].type=="food",
+			"la sugerencia siguiente corresponde a comida")
+	var north={"x":50.0,"y":49.0,"type":"water","ready":0.0}
+	var south={"x":50.0,"y":51.0,"type":"food","ready":0.0}
+	_check(Loot.choose(Vector2(50,50),[south,north],0.0,game._loot_walls).type=="water",
+		"empate Y ascendente")
+	_check(Loot.choose(Vector2(50,50),[{"x":50.0,"y":50.0,"type":"water","ready":0.0},{"x":50.0,"y":50.0,"type":"food","ready":0.0}],0.0,game._loot_walls).type=="food",
+		"empate tipo ascendente")
+	_check(Loot.choose(Vector2(50,50),[{"x":50.0,"y":50.0,"type":"water","ready":1.0}],0.0,game._loot_walls).is_empty(),
+		"suministro no disponible se omite")
+	game._items=[{"x":52.0,"y":50.0,"type":"water","ready":0.0}]
+	_check(not Loot.choose(Vector2(50,50),game._items,0.0,game._loot_walls).is_empty(),
+		"2,00 m se acepta")
+	game._items[0].x=52.01
+	_check(Loot.choose(Vector2(50,50),game._items,0.0,game._loot_walls).is_empty(),
+		"2,01 m se rechaza")
+	game._items[0].x=51.0
+	game._loot_walls.append(AABB(Vector3(50.4,49.5,-0.5),Vector3(0.2,1.0,1.0)))
+	_check(Loot.choose(Vector2(50,50),game._items,0.0,game._loot_walls).is_empty(),
+		"muro oculta suministro")
+	var water_before=p.water
+	game._loot(p)
+	_check(p.water==water_before and game.snapshot().events.back().text=="Sin suministros al alcance",
+		"muro impide la recogida en servidor")
+	game._loot_walls.clear()
+	game._items.clear()
+	_check(Loot.choose(Vector2(50,50),game._items,0.0,game._loot_walls).is_empty(),
+		"punto vacío sin sugerencia")
+	game._items=[{"x":51.0,"y":50.0,"type":"food","ready":0.0}]
+	p.food=5
+	game._loot(p)
+	_check(p.food==5 and game.snapshot().loot.size()==1 and game.snapshot().events.back().text=="Inventario lleno",
+		"inventario lleno rechaza sin consumir")
+	p.food=0
+	game._loot(p)
+	game._loot(p)
+	_check(p.food==1 and game.snapshot().events.back().text=="Sin suministros al alcance",
+		"E repetida entrega una sola unidad")
 
 func _crouch():
 	var game = Sim.new(0,0)
@@ -182,6 +240,9 @@ func _world_loot():
 	var other = h._players[h.add("C")]
 	other.x = drops[0].x
 	other.y = drops[0].y
+	# Two shotguns at identical coordinates share the same label until ZC-06
+	# gives instances an ID. Isolate the dropped gun to verify its ammunition.
+	h._items=h._items.filter(func(item):return item.has("expires"))
 	h._loot(other)
 	_check(other.guns.shotgun == {"mag":0,"reserve":0}, "escopeta vacía sigue vacía")
 

@@ -287,7 +287,7 @@ func _unhandled_input(event):
 			if event.keycode==KEY_M:
 				hud.show_map=not hud.show_map
 				_reset_input()
-			elif ACTIONS.has(event.keycode):pending=ACTIONS[event.keycode]
+			elif not hud.show_map and ACTIONS.has(event.keycode):pending=ACTIONS[event.keycode]
 	if not arena or menu.visible or hud.show_map:return
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT:
@@ -322,7 +322,7 @@ func _physics_process(dt):
 		move=Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		move=(move+touch_move).limit_length().rotated(-PI/4)
 	var sprint=Input.is_key_pressed(KEY_SHIFT) or touch_move.length()>.96
-	var cmd={"dx":move.x,"dy":move.y,"angle":mouse_aim,"sprint":sprint,"fire":control and (firing or tap or touch_aim.length()>.35),"action":pending}
+	var cmd={"dx":move.x,"dy":move.y,"angle":mouse_aim,"sprint":sprint,"fire":control and (firing or tap or touch_aim.length()>.35),"action":pending if control else ""}
 	tap=false
 	pending=""
 	if online:

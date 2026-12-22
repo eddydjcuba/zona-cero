@@ -49,3 +49,8 @@ La primera persona es una opción futura, no un modo ya prometido. Antes de exte
 ## Criterio de aceptación del mapa completo
 
 Se podrán recorrer a pie todos los lugares y regresar por una ruta distinta. El mapa y la brújula corresponderán al terreno. Ningún puente, puerta o costa permitirá atravesar una pared ni dejará al jugador sin salida. Dos clientes, en Bajo y Ultra, recibirán la misma cobertura y el mismo resultado de combate. El equipo documentará tiempos de viaje, densidad, semillas, carga de sectores y restauración después de cerrar el servidor. El resultado se juzgará dentro del juego, no solo en la vista táctica.
+## Excepción de prioridad para la prueba local de Bahía
+
+Dirección autorizó incorporar al repositorio el recorrido local de la isla, los sectores y las plantas amuebladas ya probadas en PC. Esta excepción se limita a la demostración aislada de la rama del mapa, con base en 140ca99. Se mantienen la entrada principal, las reglas de Survival y Battle Royale y la autoridad del servidor. Las mejoras gráficas se aplazan.
+
+La comprobación de este cambio exige importar los recursos desde el proyecto y probar accesos, retirada del techo, colisiones y circulación por las viviendas. La revisión del recorrido no cierra ZC-03 ni habilita la fila siguiente. La integración en partida y la validación de red siguen sujetas a la cola.

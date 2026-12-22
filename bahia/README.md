@@ -1,5 +1,7 @@
 # Bahía del Vigía · primer sector visible
 
+**Prueba actual de la isla** · [Abrir el recorrido con 7 sectores, 63 entradas y 39 viviendas amuebladas](RECORRIDO.md). La ficha siguiente describe únicamente el piloto de costa B7.
+
 Vista aislada de **B7, costa de Puerto Viejo**, dentro del marco de 8 × 8 km de la isla. La escena contiene 1 km² de relieve y suelo con colisión, una orilla al este y al sur, mar visual, tres tramos de acantilado fotogramétrico y seis grupos de pinos jóvenes. La costa conserva coordenadas globales: X 1.000–2.000 m y Z 6.000–7.000 m. La orilla corta el límite sur cerca de X 1.500 m; la continuidad con B8 tendrá que mantener ese punto.
 
 Abrir `res://bahia/puerto_viejo_b7.tscn` desde Godot. WASD o flechas mueven la cámara; la rueda ajusta el zoom. Las capturas [general](../capturas/BahiaB7.png) y [acantilado](../capturas/BahiaB7Detalle.png) proceden del render Compatibility de Godot 4.6.3. Ejecutar `godot --headless --path . --script res://tests/bahia_sector_test.gd` para comprobar la escena y los lados tierra/mar.

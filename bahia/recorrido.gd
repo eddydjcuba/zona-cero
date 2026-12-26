@@ -213,7 +213,7 @@ func layout_map():
 	regions.build(self)
 	streets.join_tiles()
 	print("SPAWNS ",spawns.size()," LOTS ",plots.size())
-	print("MODELS ",cache.size())
+	print("MODELS ",cache.size()," · Fachadas PBR ",facades.finishes.size())
 	var data = {"landmarks":regions.stops,"lots":placed,"zones":zones,"player_spawns":[],"footprints":[]}
 	for v in spawns: data.player_spawns.append([v.x,v.y])
 	for v in plots: data.footprints.append([v.x,v.y])
@@ -244,10 +244,6 @@ func layout_map():
 		visit(preview)
 	else:
 		visit(0)
-	var water=ShaderMaterial.new()
-	water.shader=preload("res://bahia/mar.gdshader")
-	water.set_shader_parameter("detail",preload("res://public/materials/aerial_grass_rock_nor_gl.jpg"))
-	island.get_node("Mar").material_override=water
 	var sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-37,-52,0)
 	sun.light_energy = 1.14
@@ -290,9 +286,11 @@ const SETS = [
 	["concrete-bunker","military-checkpoint","armored-personnel-carrier","concrete-bunker","quonset-hut-garage"]
 ]
 var cache = {}
+var facades=preload("res://bahia/fachadas.gd").new()
 var placed = []
 var preview = -1
 func asset(lot,key,at,span,yaw=0.0,solid=true):
+	var building=regions.BUILDINGS.has(key) or key not in OPEN_AIR and key in SETS[0]+SETS[1]+SETS[2]+SETS[3]+SETS[4]+SETS[5]+SETS[6]
 	if not cache.has(key):
 		var packed = load(ART+key+".glb") as PackedScene
 		if not packed:
@@ -320,7 +318,8 @@ func asset(lot,key,at,span,yaw=0.0,solid=true):
 				surface.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				surface.metallic = 0.13
 				surface.metallic_specular = 0.18
-				surface.roughness_texture = null
+				if building: facades.finish(key,surface)
+				else: surface.roughness_texture = null
 				surface.roughness = 0.84
 				if key=="glass-shower-cabin":
 					surface.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -339,7 +338,8 @@ func asset(lot,key,at,span,yaw=0.0,solid=true):
 	mid.y = bounds.position.y
 	obj.position = at - obj.basis*mid - Vector3.UP*0.035
 	lot.add_child(obj)
-	if regions.BUILDINGS.has(key) or key not in OPEN_AIR and key in SETS[0]+SETS[1]+SETS[2]+SETS[3]+SETS[4]+SETS[5]+SETS[6]:
+	if building:
+		facades.dress(self,obj,key,size,mid)
 		furnish(lot,obj,"clinic" if key=="abandoned-hospital-building" else key,at,clampf(size.x*0.93,6.7,13.7),clampf(size.z*0.93,5.8,11.4))
 		return
 	if solid:
@@ -418,6 +418,7 @@ func house(v,face,idx,military,count,sector,custom="",paired=false):
 	var roof = Node3D.new()
 	exterior.add_child(roof)
 	lodge.install(idx,roof,exterior,Vector3.ZERO)
+	facades.trim(self,exterior,idx)
 	prop(exterior,"gateway",Vector3(0,0,3))
 	for wall in [["back",0,-3,8.3,0.3],["wing",-4,0,0.3,6],["porch",-2.6,3,2.8,0.3],["porch",2.6,3,2.8,0.3],["service",4,-2,0.3,2],["service",4,2,0.3,2]]:
 		var loc = Vector3(wall[1],0,wall[2])

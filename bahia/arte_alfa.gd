@@ -149,7 +149,8 @@ func ground_cell(key):
 	var scale_px=game.mask.get_width()/8000.0
 	for i in 105:
 		var p=origin+Vector2(rng.randf(),rng.randf())*CELL
-		if game.island.shore_distance(p.x,p.y)<4: continue
+		var shore=game.island.shore_distance(p.x,p.y)
+		if shore<0.9: continue
 		var pixel=Vector2i(p*scale_px)
 		if not Rect2i(Vector2i.ZERO,game.mask.get_size()).has_point(pixel): continue
 		if game.mask.get_pixelv(pixel).v>0.01: continue
@@ -165,6 +166,27 @@ func ground_cell(key):
 				break
 		if skip: continue
 		var base=game.flat(p)
+		if shore<13:
+			if i%3==0:
+				for j in 5:
+					var stone=MeshInstance3D.new()
+					stone.mesh=field.meshes["stone"+str(rng.randi_range(0,5))]
+					var width=rng.randf_range(.43,1.48) if j==0 else rng.randf_range(.09,.48)
+					var box=stone.mesh.get_aabb()
+					stone.scale=Vector3(width,width*rng.randf_range(.26,.61),width*.74)/box.size
+					stone.rotation.y=rng.randf_range(0,TAU)
+					var center=p+Vector2(rng.randfn()*.62,rng.randfn()*.49)
+					var pixel_center=Vector2i(center*scale_px)
+					var blocked=game.island.shore_distance(center.x,center.y)<width*.6
+					blocked=blocked or not Rect2i(Vector2i.ZERO,game.mask.get_size()).has_point(pixel_center) or game.mask.get_pixelv(pixel_center).v>.01
+					for link in paths:
+						if Geometry2D.get_closest_point_to_segment(center,link[0],link[1]).distance_squared_to(center)<25: blocked=true
+					if blocked:
+						stone.free()
+						continue
+					stone.position=game.flat(center)-Vector3.UP*.025-stone.basis*box.get_center()
+					group.add_child(stone)
+			if shore<7: continue
 		var tone=Color("555f35").lerp(Color("b39c5b"),rng.randf()*0.85)
 		for j in 9:
 			var q=base+Vector3(rng.randfn()*0.45,0.012,rng.randfn()*0.38)

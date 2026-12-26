@@ -3,6 +3,8 @@ extends Node3D
 const WIDTH := 8000.0
 const N := 512
 const STEP := WIDTH / N
+const SUB := 4
+var coast: ImageTexture
 var noise := FastNoiseLite.new()
 @onready var camera: Camera3D = $Vista
 var center := Vector3(4000, 0, 4000)
@@ -40,6 +42,10 @@ func _ready() -> void:
 	var points := PackedVector3Array()
 	var zones := PackedVector2Array()
 	var indices := PackedInt32Array()
+	# Distancia firmada en metros para la arena y el mar. Solo la banda de
+	# costa necesita el muestreo fino. La rejilla física sigue siendo plana.
+	var side := N*SUB+1
+	var coast_image := Image.create(side,side,false,Image.FORMAT_R8)
 	for row in N + 1:
 		for col in N + 1:
 			var x := col * STEP
@@ -47,7 +53,17 @@ func _ready() -> void:
 			points.append(Vector3(x, 0, z))
 			# Distancia a la orilla y mezcla de biomas, independientes de la altura.
 			var region := noise.get_noise_2d(x * 0.32, z * 0.32)
-			zones.append(Vector2(shore_distance(x,z), region + 0.35 * noise.get_noise_2d(x,z)))
+			var d := shore_distance(x,z)
+			zones.append(Vector2(d, region + 0.35 * noise.get_noise_2d(x,z)))
+			var w := SUB if col<N else 1
+			var h := SUB if row<N else 1
+			if absf(d)>96.0:
+				coast_image.fill_rect(Rect2i(col*SUB,row*SUB,w,h),Color.WHITE if d>0 else Color.BLACK)
+			else:
+				for j in h:
+					for i in w:
+						var sample_m := shore_distance(x+i*STEP/SUB,z+j*STEP/SUB)
+						coast_image.set_pixel(col*SUB+i,row*SUB+j,Color(clampf(0.5+sample_m/96.0,0,1),0,0))
 			if row < N and col < N:
 				var a := row * (N + 1) + col
 				var b := a + N + 1
@@ -61,6 +77,13 @@ func _ready() -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://bahia/relieve.gdshader")
+	coast=ImageTexture.create_from_image(coast_image)
+	var water=ShaderMaterial.new()
+	water.shader=preload("res://bahia/mar.gdshader")
+	water.set_shader_parameter("coast",coast)
+	water.set_shader_parameter("detail",preload("res://public/materials/aerial_grass_rock_nor_gl.jpg"))
+	$Mar.material_override=water
+	mat.set_shader_parameter("coast",coast)
 	for surface in ["aerial_grass_rock", "forest_floor", "mossy_rock", "worn_asphalt"]:
 		mat.set_shader_parameter(surface, load("res://public/materials/%s_Diffuse.jpg" % surface))
 	preload("res://bahia/rutas.gd").install(mat)

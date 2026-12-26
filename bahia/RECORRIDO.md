@@ -34,6 +34,14 @@ Las 198 entradas incluyen 146 viviendas. Los edificios grandes usan interiores a
 
 ![Cultivos y caserío](../capturas/BahiaCultivos.png)
 
+## Orillas y fachadas
+
+Con `-- --parada=1` se ve el Faro de Puerto Viejo. Acércate al agua con WASD y pulsa Z para inspeccionar las piedras y la franja de arena húmeda. La espuma se mueve sobre un plano. La arena y el agua usan la misma textura de distancia calculada por `isla.gd`. Las ondulaciones del borde son visuales y no cambian el límite de paso.
+
+![Orilla del faro](../capturas/BahiaFaro.png)
+
+En la parada 22, compara la madera de la casa azul con los muros de los edificios abandonados. Las ventanas laterales añadidas a cinco modelos son decorativas y se ocultan con la fachada al entrar. El hospital conserva sus ventanas originales. Las casas modulares de la primera alfa conservan su material y añaden cantoneras y zócalos.
+
 ## Comparar el paisaje
 
 Usa `-- --parada=22` para ver el Barrio de la colina y `-- --parada=10` para el Caserío del valle. En el barrio, comprueba que los dos frentes de casas comparten una sola calle y que la vegetación trasera deja visibles los umbrales. En el caserío, busca la sombra del molino, los surcos y el paso entre los setos.

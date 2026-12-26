@@ -12,6 +12,24 @@
     "sha256": "d8311c79fb410d0838062206eb55807f0feba842cc642f4a20a6bf44b8e16c8f"
   },
   {
+    "model": "abandoned-factory-building",
+    "source": "https://mint.gg/free-3d-models/abandoned-factory-building",
+    "license": "CC0",
+    "sha256": "6ce70a067c40c13d2ded26fe7b29f65af70b20b94953a6d0f262f1283d80a49d"
+  },
+  {
+    "model": "abandoned-gas-station",
+    "source": "https://mint.gg/free-3d-models/abandoned-gas-station",
+    "license": "CC0",
+    "sha256": "e860b1a55d05de8990377f4749d06ec005e795765fdbf8a28ecbcbcdabcad1b5"
+  },
+  {
+    "model": "abandoned-hospital-building",
+    "source": "https://mint.gg/free-3d-models/abandoned-hospital-building",
+    "license": "CC0",
+    "sha256": "b9f2493c66d9a48c7cf283a8c928667eae7bc26bc5a23674024774bf5fa5339f"
+  },
+  {
     "model": "abandoned-house",
     "source": "https://mint.gg/free-3d-models/abandoned-house",
     "license": "CC0",
@@ -34,6 +52,12 @@
     "source": "https://mint.gg/free-3d-models/aircraft-hangar",
     "license": "CC0",
     "sha256": "0b9b17380cfc1484588c48b13c199d5c6c1f208854cba50c62889cc38b8e8ebc"
+  },
+  {
+    "model": "airport-control-tower",
+    "source": "https://mint.gg/free-3d-models/airport-control-tower",
+    "license": "CC0",
+    "sha256": "8264c7de19ba511a50103a883a0e47341d4d5134a4ffe5cc061cbd4ca65c8c01"
   },
   {
     "model": "armored-personnel-carrier",
@@ -84,10 +108,22 @@
     "sha256": "6813cdd9489d82ff9303e460f88123d3f3c7c58363e4cf710ca093b49abad922"
   },
   {
+    "model": "brick-train-station",
+    "source": "https://mint.gg/free-3d-models/brick-train-station",
+    "license": "CC0",
+    "sha256": "887f22c36f02e2e6e95b138974c87bfe46414acc1bf8c833f65869a773b13a12"
+  },
+  {
     "model": "burnt-house",
     "source": "https://mint.gg/free-3d-models/burnt-house",
     "license": "CC0",
     "sha256": "85458a9bf23636dd3457938816e57062725ed49b0f180e11f604ae2570a51aa8"
+  },
+  {
+    "model": "bus-stop-shelter",
+    "source": "https://mint.gg/free-3d-models/bus-stop-shelter",
+    "license": "CC0",
+    "sha256": "7003ac414677041b98d8e72e7a7c057ea353261fe1cb8caca9b8faccd2e937d1"
   },
   {
     "model": "cape-cod-house",
@@ -168,6 +204,18 @@
     "sha256": "82316de49727eb43b9fe088011f7d524ce9392f34fc291a09d686c8c9738099f"
   },
   {
+    "model": "grain-silo",
+    "source": "https://mint.gg/free-3d-models/grain-silo",
+    "license": "CC0",
+    "sha256": "7cfc3cb2969c46cd36d0edf8cd5feace46b367f4644ccb5b3d71ef14b9d4fd88"
+  },
+  {
+    "model": "green-farm-tractor",
+    "source": "https://mint.gg/free-3d-models/green-farm-tractor",
+    "license": "CC0",
+    "sha256": "be9e3220ad81b3e2d7a2f967f527bf26dd4e6fddb362bd1a3a0cce40464cead4"
+  },
+  {
     "model": "kitchen-gas-stove",
     "source": "https://mint.gg/free-3d-models/kitchen-gas-stove",
     "license": "CC0",
@@ -178,6 +226,12 @@
     "source": "https://mint.gg/free-3d-models/metal-bunk-bed",
     "license": "CC0",
     "sha256": "044177b022ecf11c34eae0170824408ecb9fda33fbca831250b1b81c6a0f31cc"
+  },
+  {
+    "model": "metal-farm-windmill",
+    "source": "https://mint.gg/free-3d-models/metal-farm-windmill",
+    "license": "CC0",
+    "sha256": "60483ec23f6071c641945ef26fd589f0b0d6556ae44a776080815cb11ff42bde"
   },
   {
     "model": "metal-school-locker",
@@ -216,10 +270,28 @@
     "sha256": "78de04abb51ede3190f6fd49f04da1f8e118238ac1a73e7c391a27fa5d16ef4f"
   },
   {
+    "model": "old-farmhouse",
+    "source": "https://mint.gg/free-3d-models/old-farmhouse",
+    "license": "CC0",
+    "sha256": "789b98b79c456ac76f1f5c986424768e583c390ba403c05a7b2bcd96c10f2fa3"
+  },
+  {
+    "model": "old-stone-church",
+    "source": "https://mint.gg/free-3d-models/old-stone-church",
+    "license": "CC0",
+    "sha256": "846805fae46f1da98141c6cc8d2b61a2154d83b776dc30c7c8da850c952536c2"
+  },
+  {
     "model": "pedestal-bathroom-sink",
     "source": "https://mint.gg/free-3d-models/pedestal-bathroom-sink",
     "license": "CC0",
     "sha256": "2f473a6150a766588800d5c0e81b77a17915c716f2c8b3bd8aa0c05c4d16109f"
+  },
+  {
+    "model": "police-station-building",
+    "source": "https://mint.gg/free-3d-models/police-station-building",
+    "license": "CC0",
+    "sha256": "a7423d8f4a48ed3bea6c855515ed569f84382c0f4fe3e2e5310c3429799eae9e"
   },
   {
     "model": "port-container-crane",
@@ -240,6 +312,30 @@
     "sha256": "d2893fcb4d97fb3b66886ed5ccfb5a89d79832108f0bf241602199284dc00f95"
   },
   {
+    "model": "rectangular-hay-bale",
+    "source": "https://mint.gg/free-3d-models/rectangular-hay-bale",
+    "license": "CC0",
+    "sha256": "f41b882c6ffeea489a8ae9ea7c15d670099cf6ed18fe31555da4dde5f5e15aca"
+  },
+  {
+    "model": "red-lighthouse",
+    "source": "https://mint.gg/free-3d-models/red-lighthouse",
+    "license": "CC0",
+    "sha256": "687c8e2186f79bab511f8a619eaaa721d8fa9e67cae2868e60040cba6afa325c"
+  },
+  {
+    "model": "red-propeller-airplane",
+    "source": "https://mint.gg/free-3d-models/red-propeller-airplane",
+    "license": "CC0",
+    "sha256": "c9f36c97a1902ba80d652d288b4926c426989ce9a8ea880b1591737cd2db5ea0"
+  },
+  {
+    "model": "red-wooden-barn",
+    "source": "https://mint.gg/free-3d-models/red-wooden-barn",
+    "license": "CC0",
+    "sha256": "476dfbd7da1c00eaf25854f1f6c9c791364b8ebbad245cad344bd8116345dc4e"
+  },
+  {
     "model": "sandbag-wall-barricade",
     "source": "https://mint.gg/free-3d-models/sandbag-wall-barricade",
     "license": "CC0",
@@ -252,10 +348,22 @@
     "sha256": "d294f1631e839043ae8269a1a5f020c302c2e9a296f76483193d22e54837f580"
   },
   {
+    "model": "soccer-goal-net",
+    "source": "https://mint.gg/free-3d-models/soccer-goal-net",
+    "license": "CC0",
+    "sha256": "cdc1b7fb3d7b7e67a1a21f25f2846e00fd5a0d73b1637ab74929ca15868165f2"
+  },
+  {
     "model": "soviet-panel-apartment-block",
     "source": "https://mint.gg/free-3d-models/soviet-panel-apartment-block",
     "license": "CC0",
     "sha256": "4d021e7d62c2ee0771be37ffc1844146362f30dbce95fee9ccb40a1321ff5df5"
+  },
+  {
+    "model": "stadium-bleacher-stand",
+    "source": "https://mint.gg/free-3d-models/stadium-bleacher-stand",
+    "license": "CC0",
+    "sha256": "6c805cb036e917a4329f9f5f30e23fd233eea6bec84dd8cefd61599fcdb39b5a"
   },
   {
     "model": "stainless-steel-kitchen-sink",
@@ -268,6 +376,18 @@
     "source": "https://mint.gg/free-3d-models/stovetop-tea-kettle",
     "license": "CC0",
     "sha256": "6e091af907d193b5989c7c71e029707094ba818f33ad9b7b4af7041d86f635d5"
+  },
+  {
+    "model": "survival-camping-tent",
+    "source": "https://mint.gg/free-3d-models/survival-camping-tent",
+    "license": "CC0",
+    "sha256": "61725dd4b9c1362b35c534ae41712f24031d750aa7b30ad473a80ebfba24e63d"
+  },
+  {
+    "model": "unlit-campfire-log-pile",
+    "source": "https://mint.gg/free-3d-models/unlit-campfire-log-pile",
+    "license": "CC0",
+    "sha256": "6631bb7a84975248da5ed28f48d8c6559889a4c0dd7b03c1acf16121809992b8"
   },
   {
     "model": "white-ambulance",

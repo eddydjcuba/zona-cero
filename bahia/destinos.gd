@@ -89,7 +89,6 @@ func build(game):
 	for i in 4:
 		var pos=game.starts[i+7]
 		game.zones.append({"name":game.sites[i+7],"x":pos.x,"z":pos.z,"radius_m":[64,48,79,25][i],"buildings":int(i<3)})
-	game.streets.join_tiles()
 	streets(game)
 	airstrip(game)
 	for x in [980,7080]:

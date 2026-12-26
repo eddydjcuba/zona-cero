@@ -1,6 +1,6 @@
 # Bahía del Vigía · primer sector visible
 
-**Prueba actual de la isla** · [Abrir el recorrido con 11 destinos, 66 entradas y 39 viviendas amuebladas](RECORRIDO.md). La ficha siguiente describe únicamente el piloto de costa B7.
+**Prueba actual de la isla** · [Abrir el recorrido con 11 destinos, 44 lugares secundarios y 198 entradas](RECORRIDO.md). La ficha siguiente describe únicamente el piloto de costa B7.
 
 Vista aislada de **B7, costa de Puerto Viejo**, dentro del marco de 8 × 8 km de la isla. La escena contiene 1 km² de relieve y suelo con colisión, una orilla al este y al sur, mar visual, tres tramos de acantilado fotogramétrico y seis grupos de pinos jóvenes. La costa conserva coordenadas globales: X 1.000–2.000 m y Z 6.000–7.000 m. La orilla corta el límite sur cerca de X 1.500 m; la continuidad con B8 tendrá que mantener ese punto.
 

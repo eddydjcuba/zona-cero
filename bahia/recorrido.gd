@@ -112,7 +112,9 @@ func _physics_process(dt):
 			if not body.get_world_3d().direct_space_state.intersect_shape(check).is_empty() or (start!=starts[10] and island.shore_distance(start.x,start.z)<1):
 				push_error(str("Visita bloqueada ",start))
 				valid = false
-		valid = verify_rooms() and valid and plots.size()==78+regions.build_count and homes==146 and verify_map() and cache.size()==90
+		var rooms_ok=verify_rooms()
+		var map_ok=verify_map()
+		valid = rooms_ok and map_ok and valid and plots.size()==78+regions.build_count and homes==242 and cache.size()==101
 		print("PASEO ",body.position," contact ",body.get_slide_collision_count())
 		quit(0 if spawns.size()==16 and starts.size()==11 and valid else 1)
 	return false
@@ -241,7 +243,7 @@ func layout_map():
 		preview=0
 		visit(0)
 	elif "--foto" in OS.get_cmdline_user_args():
-		preview = 0
+		preview = 12 if "--tiendas" in OS.get_cmdline_user_args() else 0
 		show_room()
 	elif preview>=0:
 		visit(preview)
@@ -293,7 +295,7 @@ var facades=preload("res://bahia/fachadas.gd").new()
 var placed = []
 var preview = -1
 func asset(lot,key,at,span,yaw=0.0,solid=true):
-	var building=regions.BUILDINGS.has(key) or key not in OPEN_AIR and key in SETS[0]+SETS[1]+SETS[2]+SETS[3]+SETS[4]+SETS[5]+SETS[6]
+	var building=regions.Avenues.SHOPS.has(key) or regions.BUILDINGS.has(key) or key not in OPEN_AIR and key in SETS[0]+SETS[1]+SETS[2]+SETS[3]+SETS[4]+SETS[5]+SETS[6]
 	if not cache.has(key):
 		var packed = load(ART+key+".glb") as PackedScene
 		if not packed:
@@ -375,6 +377,7 @@ func house(v,face,idx,military,count,sector,custom="",paired=false):
 		yard(lot,Vector3(0,0,8),Vector2(20,5),true)
 	else:
 		streets.pavement(lot,count,paired)
+		if custom.is_empty() and sector<4: regions.avenues.frontage(self,lot,count)
 		if key=="beta":
 			prop(lot,"cone",Vector3(3.8,0,3.47))
 			prop(lot,"cone",Vector3(4.58,0,3.62))
@@ -488,27 +491,32 @@ void fragment(){
 	ground.position=pos+Vector3.UP*0.018
 
 
-const ROOM_SHOTS=["abandoned-brick-house","european-house","brick-apartment-building","beta","clinic","old-stone-church","red-lighthouse","military-barracks-building","brick-train-station","red-wooden-barn","police-station-building","old-farmhouse"]
+const ROOM_SHOTS=["abandoned-brick-house","european-house","brick-apartment-building","beta","clinic","old-stone-church","red-lighthouse","military-barracks-building","brick-train-station","red-wooden-barn","police-station-building","old-farmhouse","brick-bakery-shop","pharmacy-store-building","corner-cafe-building","hardware-store-building","convenience-store-building","bookstore-storefront"]
 func show_room():
 	var model=ROOM_SHOTS[preview]
 	for item in rooms:
 		if item.key==model:
 			body.position = item.room.global_position
 			island.camera.size = maxf(9.5,(item.x+item.z)*1.09+2.1)
-			title.text = ["Puerto Viejo","Casa familiar","Apartamento","Casa original","Hospital","Iglesia","Faro","Cuartel","Estación","Granero","Comisaría","Casa rural"][preview]
+			title.text = ["Puerto Viejo","Casa familiar","Apartamento","Casa original","Hospital","Iglesia","Faro","Cuartel","Estación","Granero","Comisaría","Casa rural","Panadería","Farmacia","Cafetería","Ferretería","Alimentación","Librería"][preview]
 			return
+var shops=preload("res://bahia/comercios.gd").new()
 var locales=preload("res://bahia/locales.gd").new()
 var rooms = []
 var zoom_out = 18.0
 var room_index = -1
 var key_held = false
 var finishes = {}
+var box_meshes={}
 const OPEN_AIR = ["army-cargo-truck","military-utility-4x4","armored-personnel-carrier","metal-water-tower","military-transport-helicopter"]
 
 func panel(parent,pos,size,color,texture=""):
 	var piece = MeshInstance3D.new()
-	piece.mesh = BoxMesh.new()
-	piece.mesh.size = size
+	if not box_meshes.has(size):
+		var shape=BoxMesh.new()
+		shape.size=size
+		box_meshes[size]=shape
+	piece.mesh=box_meshes[size]
 	var id = color+texture
 	if not finishes.has(id):
 		var mat = StandardMaterial3D.new()
@@ -562,13 +570,15 @@ func furnish(lot,shell,key,center,w,d):
 			panel(room,Vector3(0,1.09,-z+0.15),Vector3(1.19,0.63,0.04),"758c8e")
 			panel(room,Vector3(0,1.09,-z+0.18),Vector3(0.045,0.66,0.045),"514839")
 			panel(room,Vector3(0,0.72,-z+0.17),Vector3(1.45,0.065,0.21),"554539")
-	if not locales.furnish(self,room,key,x,z,utility,military,rooms.size()):
+	if not shops.furnish(self,room,key,x,z,rooms.size()) and not locales.furnish(self,room,key,x,z,utility,military,rooms.size()):
 		home(room,x,z,key)
 	art.lamp(room)
 	room.visible=false
 	var door = room.to_global(Vector3(0,0,z+1.55))
 	placed.back()["door"] = [door.x,door.z]
-	rooms.append({"room":room,"shell":shell,"x":x,"z":z,"door":door,"key":key})
+	# El rayo jugador–cámara avanza por igual en X, Y y Z.
+	var height=shell.get_aabb().size.y*shell.scale.y if shell is MeshInstance3D else 4.0
+	rooms.append({"room":room,"shell":shell,"height":height,"x":x,"z":z,"door":door,"key":key})
 
 func cutaway(point):
 	var inside = false
@@ -578,7 +588,7 @@ func cutaway(point):
 		var margin = 0.38 if item.room.visible else 0.12
 		var within = abs(p.x)<=item.x+margin and abs(p.z)<=item.z+margin
 		var approach = abs(p.x)<1.4 and p.z>0 and p.z<item.z+1.25
-		var behind = maxf(delta.x-item.x,delta.z-item.z)<minf(delta.x+item.x,delta.z+item.z) and minf(delta.x+item.x,delta.z+item.z)>0 and maxf(delta.x-item.x,delta.z-item.z)<4.0
+		var behind = maxf(delta.x-item.x,delta.z-item.z)<minf(delta.x+item.x,delta.z+item.z) and minf(delta.x+item.x,delta.z+item.z)>0 and maxf(delta.x-item.x,delta.z-item.z)<item.height-.25
 		var reveal = within or approach or behind
 		if item.room.visible!=reveal:
 			item.room.visible=reveal
@@ -621,7 +631,7 @@ func verify_rooms():
 		else: push_error(str(item.key," ",item.door," at ",body.position))
 	print("VIVIENDAS ",homes)
 	print("INTERIORES ",passed," / ",rooms.size())
-	return passed==216 and rooms.size()==66+regions.build_count
+	return passed==376 and rooms.size()==66+regions.build_count
 var homes = 0
 var finishes_pbr = {}
 var maps = {}
@@ -751,7 +761,9 @@ func home(room,x,depth,key):
 				panel(room,Vector3(mx,0.078,mz),Vector3(x-hall-0.28,0.016,z-0.58),"ad9370","cloth")
 				panel(room,Vector3(mx,0.09,mz),Vector3(x-hall-0.49,0.012,z-0.81),rug,"cloth")
 				if n%4==1:
-					asset(room,"dining-table-set",Vector3(sx*(x-1.18),0.14,mz),1.76)
+					# Mantener la silla interior fuera del paso del personaje.
+					var width=minf(1.76,x-path_x-.66)
+					asset(room,"dining-table-set",Vector3(sx*(x-.20-width*.5),0.14,mz),width)
 				else:
 					asset(room,["beige-three-seat-sofa","mid-century-modern-sofa","blue-velvet-sofa","black-leather-sofa"][style%4],Vector3(sx*(x-0.73),0.14,mz),2.08,yaw)
 					if x>=3.9:
@@ -800,6 +812,7 @@ func save_sector():
 		quit(result)
 
 func verify_map():
+	if regions.avenues.fronts.size()!=160 or not regions.avenues.verify(body): return false
 	if regions.stops.size()!=regions.POINTS.size() or not regions.test_approaches(body,island): return false
 	for stop in regions.stops:
 		var shape=PhysicsShapeQueryParameters3D.new()
@@ -836,6 +849,6 @@ func visit_landmark(index):
 	regions.selected=posmod(index,regions.stops.size())
 	var stop=regions.stops[regions.selected]
 	body.position=Vector3(stop.x,0,stop.z)
-	zoom_out={"guarnicion":62.0,"campo":95.0,"torre":48.0,"granja":40.0,"faro":56.0,"hospital":36.0,"iglesia":38.0,"pueblo":32.0}.get(stop.kind,22.0)
+	zoom_out={"guarnicion":62.0,"campo":95.0,"torre":48.0,"granja":40.0,"faro":56.0,"hospital":36.0,"iglesia":38.0,"pueblo":44.0,"avenida":33.0}.get(stop.kind,22.0)
 	island.camera.size=zoom_out
 	title.text="  %s   ·   %d/%d   ·   J/K anterior y siguiente   ·   Tab isla   ·   Z/X zoom" % [stop.name,regions.selected+1,regions.stops.size()]

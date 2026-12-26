@@ -1,4 +1,4 @@
-# Bahía del Vigía · 50 paradas
+# Bahía del Vigía · 56 paradas
 
 Pulsa J o K en el [recorrido local](RECORRIDO.md) para cambiar de parada. Coordenadas en metros desde la esquina noroeste, con X hacia el este y Z hacia el sur.
 
@@ -24,15 +24,15 @@ Pulsa J o K en el [recorrido local](RECORRIDO.md) para cambiar de parada. Coorde
 | 18 | Gasolinera del puerto | B7 | 1343 | 6027 | 1 |
 | 19 | Gasolinera del este | G3 | 6433 | 2877 | 1 |
 | 20 | Gasolinera del sur | G7 | 6577 | 6082 | 1 |
-| 21 | Poblado del cruce | D5 | 3121 | 4001 | 10 |
-| 22 | Barrio de la colina | F4 | 5469 | 3868 | 10 |
-| 23 | Aldea del molino | C5 | 2451 | 4736 | 10 |
-| 24 | Casas de la sierra | F2 | 5229 | 1386 | 10 |
-| 25 | Barrio del lago | C7 | 2045 | 6169 | 10 |
-| 26 | Pescadores de poniente | A7 | 957 | 6212 | 10 |
-| 27 | Colonia ferroviaria | B4 | 1520 | 3709 | 10 |
-| 28 | Barrio portuario | B7 | 1742 | 6802 | 10 |
-| 29 | Ribera de Santa Bruma | E8 | 4385 | 7529 | 10 |
+| 21 | Poblado del cruce | D4 | 3125 | 3973 | 20 |
+| 22 | Barrio de la colina | F4 | 5469 | 3870 | 20 |
+| 23 | Aldea del molino | C5 | 2453 | 4712 | 20 |
+| 24 | Casas de la sierra | F2 | 5214 | 1373 | 20 |
+| 25 | Barrio del lago | C7 | 2095 | 6033 | 20 |
+| 26 | Pescadores de poniente | A7 | 957 | 6214 | 20 |
+| 27 | Colonia ferroviaria | B4 | 1516 | 3710 | 20 |
+| 28 | Barrio portuario | B7 | 1740 | 6801 | 20 |
+| 29 | Ribera de Santa Bruma | E8 | 4338 | 7498 | 20 |
 | 30 | Taller del norte | C2 | 2408 | 1675 | 1 |
 | 31 | Comisaría central | B4 | 1456 | 3907 | 1 |
 | 32 | Campamento del bosque | A3 | 946 | 2693 | 0 |
@@ -45,7 +45,7 @@ Pulsa J o K en el [recorrido local](RECORRIDO.md) para cambiar de parada. Coorde
 | 39 | Entrada del cuartel | G3 | 6543 | 2150 | 1 |
 | 40 | Depósito de combustible | G6 | 6770 | 5199 | 1 |
 | 41 | Pinar del oeste | B6 | 1089 | 5200 | 0 |
-| 42 | Barrio universitario | B5 | 1563 | 4522 | 10 |
+| 42 | Barrio universitario | B5 | 1563 | 4524 | 20 |
 | 43 | La arboleda | D3 | 3028 | 2384 | 0 |
 | 44 | Control de la cantera | H4 | 7155 | 3463 | 1 |
 | 45 | Destacamento del aeródromo | C3 | 2250 | 2209 | 3 |
@@ -54,3 +54,9 @@ Pulsa J o K en el [recorrido local](RECORRIDO.md) para cambiar de parada. Coorde
 | 48 | Parque móvil de la cantera | G5 | 6040 | 4699 | 3 |
 | 49 | Reserva de poniente | C6 | 2120 | 5369 | 3 |
 | 50 | Depósito del valle | E5 | 4640 | 4929 | 3 |
+| 51 | Mercado central | B5 | 1744 | 4037 | 10 |
+| 52 | Paseo de la estación | B5 | 1371 | 4122 | 10 |
+| 53 | Ensanche de la ciudad | B4 | 1519 | 3838 | 10 |
+| 54 | Comercio de Puerto Viejo | B7 | 1611 | 6974 | 10 |
+| 55 | Alameda de Santa Bruma | D8 | 3968 | 7427 | 10 |
+| 56 | Mercado de Paso Norte | E5 | 4377 | 4042 | 10 |

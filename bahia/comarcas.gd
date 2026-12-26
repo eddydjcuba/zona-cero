@@ -47,7 +47,9 @@ const ORIGINAL = [
 	["La arboleda",3060,2370,"camp"],
 	["Control de la cantera",7120,3480,"puesto"]
 ]
-const POINTS=ORIGINAL+Bases.POINTS
+const Avenues=preload("res://bahia/avenidas.gd")
+var avenues=Avenues.new()
+const POINTS=ORIGINAL+Bases.POINTS+Avenues.DISTRICTS
 const BUILDINGS = {
 	"old-farmhouse":10.8,"red-wooden-barn":10.4,"brick-train-station":13.5,
 	"old-stone-church":11.8,"abandoned-gas-station":10.2,"airport-control-tower":7.8,
@@ -83,7 +85,8 @@ func build(scene):
 			"guarnicion": half=Vector2(52,38)
 			"campo": half=Vector2(66,55)
 			"granja": half=Vector2(91,71)
-			"pueblo": half=Vector2(58,33)
+			"pueblo": half=Vector2(58,53)
+			"avenida": half=Vector2(58,33)
 			"camp": half=Vector2(14,13)
 			"estacion": half=Vector2(15,13)
 		var chosen=choose(target,half,kind)
@@ -93,11 +96,11 @@ func build(scene):
 			continue
 		var p=chosen[0]
 		var access=chosen[1]
-		var entry_z=34 if kind=="campo" else 9
+		var entry_z=34 if kind=="campo" else (11 if kind in ["pueblo","avenida"] else 9)
 		var exit_point=p+Vector2(0,entry_z)
 		var mark=reserve(p,half)
 		var lot=roads.site(game,p)
-		if kind not in ["campo","granja","pueblo","guarnicion"]:
+		if kind not in ["campo","granja","pueblo","avenida","guarnicion"]:
 			for side in [-1,1]:
 				for j in 5:
 					game.art.field.verge(lot.to_global(Vector3(side*(half.x-3),0,j*2.65-8)),4)
@@ -106,15 +109,13 @@ func build(scene):
 		var here=lot.to_global(spot)
 		stops.append({"name":entry[0],"kind":kind,"x":here.x,"z":here.z,"buildings":game.rooms.size()-before})
 		# El acceso llega por el borde más próximo y continúa hasta la calle interior.
-		var gate=Vector2(clampf(access.x,mark.position.x,mark.end.x),exit_point.y)
-		if kind in ["pueblo","guarnicion"]:
-			var side=1 if access.x>p.x else -1
-			gate.x=p.x+side*(49 if kind=="guarnicion" else 54)
-		var elbow=Vector2(gate.x,access.y) if kind in ["pueblo","guarnicion"] else gate
+		var turns=approach(p,access,half,kind)
+		var gate=turns[0]
+		var elbow=turns[1]
 		approaches.append([game.flat(access),game.flat(elbow),game.flat(gate),game.flat(exit_point),here])
 		if elbow!=gate: roads.path(game,elbow,gate,5.2)
 		if elbow!=access: roads.path(game,elbow,access,5.2 if kind!="camp" else 2.8)
-		if kind=="pueblo":
+		if kind in ["pueblo","avenida"]:
 			for end in [-1,1]:
 				roads.path(game,p+Vector2(end*44,11),p+Vector2(end*half.x,11),5.2)
 		else:
@@ -132,6 +133,15 @@ func reserve(p,half):
 	var rect=Rect2(p-half,2*half)
 	reserved.append(rect)
 	return rect
+
+func approach(p,access,half,kind):
+	var axis=34 if kind=="campo" else (11 if kind in ["pueblo","avenida"] else 9)
+	var gate=Vector2(clampf(access.x,p.x-half.x,p.x+half.x),p.y+axis)
+	if kind in ["pueblo","avenida","guarnicion"]:
+		var side=1 if access.x>p.x else -1
+		gate.x=p.x+side*(49 if kind=="guarnicion" else 52)
+		return [gate,Vector2(gate.x,access.y)]
+	return [gate,gate]
 
 func choose(target,half,kind):
 	var nearby=[]
@@ -181,13 +191,18 @@ func choose(target,half,kind):
 					break
 			if conflict:break
 		if conflict:continue
-		var gate=Vector2(clampf(nearest.x,box.position.x,box.end.x),v.y+(34 if kind=="campo" else 9))
 		if nearest.y<v.y+5 and absf(nearest.x-v.x)<half.x: continue
-		for j in range(0,ceili(gate.distance_to(nearest)),3):
-			var q=gate.move_toward(nearest,j)
-			if game.island.shore_distance(q.x,q.y)<4: conflict=true; break
-			for old in reserved:
-				if old.has_point(q): conflict=true; break
+		var turns=approach(v,nearest,half,kind)
+		turns.append(nearest)
+		for segment in 2:
+			var a=turns[segment]
+			var b=turns[segment+1]
+			for j in range(0,ceili(a.distance_to(b)),3):
+				var q=a.move_toward(b,j)
+				if game.island.shore_distance(q.x,q.y)<4: conflict=true; break
+				for old in reserved:
+					if old.has_point(q): conflict=true; break
+				if conflict:break
 			if conflict:break
 		if conflict:continue
 		best=score
@@ -212,7 +227,7 @@ func building(lot,key,offset,face=1,paired=false):
 	var p=lot.position+game.flat(offset)
 	game.plots.append(Vector2(p.x,p.z))
 	build_count+=1
-	if not BUILDINGS.has(key):
+	if not BUILDINGS.has(key) and not Avenues.SHOPS.has(key):
 		game.house(Vector2(p.x,p.z),face,build_count%9,false,build_count,0,key,paired)
 		return
 	var site=roads.site(game,Vector2(p.x,p.z))
@@ -220,9 +235,10 @@ func building(lot,key,offset,face=1,paired=false):
 	game.placed.append({"model":key,"x":p.x,"z":p.z,"yaw":site.rotation.y})
 	game.streets.pavement(site,build_count,paired)
 	game.art.dress(site,key,build_count,false)
-	game.asset(site,key,Vector3.ZERO,BUILDINGS[key])
+	game.asset(site,key,Vector3.ZERO,BUILDINGS.get(key,Avenues.SHOPS.get(key)))
 
 func populate(lot,kind,index,access):
+	if kind=="avenida": return avenues.avenue(self,game,lot,index,true)
 	if kind=="guarnicion":
 		build_count+=3
 		return Bases.new().populate(game,lot,index-ORIGINAL.size())
@@ -249,8 +265,11 @@ func populate(lot,kind,index,access):
 					if (j+index)%3!=1:
 						game.island.vegetation.forest.plant(lot,backyard,j%2,0.47+0.11*((j+index)%5),j*2.3)
 						game.art.materials.shadow(lot,backyard,5,5,0.7)
-			game.asset(lot,"bus-stop-shelter",Vector3(49,0,3),3.8)
-			game.roads.append(PackedVector2Array([Vector2(lot.position.x-43,lot.position.z+14),Vector2(lot.position.x+43,lot.position.z+14)]))
+			game.asset(lot,"bus-stop-shelter",Vector3(46,0,3),3.8)
+			avenues.streetscape(game,lot,11,index,false)
+			avenues.avenue(self,game,lot,index,false)
+			front=Vector3(0,0,11)
+			game.roads.append(PackedVector2Array([Vector2(lot.position.x-43,lot.position.z+11),Vector2(lot.position.x+43,lot.position.z+11)]))
 		"granja":
 			building(lot,"old-farmhouse",Vector2.ZERO)
 			building(lot,"red-wooden-barn",Vector2(18,0))

@@ -108,10 +108,22 @@
     "sha256": "c274b3a7a83c682556fd844f1de030c4fc1986aea9b097712519527f4be6e3e2"
   },
   {
+    "model": "bookstore-storefront",
+    "source": "https://mint.gg/free-3d-models/bookstore-storefront",
+    "license": "CC0",
+    "sha256": "ee5b915270195609797e21fbf205a5f4dc524ccf4b26ac1d2c0806984fd269dd"
+  },
+  {
     "model": "brick-apartment-building",
     "source": "https://mint.gg/free-3d-models/brick-apartment-building",
     "license": "CC0",
     "sha256": "37e32792098043dc54f7ea88e4b71db8e472d17a1bef71845375784ce90a1abf"
+  },
+  {
+    "model": "brick-bakery-shop",
+    "source": "https://mint.gg/free-3d-models/brick-bakery-shop",
+    "license": "CC0",
+    "sha256": "ef4b7e019fada7c6a61c706d6763fcc4f15ca7a169b4d58a197f4141b365ba14"
   },
   {
     "model": "brick-bungalow-house",
@@ -156,6 +168,18 @@
     "sha256": "4b74b53ac12c033c0a98d6ed7afe6df23a7d46d569dd2e453c860644ee7f16f6"
   },
   {
+    "model": "convenience-store-building",
+    "source": "https://mint.gg/free-3d-models/convenience-store-building",
+    "license": "CC0",
+    "sha256": "b3119240f77ad16278f973d7eb4921bb10d97ed9d9dc1e52b0a54c573ef20d27"
+  },
+  {
+    "model": "corner-cafe-building",
+    "source": "https://mint.gg/free-3d-models/corner-cafe-building",
+    "license": "CC0",
+    "sha256": "9fe9fbf27bd9612a4086a24d02091c566fa8c777ca698257c99ba55d04f75018"
+  },
+  {
     "model": "dining-table-set",
     "source": "https://mint.gg/free-3d-models/dining-table-set",
     "license": "CC0",
@@ -166,6 +190,12 @@
     "source": "https://mint.gg/free-3d-models/distressed-wooden-shelf",
     "license": "CC0",
     "sha256": "09ca055454ae9af2f5aeb0ada995d56c34b6da5d7c212b829e3d3c24f85913a3"
+  },
+  {
+    "model": "double-arm-street-lamp",
+    "source": "https://mint.gg/free-3d-models/double-arm-street-lamp",
+    "license": "CC0",
+    "sha256": "86f0b1e95c6566c4d6d5f2703013896f4f8fa520b313cdb293dd87f342cc0223"
   },
   {
     "model": "double-bed-with-headboard",
@@ -246,6 +276,18 @@
     "sha256": "be9e3220ad81b3e2d7a2f967f527bf26dd4e6fddb362bd1a3a0cce40464cead4"
   },
   {
+    "model": "green-metal-dumpster",
+    "source": "https://mint.gg/free-3d-models/green-metal-dumpster",
+    "license": "CC0",
+    "sha256": "200dafa04ebeae340a0533c9ee15c466f161d39ca782c3c0a670b93d599ec459"
+  },
+  {
+    "model": "hardware-store-building",
+    "source": "https://mint.gg/free-3d-models/hardware-store-building",
+    "license": "CC0",
+    "sha256": "8cce17067a5eba07b0c5cb67551f73028cdd514a3c73b0c1b5683ab67082c1bc"
+  },
+  {
     "model": "kitchen-gas-stove",
     "source": "https://mint.gg/free-3d-models/kitchen-gas-stove",
     "license": "CC0",
@@ -324,6 +366,12 @@
     "sha256": "2f473a6150a766588800d5c0e81b77a17915c716f2c8b3bd8aa0c05c4d16109f"
   },
   {
+    "model": "pharmacy-store-building",
+    "source": "https://mint.gg/free-3d-models/pharmacy-store-building",
+    "license": "CC0",
+    "sha256": "0ac2802bfcf9bb58941d9359f25da6e3b06f7af7f79795a3291e5084c8951a8c"
+  },
+  {
     "model": "police-station-building",
     "source": "https://mint.gg/free-3d-models/police-station-building",
     "license": "CC0",
@@ -364,6 +412,12 @@
     "source": "https://mint.gg/free-3d-models/rectangular-hay-bale",
     "license": "CC0",
     "sha256": "f41b882c6ffeea489a8ae9ea7c15d670099cf6ed18fe31555da4dde5f5e15aca"
+  },
+  {
+    "model": "red-fire-hydrant",
+    "source": "https://mint.gg/free-3d-models/red-fire-hydrant",
+    "license": "CC0",
+    "sha256": "49f6c46a9da2cde8fcf922a126bae79eabca1395dad14283bc78256e9e8da292"
   },
   {
     "model": "red-lighthouse",
@@ -436,6 +490,12 @@
     "source": "https://mint.gg/free-3d-models/stovetop-tea-kettle",
     "license": "CC0",
     "sha256": "6e091af907d193b5989c7c71e029707094ba818f33ad9b7b4af7041d86f635d5"
+  },
+  {
+    "model": "supermarket-shelf-unit",
+    "source": "https://mint.gg/free-3d-models/supermarket-shelf-unit",
+    "license": "CC0",
+    "sha256": "28066fa31e3fe5edaa8a18da81c90c28014c133611eb7484ddae15000b937654"
   },
   {
     "model": "survival-camping-tent",
@@ -520,6 +580,12 @@
     "source": "https://mint.gg/free-3d-models/wooden-nightstand",
     "license": "CC0",
     "sha256": "367de230dca031aab680a1a80043762961aa3a111fd8107baf7283b204efe0a1"
+  },
+  {
+    "model": "wooden-park-bench",
+    "source": "https://mint.gg/free-3d-models/wooden-park-bench",
+    "license": "CC0",
+    "sha256": "6dbb79d88d001ff8bd786792ee02789637bcd9e5b738827c83584abe06abc3ab"
   },
   {
     "model": "wooden-platform-bed",

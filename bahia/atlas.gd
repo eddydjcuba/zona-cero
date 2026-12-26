@@ -28,7 +28,9 @@ func draw(game):
 	chart.draw_polyline(game.rail.line,Color("ee9d42"),1.7/scale)
 	for point in game.regions.stops:
 		var center=Vector2(point.x,point.z)
-		if point.kind=="guarnicion":
+		if point.kind=="avenida":
+			chart.draw_rect(Rect2(center-Vector2.ONE*4.5/scale,Vector2.ONE*9/scale),Color("7bcbef"))
+		elif point.kind=="guarnicion":
 			chart.draw_circle(center,5.0/scale,Color("ff7458"))
 			chart.draw_circle(center,2.2/scale,Color("38261d"))
 		else:
@@ -59,7 +61,8 @@ func draw(game):
 	chart.draw_string(font,right+Vector2(0,496),"●  Apariciones",0,-1,16,Color.AQUAMARINE)
 	chart.draw_string(font,right+Vector2(0,526),"○  Tu posición")
 	chart.draw_string(font,right+Vector2(0,590),"●  Bases 45–50",0,-1,16,Color("ff7458"))
-	chart.draw_string(font,right+Vector2(0,620),"J/K   Recorrer lugares")
+	chart.draw_string(font,right+Vector2(0,620),"■  Comercios 51–56",0,-1,16,Color("7bcbef"))
+	chart.draw_string(font,right+Vector2(0,650),"J/K   Recorrer lugares")
 	chart.draw_string(font,right+Vector2(0,560),"■  Lugares secundarios",0,-1,16,Color("f4d48a"))
 	var here=game.body.position
 	chart.draw_arc(origin+Vector2(here.x,here.z)*scale,15,0,TAU,32,Color.WHITE,2.5)

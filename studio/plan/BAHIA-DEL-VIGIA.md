@@ -54,3 +54,7 @@ Se podrán recorrer a pie todos los lugares y regresar por una ruta distinta. El
 Dirección autorizó incorporar al repositorio el recorrido local de la isla, los sectores y las plantas amuebladas ya probadas en PC. Esta excepción se limita a la demostración aislada de la rama del mapa, con base en 140ca99. Se mantienen la entrada principal, las reglas de Survival y Battle Royale y la autoridad del servidor. Las mejoras gráficas se aplazan.
 
 La comprobación de este cambio exige importar los recursos desde el proyecto y probar accesos, retirada del techo, colisiones y circulación por las viviendas. La revisión del recorrido no cierra ZC-03 ni habilita la fila siguiente. La integración en partida y la validación de red siguen sujetas a la cola.
+
+### Continuación visual del recorrido
+
+Por indicación de dirección se retoma el acabado del mapa de prueba con el arte de la primera alfa. Se priorizan los once destinos, su identificación y la continuidad visual en la isla plana. La comprobación incluye el recorrido isométrico, los accesos y una comparación visual con la alfa. La excepción sigue limitada a la demostración. No cambia la cola de Survival ni acredita la aceptación del mapa en red.

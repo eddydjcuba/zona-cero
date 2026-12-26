@@ -2,6 +2,14 @@ extends SceneTree
 ## Prueba local de distribución. Sin cambios en el servidor ni en main.tscn.
 const ART := "res://models/bahia/sectores/"
 
+var streets=preload("res://bahia/calles.gd").new()
+var art=preload("res://bahia/arte_alfa.gd").new()
+var rail=preload("res://bahia/ferrocarril.gd").new()
+var docks=[]
+var atlas=preload("res://bahia/atlas.gd").new()
+var overview=false
+var gallery = "--galeria" in OS.get_cmdline_user_args()
+const HOTKEYS=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0,KEY_B]
 var island = preload("res://bahia/isla.tscn").instantiate()
 var actor = preload("res://survivor.gd").new()
 var body := CharacterBody3D.new()
@@ -13,7 +21,12 @@ func _initialize():
 	boot.call_deferred()
 
 func boot():
+	if gallery or OS.get_cmdline_user_args().has("--atlas") or OS.get_cmdline_user_args().has("--vista") or OS.get_cmdline_user_args().has("--foto"):
+		root.content_scale_mode=Window.CONTENT_SCALE_MODE_VIEWPORT
+		root.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_KEEP
+		root.content_scale_size=Vector2i(1440,810)
 	root.add_child(island)
+	island.add_child(streets)
 	island.set_process(false)
 	island.set_process_unhandled_input(false)
 	island.camera.size = 35
@@ -27,27 +40,34 @@ func boot():
 	body.add_child(shape)
 	root.add_child(actor)
 	actor.setup(state,true)
+	island.add_child(art)
+	art.field.setup(art,2)
 	layout_map()
-	root.title = "Bahía del Vigía   |   WASD   ·   Mayús correr   ·   H entradas   ·   1-7 sectores   ·   P aparición   ·   M mapa   ·   8/9 zoom   ·   Esc salir"
+	art.setup(island)
+	art.roadside(self)
+	root.title = "Bahía del Vigía   |   WASD   ·   Mayús correr   ·   H entradas   ·   1–9, 0 y B sectores   ·   Tab isla   ·   M mapa   ·   Z/X zoom   ·   Esc salir"
 
 func _physics_process(dt):
 	if not body.is_inside_tree(): return false
 	if Input.is_key_pressed(KEY_ESCAPE): return true
-	for i in 7:
-		if Input.is_key_pressed(KEY_1+i): visit(i)
+	for i in HOTKEYS.size():
+		if Input.is_key_pressed(HOTKEYS[i]): visit(i)
 	var pressed := Input.is_key_pressed(KEY_P)
 	if pressed and not held:
 		next = (next+1)%spawns.size()
 		body.position = flat(spawns[next])
-		title.text = "  Aparición %02d   ·   M mapa   ·   1–7 sectores" % (next+1)
+		title.text = "  Aparición %02d   ·   M mapa   ·   1–9, 0 y B sectores" % (next+1)
 	held = pressed
 	var jump = Input.is_key_pressed(KEY_H)
 	if jump and not key_held: inspect_room((room_index+1)%rooms.size())
 	key_held = jump
-	if Input.is_key_pressed(KEY_8): zoom_out = 14
-	if Input.is_key_pressed(KEY_9): zoom_out = 35
-	if Input.is_key_pressed(KEY_M) or ("--chart" in OS.get_cmdline_user_args() and tick==24):
+	if Input.is_key_pressed(KEY_Z): zoom_out = 14
+	if Input.is_key_pressed(KEY_X): zoom_out = 35
+	overview=Input.is_key_pressed(KEY_TAB) or ("--atlas" in OS.get_cmdline_user_args() and tick>=3)
+	if overview or Input.is_key_pressed(KEY_M) or ("--chart" in OS.get_cmdline_user_args() and tick==24):
 		chart.visible = true
+		if "--atlas" in OS.get_cmdline_user_args() and not RenderingServer.frame_post_draw.is_connected(save_sector):
+			RenderingServer.frame_post_draw.connect(save_sector,CONNECT_ONE_SHOT)
 		if "--chart" in OS.get_cmdline_user_args() and not RenderingServer.frame_post_draw.is_connected(photo): RenderingServer.frame_post_draw.connect(photo,CONNECT_ONE_SHOT)
 		chart.queue_redraw()
 		return false
@@ -70,9 +90,12 @@ func _physics_process(dt):
 	island.center = body.position + Vector3.UP*0.8
 	island.camera.position = island.center + Vector3(30,30,30)
 	island.camera.look_at(island.center)
+	art.follow(body.position,island.camera)
 	if tick%12==0:
 		island.vegetation.update_view(island.center,island.camera)
 	tick+=1
+	if tick==4 and (gallery or "--vista" in OS.get_cmdline_user_args()):
+		RenderingServer.frame_post_draw.connect(save_sector,CONNECT_ONE_SHOT)
 	if tick>=3 and not RenderingServer.frame_post_draw.is_connected(photo) and "--foto" in OS.get_cmdline_user_args():
 		RenderingServer.frame_post_draw.connect(photo,CONNECT_ONE_SHOT)
 	if test and tick==5:
@@ -81,12 +104,12 @@ func _physics_process(dt):
 			check.shape = body.get_child(0).shape
 			check.transform = Transform3D(Basis.IDENTITY,start+Vector3.UP*0.65)
 			check.exclude = [body.get_rid()]
-			if not body.get_world_3d().direct_space_state.intersect_shape(check).is_empty() or island.shore_distance(start.x,start.z)<1:
-				push_error(str(start))
+			if not body.get_world_3d().direct_space_state.intersect_shape(check).is_empty() or (start!=starts[10] and island.shore_distance(start.x,start.z)<1):
+				push_error(str("Visita bloqueada ",start))
 				valid = false
-		valid = verify_rooms() and valid and plots.size()==75 and homes==39 and cache.size()==45
+		valid = verify_rooms() and valid and plots.size()==78 and homes==39 and cache.size()==54 and verify_map()
 		print("PASEO ",body.position," contact ",body.get_slide_collision_count())
-		quit(0 if spawns.size()==16 and starts.size()==7 and valid else 1)
+		quit(0 if spawns.size()==16 and starts.size()==11 and valid else 1)
 	return false
 
 
@@ -100,7 +123,7 @@ func photo():
 		show_room()
 		tick = 0
 
-var sites = ["Puerto Viejo","Santa Bruma","Ciudad","Paso Norte","Aeródromo","Base militar","Búnker"]
+var sites = ["Puerto Viejo","Santa Bruma","Ciudad","Paso Norte","Aeródromo","Base militar","Búnker","Cantera","Isla de Cuarentena","Astillero","Puente del valle"]
 var anchors = [Vector2(1450,6850),Vector2(4050,7510),Vector2(1550,4050),Vector2(4200,4050),Vector2(1650,1750),Vector2(6550,1950),Vector2(4050,950)]
 var zones = []
 var spawns = []
@@ -113,6 +136,7 @@ var lodge = preload("res://lodge.gd").new()
 var chart = Control.new()
 var title = Label.new()
 var roads = []
+var links = []
 
 
 func flat(v):
@@ -120,7 +144,9 @@ func flat(v):
 
 func visit(i):
 	body.position = starts[i]
-	title.text = "  %s   ·   1–7 sectores   ·   P aparición   ·   Mantén M para ver zonas   ·   8/9 zoom" % sites[i]
+	zoom_out=26.0 if i in [7,9,10] else 18.0
+	island.camera.size=zoom_out
+	title.text = "  %s   ·   1–9, 0 y B sectores   ·   P aparición   ·   Tab isla   ·   M zonas   ·   Z/X zoom" % sites[i]
 
 func clear_plot(v,margin):
 	for x in [-margin,0,margin]:
@@ -162,6 +188,8 @@ func layout_map():
 		var radius = [92,106,132,77,86,110,63][i]
 		zones.append({"name":sites[i],"x":origin.x,"z":origin.y,"radius_m":radius,"buildings":count})
 		print(zones.back())
+	rail.build(island)
+	preload("res://bahia/destinos.gd").new().build(self)
 	for i in [0,1]:
 		for side in [-1,1]:
 			var n = 0
@@ -191,18 +219,26 @@ func layout_map():
 	chart.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	chart.draw.connect(draw_chart)
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--sector="): preview = clampi(int(arg.get_slice("=",1)),1,7)-1
-	if "--foto" in OS.get_cmdline_user_args():
+		if arg.begins_with("--sector="): preview = clampi(int(arg.get_slice("=",1)),1,11)-1
+	if gallery:
+		preview=0
+		visit(0)
+	elif "--foto" in OS.get_cmdline_user_args():
 		preview = 0
 		show_room()
 	elif preview>=0:
 		visit(preview)
 	else:
-		inspect_room(0)
-		island.camera.size = zoom_out
+		visit(0)
+	var water=ShaderMaterial.new()
+	water.shader=preload("res://bahia/mar.gdshader")
+	water.set_shader_parameter("detail",preload("res://public/materials/aerial_grass_rock_nor_gl.jpg"))
+	island.get_node("Mar").material_override=water
 	var sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-49,-32,0)
-	sun.light_energy = 0.52
+	sun.rotation_degrees = Vector3(-37,-52,0)
+	sun.light_energy = 1.14
+	sun.light_color=Color("ffe0bf")
+	sun.shadow_bias=0.025
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 115
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -219,6 +255,9 @@ func prop(parent,key,pos,yaw=0.0):
 	parent.add_child(mesh)
 	mesh.position = pos
 	mesh.rotation.y = yaw
+	if art.materials.SURFACES.has(key):
+		for part in mesh.find_children("*","MeshInstance3D",true,false):
+			part.material_override=art.materials.finish(key)
 
 func block(parent,pos,dimensions):
 	var shape = CollisionShape3D.new()
@@ -303,11 +342,26 @@ func house(v,face,idx,military,count,sector):
 	island.add_child(lot)
 	lot.position = flat(v)
 	lot.rotation.y = PI if face<0 else 0
-	var catalog = SETS[sector]
+	var catalog = SETS[sector] if sector<7 else [["abandoned-warehouse-building"],["beta"],["quonset-hut-garage"]][sector-7]
 	var key = catalog[count%catalog.size()]
+	art.dress(lot,key,count,military)
 	placed.append({"model":key,"x":v.x,"z":v.y,"yaw":lot.rotation.y})
-	yard(lot,Vector3.ZERO,Vector2(18,13) if military else Vector2(14,11),military)
-	yard(lot,Vector3(0,0,8),Vector2(20,5 if military else 6),military)
+	if military:
+		yard(lot,Vector3.ZERO,Vector2(18,13),true)
+		yard(lot,Vector3(0,0,8),Vector2(20,5),true)
+	else:
+		streets.pavement(lot,count)
+		if key=="beta":
+			prop(lot,"cone",Vector3(3.8,0,3.47))
+			prop(lot,"cone",Vector3(4.58,0,3.62))
+			var signboard=Label3D.new()
+			signboard.text=sites[sector].to_upper()
+			signboard.font_size=56
+			signboard.pixel_size=0.0045
+			signboard.modulate=Color("f4dfb3")
+			signboard.position=Vector3(0,2.55,3.28)
+			lot.set_meta("sign",signboard)
+			lot.add_child(signboard)
 	if military:
 		var span = {"army-cargo-truck":7.2,"military-utility-4x4":4.6,"armored-personnel-carrier":6.6,"metal-water-tower":5.2,"military-barracks-building":14.2,"concrete-bunker":13.5,"military-transport-helicopter":12.5}.get(key,11.8)
 		var yaw = 0.0
@@ -346,7 +400,7 @@ func house(v,face,idx,military,count,sector):
 		return
 	var exterior = Node3D.new()
 	lot.add_child(exterior)
-	furnish(lot,exterior,key,Vector3.ZERO,8,6)
+	furnish(lot,exterior,"clinic" if sector==8 else key,Vector3.ZERO,8,6)
 	var roof = Node3D.new()
 	exterior.add_child(roof)
 	lodge.install(idx,roof,exterior,Vector3.ZERO)
@@ -359,10 +413,14 @@ func house(v,face,idx,military,count,sector):
 		block(lot,Vector3(-6,0,0),Vector3(2.1,2,4.3))
 
 func draw_chart():
+	if overview:
+		atlas.draw(self)
+		return
 	var scale = minf(chart.size.x,chart.size.y)/370
 	var center = Vector2(body.position.x,body.position.z)
 	chart.draw_rect(Rect2(Vector2.ZERO,chart.size),Color(0.04,0.12,0.15,0.97))
 	chart.draw_set_transform(chart.size/2-center*scale,0,Vector2.ONE*scale)
+	chart.draw_polyline(rail.line,Color("f0b04e"),3)
 	for line in roads: chart.draw_polyline(line,Color("a7a99e"),5)
 	for z in zones:
 		var c = Vector2(z.x,z.z)
@@ -479,7 +537,11 @@ func furnish(lot,shell,key,center,w,d):
 	var right = x-1.42
 	var back = -z+1.38
 	var front = z-1.38
-	if utility:
+	if key=="clinic":
+		for sx in [-1,1]:
+			asset(room,"adjustable-hospital-bed",Vector3(sx*2.5,0.09,-1.35),2.15)
+			asset(room,"metal-school-locker",Vector3(sx*3.35,0.09,1.87),0.82)
+	elif utility:
 		asset(room,"wooden-workbench",Vector3(left,0.09,back),1.87)
 		for i in 3:
 			asset(room,"distressed-wooden-shelf",Vector3(x-0.48,0.09,-z+0.85+i*1.32),1.0,-PI/2)
@@ -498,6 +560,7 @@ func furnish(lot,shell,key,center,w,d):
 			asset(room,"metal-school-locker",Vector3(-2.4,0.09,-z+0.7),0.92)
 	else:
 		home(room,x,z,key)
+	art.lamp(room)
 	room.visible=false
 	var door = room.to_global(Vector3(0,0,z+1.55))
 	placed.back()["door"] = [door.x,door.z]
@@ -516,13 +579,15 @@ func cutaway(point):
 		if item.room.visible!=reveal:
 			item.room.visible=reveal
 			item.shell.visible=not reveal
+			var lot=item.room.get_parent()
+			if lot.has_meta("sign"): lot.get_meta("sign").visible=not reveal
 		if within or approach: inside = true
 	return inside
 
 func inspect_room(i):
 	room_index = i
 	body.position = rooms[i].door
-	title.text = "  Acceso %d / %d   ·   H siguiente   ·   WASD caminar   ·   1–7 sectores" % [i+1,rooms.size()]
+	title.text = "  Acceso %d / %d   ·   H siguiente   ·   WASD caminar   ·   1–9, 0 y B sectores" % [i+1,rooms.size()]
 
 func verify_rooms():
 	var passed = 0
@@ -552,7 +617,7 @@ func verify_rooms():
 		else: push_error(str(item.key," ",item.door," at ",body.position))
 	print("VIVIENDAS ",homes)
 	print("INTERIORES ",passed," / ",rooms.size())
-	return passed==63 and rooms.size()==63
+	return passed==66 and rooms.size()==66
 var homes = 0
 var finishes_pbr = {}
 var maps = {}
@@ -692,3 +757,41 @@ func routes_home(item):
 				body.position = start
 				return false
 	return true
+
+func save_sector():
+	var image=root.get_texture().get_image()
+	image.resize(1280,720,Image.INTERPOLATE_LANCZOS)
+	if "--atlas" in OS.get_cmdline_user_args():
+		quit(image.save_png("user://IslaGeneral.png"))
+		return
+	var result=image.save_png("user://Destino%d.png"%preview)
+	if gallery and result==OK and preview+1<sites.size():
+		preview+=1
+		visit(preview)
+		tick=0
+	else:
+		quit(result)
+
+func verify_map():
+	if zones.size()!=11 or sites.size()!=starts.size(): return false
+	for p in spawns:
+		for zone in zones:
+			if p.distance_to(Vector2(zone.x,zone.z))<zone.radius_m+45:
+				push_error("Aparición cercana a "+zone.name)
+				return false
+	if rail.line.size()<5000 or rail.line[0].distance_to(rail.line[-1])>0.1 or docks.size()!=2:
+		return false
+	var space=body.get_world_3d().direct_space_state
+	for dock in docks:
+		for x in range(-8,34,2):
+			var p=dock.to_global(Vector3(x,0,0))
+			var ray=PhysicsRayQueryParameters3D.create(p+Vector3.UP*0.2,p-Vector3.UP)
+			if space.intersect_ray(ray).get("collider")!=dock: return false
+		var first=dock.to_global(Vector3(-8,0,0))
+		if body.test_move(Transform3D(Basis.IDENTITY,first),dock.global_basis.x*40):
+			push_error("Paso bloqueado en el muelle")
+			return false
+	var bridge=starts[10]
+	var down=PhysicsRayQueryParameters3D.create(bridge+Vector3.UP*0.3,bridge-Vector3.UP)
+	print("Destinos ", starts.size(), " · Muelles ",docks.size()," · Vía ",rail.line.size())
+	return not space.intersect_ray(down).is_empty()

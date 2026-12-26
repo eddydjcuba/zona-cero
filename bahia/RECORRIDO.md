@@ -7,20 +7,33 @@ godot --headless --path . --import
 godot --path . --script res://bahia/recorrido.gd
 ```
 
-El recorrido arranca frente a la primera puerta. Camina hacia el umbral de madera. Al acercarte se oculta la envolvente exterior y al alejarte se restablece cuando deja de tapar al personaje. Los edificios de varias plantas tienen una sola planta transitable en esta vista. Se conservan los materiales y las distribuciones de la prueba local.
+El recorrido arranca en Puerto Viejo. Camina hacia el umbral de madera. Al acercarte se oculta la envolvente exterior y al alejarte se restablece cuando deja de tapar al personaje. Los edificios de varias plantas tienen una sola planta transitable en esta vista. Se conservan los materiales y las distribuciones de la prueba local.
 
 | Teclas | Acción |
 | --- | --- |
 | WASD y Mayús | Caminar y correr |
-| H | Visitar la siguiente de 63 entradas |
+| H | Visitar la siguiente de 66 entradas |
 | 1 a 4 | Puerto Viejo, Santa Bruma, Ciudad y Paso Norte |
 | 5 a 7 | Aeródromo, base militar y búnker |
+| 8, 9 y 0 | Cantera, Isla de Cuarentena y Astillero |
+| B | Puente del valle |
+| Tab pulsada | Ver la isla completa, los destinos, el ferrocarril y la posición del jugador |
 | P | Recorrer los 16 puntos de aparición propuestos |
 | M pulsada | Consultar las rutas y las zonas de infectados |
-| 8 y 9 | Acercar y alejar la cámara exterior |
+| Z y X | Acercar y alejar la cámara exterior |
 | Esc | Salir |
 
 La vista mantiene el plano isométrico de la isla de 8 × 8 km. Los sectores se montan en memoria para inspección. El archivo generado `user://Bahia.json` contiene parcelas, entradas, distribución, zonas y puntos propuestos. Los vehículos son decorativos. Las zonas y los puntos no generan infectados ni jugadores en red. El recorrido no usa el servidor, no cambia los datos de las partidas y no sustituye la escena principal.
+
+## Recorrido de costa y zonas de trabajo
+
+Desde Puerto Viejo, sigue el camino al este hasta el embarcadero. El astillero queda en la orilla occidental del sector industrial G7 y conecta con el final de la carretera. La clínica de Cuarentena ocupa la isla del norte de la bahía. La cantera tiene maquinaria y un taller. La vía férrea es una referencia visual estática con dos apartaderos. Los trenes, la natación y la navegación quedan fuera de este recorrido.
+
+La luz, los materiales de la calle, las hierbas del arcén, los objetos de campo y el tratamiento de cámara proceden de la primera alfa. Las casas conservan el recorte isométrico. El relieve sigue plano.
+
+![Mapa general](../capturas/BahiaGeneral.png)
+
+![Paso Norte](../capturas/BahiaPasoNorte.png)
 
 ## Comprobación
 
@@ -30,7 +43,9 @@ godot --headless --path . --script res://tests/isla_test.gd
 godot --path . --script res://bahia/recorrido.gd -- --foto
 ```
 
-El primer comando comprueba las siete posiciones de visita, la carga de 45 modelos, los accesos y el retorno de cada exterior. En 39 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera cuatro vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior3.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
+El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 54 modelos, los accesos y el retorno de cada exterior. En 39 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera cuatro vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior3.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
+
+Los argumentos opcionales `-- --galeria` y `-- --atlas` guardan las once vistas de los destinos y la carta general en el directorio de usuario de Godot. Para visitar el puente se usa `-- --sector=11`.
 
 ## Recursos
 

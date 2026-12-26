@@ -24,6 +24,12 @@
     "sha256": "af69cd413b10e1a79c7de7e634545bf8bd560215366004a09c6ba824b370ad87"
   },
   {
+    "model": "adjustable-hospital-bed",
+    "source": "https://mint.gg/free-3d-models/adjustable-hospital-bed",
+    "license": "CC0",
+    "sha256": "b11411315c480b2877b8a42d68889e985a8b69172f09371efee4ee2fb7daa94d"
+  },
+  {
     "model": "aircraft-hangar",
     "source": "https://mint.gg/free-3d-models/aircraft-hangar",
     "license": "CC0",
@@ -120,6 +126,12 @@
     "sha256": "1f95d6a3297ad4fe494d9a3ef733649986954cc5d12ad2fe114bc25e67202254"
   },
   {
+    "model": "dump-truck",
+    "source": "https://mint.gg/free-3d-models/dump-truck",
+    "license": "CC0",
+    "sha256": "5b84b589fd88414e267f6c6f70818c4b2ccc576e15e8e5fc6fe1a20b3d935335"
+  },
+  {
     "model": "english-stone-cottage",
     "source": "https://mint.gg/free-3d-models/english-stone-cottage",
     "license": "CC0",
@@ -130,6 +142,18 @@
     "source": "https://mint.gg/free-3d-models/european-house",
     "license": "CC0",
     "sha256": "8260138ebac234dd76fa3af839909018549c6b5668ea6811513e97a4b06e964b"
+  },
+  {
+    "model": "fishing-trawler",
+    "source": "https://mint.gg/free-3d-models/fishing-trawler",
+    "license": "CC0",
+    "sha256": "c45aa1c82eae4ea6e94c01c364406da899cab530f621a467aa6be50d0670cb9b"
+  },
+  {
+    "model": "forklift",
+    "source": "https://mint.gg/free-3d-models/forklift",
+    "license": "CC0",
+    "sha256": "fab77d65ceebd344b0b4b022af0d474216084ac02069319e9b4d79e98e150ad1"
   },
   {
     "model": "gambrel-barn-shed",
@@ -198,16 +222,34 @@
     "sha256": "2f473a6150a766588800d5c0e81b77a17915c716f2c8b3bd8aa0c05c4d16109f"
   },
   {
+    "model": "port-container-crane",
+    "source": "https://mint.gg/free-3d-models/port-container-crane",
+    "license": "CC0",
+    "sha256": "17bb568003444e412e62a711203af2205bf4e70458e487af3a8bbcda03e7c11f"
+  },
+  {
     "model": "quonset-hut-garage",
     "source": "https://mint.gg/free-3d-models/quonset-hut-garage",
     "license": "CC0",
     "sha256": "b331dee61f3f50771361bffedc2883743c8195df32e2d077c6cde318cfc404dc"
   },
   {
+    "model": "railroad-crossing-signal",
+    "source": "https://mint.gg/free-3d-models/railroad-crossing-signal",
+    "license": "CC0",
+    "sha256": "d2893fcb4d97fb3b66886ed5ccfb5a89d79832108f0bf241602199284dc00f95"
+  },
+  {
     "model": "sandbag-wall-barricade",
     "source": "https://mint.gg/free-3d-models/sandbag-wall-barricade",
     "license": "CC0",
     "sha256": "47dd2a7f20c81b50718d9db1e91466b3d8be242bab500ed199152b9dc82db567"
+  },
+  {
+    "model": "shipping-container",
+    "source": "https://mint.gg/free-3d-models/shipping-container",
+    "license": "CC0",
+    "sha256": "d294f1631e839043ae8269a1a5f020c302c2e9a296f76483193d22e54837f580"
   },
   {
     "model": "soviet-panel-apartment-block",
@@ -226,6 +268,12 @@
     "source": "https://mint.gg/free-3d-models/stovetop-tea-kettle",
     "license": "CC0",
     "sha256": "6e091af907d193b5989c7c71e029707094ba818f33ad9b7b4af7041d86f635d5"
+  },
+  {
+    "model": "white-ambulance",
+    "source": "https://mint.gg/free-3d-models/white-ambulance",
+    "license": "CC0",
+    "sha256": "2f8151a1a30773b207a9df13554e16e7af49494250f501439c3119f3fe9e3ecc"
   },
   {
     "model": "white-electric-range-stove",
@@ -268,6 +316,12 @@
     "source": "https://mint.gg/free-3d-models/wooden-workbench",
     "license": "CC0",
     "sha256": "5e51adf7ae41f9bfbae77de8db98e517064713b6699dbe497bfd827026b12719"
+  },
+  {
+    "model": "yellow-excavator",
+    "source": "https://mint.gg/free-3d-models/yellow-excavator",
+    "license": "CC0",
+    "sha256": "938e6a70c031fe917027496e66b2c55b596fd3e816ad2a71af8da742cd8adfad"
   },
   {
     "texture": "blue_floor_tiles_01_Diffuse.jpg",

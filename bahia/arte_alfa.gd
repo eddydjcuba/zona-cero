@@ -36,6 +36,7 @@ func follow(pos,camera):
 	lens.set_shader_parameter("ortho_height",camera.size)
 	lens.set_shader_parameter("center_xz",Vector2(pos.x,pos.z))
 	materials.locate(pos)
+	if terrain_game != null: refresh_ground(pos)
 
 
 func dress(lot,key,idx,military):
@@ -46,6 +47,20 @@ func dress(lot,key,idx,military):
 		field.verge(edge,4)
 		field.verge(edge+Vector3(1.3,0,0.4),3)
 		field.verge(lot.to_global(Vector3(side*7,0,-5.35)),3)
+	# Objetos bajos pegados al cerramiento, fuera del paso central.
+	var corner=lot.to_global(Vector3(-7.05,0,-3.8))
+	var angle=lot.rotation.y
+	if military:
+		field.put("fuel",corner,angle+0.28,Vector3.ONE*1.28,true)
+		field.put("box",corner+Vector3(0,0,0.68),angle-0.15,Vector3.ONE,true)
+	else:
+		var group=posmod(roundi(at.x*7+at.z*11),5)
+		var props=[["bag","bag"],["drum","fuel"],["tyre","tyre"],["box","bag"],["stump","log"]][group]
+		for j in 2:
+			var offset=Vector3(0,0,0.85*j).rotated(Vector3.UP,angle)
+			var size=0.62 if props[j]=="log" else 0.93+0.14*j
+			field.put(props[j],corner+offset,angle+group*0.42-j*0.6,Vector3.ONE*size,true)
+		field.verge(corner+Vector3(0.35,0,0.35),3)
 	if key=="beta":
 		field.dwelling(at,idx)
 	if idx%3==0:
@@ -70,6 +85,7 @@ func lamp(room):
 
 
 func roadside(game):
+	terrain_game=game
 	# Recuperar los grupos de cobertura visual sin ocupar carreteras ni umbrales.
 	for i in game.starts.size():
 		if i>=7: continue
@@ -92,3 +108,71 @@ func roadside(game):
 					materials.shadow(self,origin,5.2,4.8,0.76)
 				else:
 					field.woods(origin)
+
+# Una sola malla de hierba por celda, con semilla estable al volver de otro sector.
+const CELL = 32
+var terrain_game
+var patches = {}
+var previous = Vector2i(-100,-100)
+
+func refresh_ground(pos):
+	var here=Vector2i(floori(pos.x/CELL),floori(pos.z/CELL))
+	if here==previous: return
+	previous=here
+	for key in patches.keys():
+		if abs(key.x-here.x)>2 or abs(key.y-here.y)>2:
+			patches[key].queue_free()
+			patches.erase(key)
+	for x in range(here.x-2,here.x+3):
+		for z in range(here.y-2,here.y+3):
+			var key=Vector2i(x,z)
+			if not patches.has(key):
+				patches[key]=ground_cell(key)
+
+func ground_cell(key):
+	var game=terrain_game
+	var origin=Vector2(key)*CELL
+	var bounds=Rect2(origin,Vector2.ONE*CELL).grow(6)
+	var nearby=[]
+	for rect in game.regions.reserved:
+		if bounds.intersects(rect): nearby.append(rect)
+	var paths=[]
+	for link in game.links:
+		if bounds.intersects(Rect2(link[0],link[1]-link[0]).abs(),true): paths.append(link)
+	var layer=preload("res://terrain.gd").new()
+	layer.compact=true
+	layer.material=game.streets.material
+	layer.rng.seed=154873+key.x*7919+key.y
+	var group=Node3D.new()
+	add_child(group)
+	var rng=layer.rng
+	var scale_px=game.mask.get_width()/8000.0
+	for i in 105:
+		var p=origin+Vector2(rng.randf(),rng.randf())*CELL
+		if game.island.shore_distance(p.x,p.y)<4: continue
+		var pixel=Vector2i(p*scale_px)
+		if not Rect2i(Vector2i.ZERO,game.mask.get_size()).has_point(pixel): continue
+		if game.mask.get_pixelv(pixel).v>0.01: continue
+		var skip=false
+		for rect in nearby:
+			if rect.has_point(p):
+				skip=true
+				break
+		if skip: continue
+		for link in paths:
+			if Geometry2D.get_closest_point_to_segment(p,link[0],link[1]).distance_squared_to(p)<25:
+				skip=true
+				break
+		if skip: continue
+		var base=game.flat(p)
+		var tone=Color("555f35").lerp(Color("b39c5b"),rng.randf()*0.85)
+		for j in 9:
+			var q=base+Vector3(rng.randfn()*0.45,0.012,rng.randfn()*0.38)
+			layer._tuft(q,rng.randf_range(0.10,0.39),tone)
+		if i%3==0: layer._fallen(base+Vector3.UP*0.018,7)
+	layer._commit()
+	for mesh in layer.get_children():
+		layer.remove_child(mesh)
+		group.add_child(mesh)
+	layer.free()
+	return group

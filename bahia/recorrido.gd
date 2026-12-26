@@ -351,7 +351,7 @@ func asset(lot,key,at,span,yaw=0.0,solid=true):
 		collider.rotation.y = yaw
 		lot.add_child(collider)
 
-func house(v,face,idx,military,count,sector,custom=""):
+func house(v,face,idx,military,count,sector,custom="",paired=false):
 	var lot = StaticBody3D.new()
 	island.add_child(lot)
 	lot.position = flat(v)
@@ -364,7 +364,7 @@ func house(v,face,idx,military,count,sector,custom=""):
 		yard(lot,Vector3.ZERO,Vector2(18,13),true)
 		yard(lot,Vector3(0,0,8),Vector2(20,5),true)
 	else:
-		streets.pavement(lot,count)
+		streets.pavement(lot,count,paired)
 		if key=="beta":
 			prop(lot,"cone",Vector3(3.8,0,3.47))
 			prop(lot,"cone",Vector3(4.58,0,3.62))

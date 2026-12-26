@@ -32,35 +32,40 @@ func _ready():
 	material.shader=Shader.new()
 	material.shader.code=VEGETATION
 	material.set_shader_parameter("aggregate",preload("res://public/materials/worn_asphalt_Diffuse.jpg"))
-	for i in 3:
+	# Las dos aceras de un pueblo se unen en el eje a 11 m, sin superponer calzadas.
+	for i in 6:
+		var paired=i>=3
 		var plane=PlaneMesh.new()
-		plane.size=Vector2(18,19)
+		plane.size=Vector2(18,18 if paired else 19)
 		var arr=plane.get_mesh_arrays()
 		var uv=arr[Mesh.ARRAY_TEX_UV]
 		arr[Mesh.ARRAY_TEX_UV2]=uv.duplicate()
 		for j in uv.size():
 			var v=arr[Mesh.ARRAY_VERTEX][j]
-			uv[j]=(Vector2(20+i*12,58.5)+Vector2(v.x,v.z)+Vector2.ONE*48)/224.0
+			if paired: arr[Mesh.ARRAY_TEX_UV2][j].y=0.5*uv[j].y
+			uv[j]=(Vector2(20+(i%3)*12,55.0 if paired else 58.5)+Vector2(v.x,v.z)+Vector2.ONE*48)/224.0
 		arr[Mesh.ARRAY_TEX_UV]=uv
 		var patch=ArrayMesh.new()
 		patch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
 		patch.surface_set_material(0,surface)
 		patches.append(patch)
 
-func pavement(lot,index):
-	var v=lot.to_global(Vector3(0,0,8))
+func pavement(lot,index,paired=false):
+	var axis=11 if paired else 8
+	var v=lot.to_global(Vector3(0,0,axis))
 	frontages.append(Vector2(v.x,v.z))
 	var node=MeshInstance3D.new()
-	node.mesh=patches[index%3]
-	node.position=Vector3(0,0.011,2.5)
+	node.mesh=patches[index%3+(3 if paired else 0)]
+	node.position=Vector3(0,0.011,2.0 if paired else 2.5)
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lot.add_child(node)
 	tiles.append(node)
 	for side in [-1,1]:
+		if paired and side>0: continue
 		for i in 52:
 			var x=rng.randf_range(-8.8,8.8)
 			if abs(x)<1.48:continue
-			var at=Vector3(x,0.025,8+side*rng.randf_range(3.08,3.93))
+			var at=Vector3(x,0.025,axis+side*rng.randf_range(3.08,3.93))
 			_tuft(at,rng.randf_range(0.09,0.34),Color("798055"))
 			if i%3==0:_fallen(at,5)
 		for j in 24:

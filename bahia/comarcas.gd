@@ -99,7 +99,7 @@ func build(scene):
 				for j in 5:
 					game.art.field.verge(lot.to_global(Vector3(side*(half.x-3),0,j*2.65-8)),4)
 		var before=game.rooms.size()
-		var spot=populate(lot,kind,stops.size())
+		var spot=populate(lot,kind,stops.size(),access)
 		var here=lot.to_global(spot)
 		stops.append({"name":entry[0],"kind":kind,"x":here.x,"z":here.z,"buildings":game.rooms.size()-before})
 		# El acceso llega por el borde más próximo y continúa hasta la calle interior.
@@ -111,7 +111,11 @@ func build(scene):
 		approaches.append([game.flat(access),game.flat(elbow),game.flat(gate),game.flat(exit_point),here])
 		if elbow!=gate: roads.path(game,elbow,gate,5.2)
 		if elbow!=access: roads.path(game,elbow,access,5.2 if kind!="camp" else 2.8)
-		roads.path(game,p+Vector2(-half.x,entry_z),p+Vector2(half.x,entry_z),5.2)
+		if kind=="pueblo":
+			for end in [-1,1]:
+				roads.path(game,p+Vector2(end*44,11),p+Vector2(end*half.x,11),5.2)
+		else:
+			roads.path(game,p+Vector2(-half.x,entry_z),p+Vector2(half.x,entry_z),5.2)
 		clear_trees(mark.grow(4))
 		clear_link(gate,elbow)
 		clear_link(elbow,access)
@@ -201,21 +205,21 @@ func clear_link(a,b):
 		var v=a.move_toward(b,j)
 		clear_trees(Rect2(v-Vector2.ONE*6,Vector2.ONE*12))
 
-func building(lot,key,offset,face=1):
+func building(lot,key,offset,face=1,paired=false):
 	var p=lot.position+game.flat(offset)
 	game.plots.append(Vector2(p.x,p.z))
 	build_count+=1
 	if not BUILDINGS.has(key):
-		game.house(Vector2(p.x,p.z),face,build_count%9,false,build_count,0,key)
+		game.house(Vector2(p.x,p.z),face,build_count%9,false,build_count,0,key,paired)
 		return
 	var site=roads.site(game,Vector2(p.x,p.z))
 	site.rotation.y=PI if face<0 else 0.0
 	game.placed.append({"model":key,"x":p.x,"z":p.z,"yaw":site.rotation.y})
-	game.streets.pavement(site,build_count)
+	game.streets.pavement(site,build_count,paired)
 	game.art.dress(site,key,build_count,false)
 	game.asset(site,key,Vector3.ZERO,BUILDINGS[key])
 
-func populate(lot,kind,index):
+func populate(lot,kind,index,access):
 	var front=Vector3(0,0,9)
 	if kind in ["hospital","policia","gas","fabrica","puesto"]: apron(lot)
 	if kind in ["iglesia","hospital","policia","gas","puesto","estacion","faro","camp"]:
@@ -228,8 +232,17 @@ func populate(lot,kind,index):
 		"pueblo":
 			var houses=["abandoned-brick-house","beta","brick-bungalow-house","cape-cod-house","european-house","abandoned-house","old-farmhouse","blue-seaside-cottage"]
 			for i in 5:
-				building(lot,houses[(i+index)%houses.size()],Vector2(i*18-36,0))
-				building(lot,houses[(i+index+4)%houses.size()],Vector2(i*18-36,22),-1)
+				building(lot,houses[(i+index)%houses.size()],Vector2(i*18-36,0),1,true)
+				building(lot,houses[(i+index+4)%houses.size()],Vector2(i*18-36,22),-1,true)
+			# Arbolado y maleza al fondo de los patios, lejos de los umbrales.
+			for side in [-1,1]:
+				for j in 19:
+					var backyard=Vector3(-41+4.5*j,0,11+side*(19.5+1.3*sin(j*2.7+index)))
+					var world=lot.to_global(backyard)
+					game.art.field.woods(world)
+					if (j+index)%3!=1:
+						game.island.vegetation.forest.plant(lot,backyard,j%2,0.47+0.11*((j+index)%5),j*2.3)
+						game.art.materials.shadow(lot,backyard,5,5,0.7)
 			game.asset(lot,"bus-stop-shelter",Vector3(49,0,3),3.8)
 			game.roads.append(PackedVector2Array([Vector2(lot.position.x-43,lot.position.z+14),Vector2(lot.position.x+43,lot.position.z+14)]))
 		"granja":
@@ -243,10 +256,29 @@ func populate(lot,kind,index):
 			for sx in [-1,1]:
 				for sz in [-1,1]:
 					field(lot,Vector3(44*sx,0,sz*43),index+sx+sz)
+			# Setos discontinuos entre cultivos, dejando libre el camino de acceso.
+			for side in [-1,1]:
+				var verge=game.streets
+				for k in 640:
+					var dx=verge.rng.randf_range(-82,82)
+					if abs(dx+lot.position.x-access.x)<5: continue
+					var at=lot.to_global(Vector3(dx,0.025,side*(15+verge.rng.randfn()*1.35)))
+					verge._tuft(at,verge.rng.randf_range(0.14,0.48),Color("898449"))
+					if k%4==0: verge._fallen(at,5)
+				verge._commit()
+				for j in 32:
+					var x=-78+j*5
+					if abs(x)<10 or (j+index)%7==0: continue
+					var edge=lot.to_global(Vector3(x,0,side*(16.0+0.46*sin(j*4.8))))
+					if abs(edge.x-access.x)<5: continue
+					game.art.field.verge(edge,3)
+					if j%3==0:
+						game.island.vegetation.forest.plant(game.art,edge,j%2,0.12+0.055*(j%5),j*1.7)
 			for i in 17:
 				var x=-80+i*10
 				for side in [-1,1]:
 					var pos=lot.to_global(Vector3(x,0,side*(15.4+sin(i)*0.7)))
+					if abs(pos.x-access.x)<5: continue
 					game.art.field.verge(pos,4)
 					if i%4==0 and abs(x)>22:
 						game.island.vegetation.forest.plant(lot,pos-lot.position,i%2,0.8+0.12*sin(i),i*0.35)
@@ -266,6 +298,15 @@ func populate(lot,kind,index):
 		"iglesia": building(lot,"old-stone-church",Vector2.ZERO)
 		"estacion":
 			building(lot,"brick-train-station",Vector2.ZERO)
+			# Arbolado y maleza al fondo de los patios, lejos de los umbrales.
+			for side in [-1,1]:
+				for j in 19:
+					var backyard=Vector3(-41+4.5*j,0,11+side*(19.5+1.3*sin(j*2.7+index)))
+					var world=lot.to_global(backyard)
+					game.art.field.woods(world)
+					if (j+index)%3!=1:
+						game.island.vegetation.forest.plant(lot,backyard,j%2,0.47+0.11*((j+index)%5),j*2.3)
+						game.art.materials.shadow(lot,backyard,5,5,0.7)
 			game.asset(lot,"bus-stop-shelter",Vector3(11,0,4),3.75,PI/2)
 		"hospital":
 			building(lot,"abandoned-hospital-building",Vector2.ZERO)
@@ -285,6 +326,15 @@ func populate(lot,kind,index):
 				game.asset(lot,"sandbag-wall-barricade",Vector3(10*sign_x,0,4),5)
 		"gas":
 			building(lot,"abandoned-gas-station",Vector2.ZERO)
+			# Arbolado y maleza al fondo de los patios, lejos de los umbrales.
+			for side in [-1,1]:
+				for j in 19:
+					var backyard=Vector3(-41+4.5*j,0,11+side*(19.5+1.3*sin(j*2.7+index)))
+					var world=lot.to_global(backyard)
+					game.art.field.woods(world)
+					if (j+index)%3!=1:
+						game.island.vegetation.forest.plant(lot,backyard,j%2,0.47+0.11*((j+index)%5),j*2.3)
+						game.art.materials.shadow(lot,backyard,5,5,0.7)
 			game.asset(lot,"bus-stop-shelter",Vector3(-12,0,5),3.7)
 			game.prop(lot,"wagon",Vector3(9,0,4))
 			game.block(lot,Vector3(9,0,4),Vector3(2.2,2,4.3))

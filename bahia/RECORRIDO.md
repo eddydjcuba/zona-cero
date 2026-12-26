@@ -34,6 +34,14 @@ Las 198 entradas incluyen 146 viviendas. Los edificios grandes usan interiores a
 
 ![Cultivos y caserío](../capturas/BahiaCultivos.png)
 
+## Comparar el paisaje
+
+Usa `-- --parada=22` para ver el Barrio de la colina y `-- --parada=10` para el Caserío del valle. En el barrio, comprueba que los dos frentes de casas comparten una sola calle y que la vegetación trasera deja visibles los umbrales. En el caserío, busca la sombra del molino, los surcos y el paso entre los setos.
+
+![Barrio de la colina](../capturas/BahiaColina.png)
+
+El detalle de hierba y hojarasca se genera alrededor del jugador en 25 celdas de 32 m de lado. Las semillas dependen de las coordenadas. Al volver a un lugar se recupera la distribución. Los patios, campos y vías tienen tratamiento propio. Los objetos pequeños de ambiente no son botín ni añaden colisiones.
+
 ## Recorrido de costa y zonas de trabajo
 
 Desde Puerto Viejo, sigue el camino al este hasta el embarcadero. El astillero queda en la orilla occidental del sector industrial G7 y conecta con el final de la carretera. La clínica de Cuarentena ocupa la isla del norte de la bahía. La cantera tiene maquinaria y un taller. La vía férrea es una referencia visual estática con dos apartaderos. Los trenes, la natación y la navegación quedan fuera de este recorrido.

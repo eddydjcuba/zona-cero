@@ -13,7 +13,7 @@ El recorrido arranca en Puerto Viejo. Camina hacia el umbral de madera. Al acerc
 | --- | --- |
 | WASD y Mayús | Caminar y correr |
 | J y K | Lugar secundario anterior y siguiente |
-| H | Visitar la siguiente de 198 entradas |
+| H | Visitar la siguiente de 216 entradas |
 | 1 a 4 | Puerto Viejo, Santa Bruma, Ciudad y Paso Norte |
 | 5 a 7 | Aeródromo, base militar y búnker |
 | 8, 9 y 0 | Cantera, Isla de Cuarentena y Astillero |
@@ -28,11 +28,21 @@ La vista mantiene el plano isométrico de la isla de 8 × 8 km. Los sectores se 
 
 ## Entre los once destinos
 
-Los cuadrados dorados del atlas indican [44 paradas con coordenadas](PARADAS.md). Las teclas J y K recorren su lista. La ruta empieza con el faro, el hospital y el campo municipal. Sigue por estaciones, granjas, gasolineras, barrios y campamentos. La calle de cada barrio desemboca en la red principal. El comprobador usa el cuerpo del personaje para verificar el recorrido de acceso desde esa red.
+El atlas indica [50 paradas con coordenadas](PARADAS.md). Los círculos rojos identifican los seis recintos militares de las paradas 45 a 50. Las teclas J y K recorren su lista. La ruta empieza con el faro, el hospital y el campo municipal. Sigue por estaciones, granjas, gasolineras, barrios y campamentos. La calle de cada barrio desemboca en la red principal. El comprobador usa el cuerpo del personaje para verificar el recorrido de acceso desde esa red.
 
-Las 198 entradas incluyen 146 viviendas. Los edificios grandes usan interiores adaptados a una sola planta para la cámara isométrica. Los cultivos, los vehículos y las tiendas de campaña son ambientales. La vegetación de las áreas antes reservadas se calcula tras situar los edificios y los caminos. Al modificar una parcela hay que volver a comprobar accesos, posición de árboles y límites del agua.
+Las 216 entradas incluyen 146 viviendas. Los edificios grandes usan interiores adaptados a una sola planta para la cámara isométrica. Los cultivos, los vehículos y las tiendas de campaña son ambientales. La vegetación de las áreas antes reservadas se calcula tras situar los edificios y los caminos. Al modificar una parcela hay que volver a comprobar accesos, posición de árboles y límites del agua.
 
 ![Cultivos y caserío](../capturas/BahiaCultivos.png)
+
+## Bases, bosque e interiores
+
+Abre el recorrido con `-- --parada=45` para visitar el destacamento del aeródromo y pulsa K para seguir hacia las demás guarniciones. Cada recinto tiene tres edificios accesibles, un patio de servicio y una calle que enlaza con la red de caminos. Los vehículos son decorativos. El bosque se distribuye en celdas de 100 m y usa una muestra candidata cada 10 m. Se respetan los claros de las parcelas y las vías de acceso.
+
+![Destacamento del aeródromo](../capturas/BahiaDestacamento.png)
+
+Las viviendas combinan diferentes camas, tapizados, mesas y utensilios según la parcela. La cámara mantiene bajas las paredes delanteras. El hospital, la iglesia, la estación, las instalaciones militares, las naves y el faro tienen distribuciones propias en `locales.gd`. Los muebles pequeños son decorativos, sin inventario ni recogida en el recorrido.
+
+![Iglesia](../capturas/BahiaIglesia.png)
 
 ## Orillas y fachadas
 
@@ -68,11 +78,11 @@ godot --headless --path . --script res://tests/isla_test.gd
 godot --path . --script res://bahia/recorrido.gd -- --foto
 ```
 
-El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 74 modelos, los accesos y el retorno de cada exterior. En 146 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera cuatro vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior3.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
+El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 90 modelos, los accesos y el retorno de cada exterior. En 146 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera doce vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior11.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
 
 Los argumentos opcionales `-- --galeria` y `-- --atlas` guardan las once vistas de los destinos y la carta general en el directorio de usuario de Godot. Para visitar el puente se usa `-- --sector=11`.
 
-Para recorrer los 44 puntos y guardar capturas en la carpeta de usuario, añade `-- --comarcas`. Los archivos se numeran de `Destino11.png` a `Destino54.png`. Usa `-- --parada=10` para ir directamente al caserío del valle.
+Para recorrer los 50 puntos y guardar capturas en la carpeta de usuario, añade `-- --comarcas`. Los archivos se numeran de `Destino11.png` a `Destino60.png`. Usa `-- --parada=10` para ir directamente al caserío del valle.
 
 ## Recursos
 

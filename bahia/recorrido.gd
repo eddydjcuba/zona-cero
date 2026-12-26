@@ -112,7 +112,7 @@ func _physics_process(dt):
 			if not body.get_world_3d().direct_space_state.intersect_shape(check).is_empty() or (start!=starts[10] and island.shore_distance(start.x,start.z)<1):
 				push_error(str("Visita bloqueada ",start))
 				valid = false
-		valid = verify_rooms() and valid and plots.size()==78+regions.build_count and homes==146 and cache.size()==74 and verify_map()
+		valid = verify_rooms() and valid and plots.size()==78+regions.build_count and homes==146 and verify_map() and cache.size()==90
 		print("PASEO ",body.position," contact ",body.get_slide_collision_count())
 		quit(0 if spawns.size()==16 and starts.size()==11 and valid else 1)
 	return false
@@ -122,7 +122,7 @@ func photo():
 	var img = root.get_texture().get_image()
 	img.resize(960,540)
 	img.save_png("user://BahiaInterior"+str(preview)+".png")
-	if preview==3 or "--chart" in OS.get_cmdline_user_args(): quit()
+	if preview==ROOM_SHOTS.size()-1 or "--chart" in OS.get_cmdline_user_args(): quit()
 	else:
 		preview+=1
 		show_room()
@@ -213,6 +213,9 @@ func layout_map():
 	regions.build(self)
 	streets.join_tiles()
 	print("SPAWNS ",spawns.size()," LOTS ",plots.size())
+	if test:
+		for path in DirAccess.get_files_at(ART):
+			if path.ends_with(".glb") and not cache.has(path.get_basename()): print("Sin usar ", path)
 	print("MODELS ",cache.size()," · Fachadas PBR ",facades.finishes.size())
 	var data = {"landmarks":regions.stops,"lots":placed,"zones":zones,"player_spawns":[],"footprints":[]}
 	for v in spawns: data.player_spawns.append([v.x,v.y])
@@ -230,7 +233,7 @@ func layout_map():
 	var point=-1
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--parada="): point=int(arg.get_slice("=",1))-1
-	if circuit: point=0
+	if circuit: point=maxi(0,point)
 	if point>=0:
 		visit_landmark(point)
 		preview=point+11
@@ -319,6 +322,9 @@ func asset(lot,key,at,span,yaw=0.0,solid=true):
 				surface.metallic = 0.13
 				surface.metallic_specular = 0.18
 				if building: facades.finish(key,surface)
+				elif lot is StaticBody3D and lot.has_meta("interior"):
+					surface.metallic=0.035
+					surface.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				else: surface.roughness_texture = null
 				surface.roughness = 0.84
 				if key=="glass-shower-cabin":
@@ -342,6 +348,9 @@ func asset(lot,key,at,span,yaw=0.0,solid=true):
 		facades.dress(self,obj,key,size,mid)
 		furnish(lot,obj,"clinic" if key=="abandoned-hospital-building" else key,at,clampf(size.x*0.93,6.7,13.7),clampf(size.z*0.93,5.8,11.4))
 		return
+	if lot.has_meta("interior") and at.y<.2:
+		var shadow=art.materials.shadow(lot,at-Vector3.UP*.044,size.x*1.47+.12,size.z*1.52+.12,.6)
+		shadow.rotation.y=yaw
 	if solid:
 		var box = BoxShape3D.new()
 		box.size = Vector3(size.x*0.91,size.y,size.z*0.91)
@@ -350,6 +359,7 @@ func asset(lot,key,at,span,yaw=0.0,solid=true):
 		collider.position = at + Vector3.UP*size.y/2
 		collider.rotation.y = yaw
 		lot.add_child(collider)
+	return at.y+size.y-.035
 
 func house(v,face,idx,military,count,sector,custom="",paired=false):
 	var lot = StaticBody3D.new()
@@ -478,14 +488,16 @@ void fragment(){
 	ground.position=pos+Vector3.UP*0.018
 
 
+const ROOM_SHOTS=["abandoned-brick-house","european-house","brick-apartment-building","beta","clinic","old-stone-church","red-lighthouse","military-barracks-building","brick-train-station","red-wooden-barn","police-station-building","old-farmhouse"]
 func show_room():
-	var model = ["abandoned-brick-house","european-house","brick-apartment-building","beta"][preview]
+	var model=ROOM_SHOTS[preview]
 	for item in rooms:
 		if item.key==model:
 			body.position = item.room.global_position
-			island.camera.size = 10.5
-			title.text = ["Puerto Viejo","Casa familiar","Apartamento","Casa original"][preview]
+			island.camera.size = maxf(9.5,(item.x+item.z)*1.09+2.1)
+			title.text = ["Puerto Viejo","Casa familiar","Apartamento","Casa original","Hospital","Iglesia","Faro","Cuartel","Estación","Granero","Comisaría","Casa rural"][preview]
 			return
+var locales=preload("res://bahia/locales.gd").new()
 var rooms = []
 var zoom_out = 18.0
 var room_index = -1
@@ -521,12 +533,13 @@ func furnish(lot,shell,key,center,w,d):
 	var room = StaticBody3D.new()
 	lot.add_child(room)
 	room.position = center
+	room.set_meta("interior",true)
 	var x = w/2.0
 	var z = d/2.0
 	var forward = lot.basis.z.z>0
 	var utility = key in ["red-wooden-barn","abandoned-factory-building","abandoned-gas-station","quonset-hut-garage","aircraft-hangar","abandoned-warehouse-building","gambrel-barn-shed"]
 	var military = key in ["airport-control-tower","police-station-building","military-barracks-building","military-checkpoint","concrete-bunker"]
-	var paint = "97a493" if military else ("b4b8b6" if utility else "efdbbc")
+	var paint = "97a493" if military else ("b4b8b6" if utility else ["c9c4ab","a4bdb9","ccb091","abb297","bba59e"][rooms.size()%5])
 	var opening = 1.2 if utility else 0.97
 	panel(room,Vector3(0,0.015,0),Vector3(w,0.07,d),"babbbb" if military or utility else "e4bf95","worn_asphalt" if military or utility else "wood_planks_dirt")
 	wall(room,0,-z,w+0.2,0.18,forward,paint)
@@ -549,39 +562,7 @@ func furnish(lot,shell,key,center,w,d):
 			panel(room,Vector3(0,1.09,-z+0.15),Vector3(1.19,0.63,0.04),"758c8e")
 			panel(room,Vector3(0,1.09,-z+0.18),Vector3(0.045,0.66,0.045),"514839")
 			panel(room,Vector3(0,0.72,-z+0.17),Vector3(1.45,0.065,0.21),"554539")
-	var left = -x+1.42
-	var right = x-1.42
-	var back = -z+1.38
-	var front = z-1.38
-	if key in ["old-stone-church","brick-train-station","red-lighthouse"]:
-		for sign_x in [-1,1]:
-			for i in 3:
-				var bench=Vector3(sign_x*(x-1.28),0.32,(i-1)*z*0.5)
-				panel(room,bench,Vector3(1.67,0.48,0.48),"ae875d","wood_planks_dirt")
-				block(room,bench,Vector3(1.67,1.25,0.48))
-			asset(room,"distressed-wooden-shelf",Vector3(sign_x*(x-1.2),0.12,-z+0.4),1.05)
-	elif key=="clinic":
-		for sx in [-1,1]:
-			asset(room,"adjustable-hospital-bed",Vector3(sx*2.5,0.09,-1.35),2.15)
-			asset(room,"metal-school-locker",Vector3(sx*3.35,0.09,1.87),0.82)
-	elif utility:
-		asset(room,"wooden-workbench",Vector3(left,0.09,back),1.87)
-		for i in 3:
-			asset(room,"distressed-wooden-shelf",Vector3(x-0.48,0.09,-z+0.85+i*1.32),1.0,-PI/2)
-		for pos in [Vector3(left,0,front),Vector3(right,0,front)]:
-			prop(room,"crate",pos)
-			block(room,pos,Vector3(2.2,2,1.4))
-	elif military:
-		for sx in [-1,1]:
-			asset(room,"metal-school-locker",Vector3(sx*(x-0.66),0.09,front),0.91,-sx*PI/2)
-			if key=="military-barracks-building" or sx==-1:
-				asset(room,"metal-bunk-bed",Vector3(sx*(x-1.0),0.09,back),2.14)
-			else:
-				asset(room,"wooden-workbench",Vector3(right,0.09,back),1.9)
-		if w>10:
-			asset(room,"dining-table-set",Vector3(2.52,0.09,0),1.85)
-			asset(room,"metal-school-locker",Vector3(-2.4,0.09,-z+0.7),0.92)
-	else:
+	if not locales.furnish(self,room,key,x,z,utility,military,rooms.size()):
 		home(room,x,z,key)
 	art.lamp(room)
 	room.visible=false
@@ -640,7 +621,7 @@ func verify_rooms():
 		else: push_error(str(item.key," ",item.door," at ",body.position))
 	print("VIVIENDAS ",homes)
 	print("INTERIORES ",passed," / ",rooms.size())
-	return passed==198 and rooms.size()==66+regions.build_count
+	return passed==216 and rooms.size()==66+regions.build_count
 var homes = 0
 var finishes_pbr = {}
 var maps = {}
@@ -681,6 +662,7 @@ func divider(room,cx,cz,width,depth,tint):
 
 func home(room,x,depth,key):
 	var n = homes
+	var style=posmod(roundi(room.global_position.x*31+room.global_position.z*13),997)
 	homes+=1
 	var side = -1 if n%2==0 else 1
 	var rear = -1 if n%4<2 else 1
@@ -690,8 +672,8 @@ func home(room,x,depth,key):
 	var hall = 0.68 if x<4 else 0.79
 	var palette = ["a4bfb4","dfceac","98acbb","dab9a6","bac2a1","c3b1a2"][n%6]
 	var worn = "abandoned" in key or key=="burnt-house"
-	var timber = "old_wood_floor" if worn else "herringbone_parquet"
-	finish_mesh(room,Vector3(0,0.046,0),Vector3(x*2,0.042,depth*2),timber,"ccb397" if worn else "dbccba",3.0)
+	var timber = "old_wood_floor" if worn or style%4==1 else "herringbone_parquet"
+	finish_mesh(room,Vector3(0,0.046,0),Vector3(x*2,0.042,depth*2),timber,"968575" if worn else ["b7a38a","b7aaa0","af9480","c0b597"][style%4],3.0)
 	var zones_home = {"Dormitorio":[side,rear],"Baño":[wet_side,bath_end],"Cocina":[wet_side,-bath_end],"Sala":[side,-rear]}
 	var targets = []
 	var bed_shift = -rear*minf(maxf(depth-2.84,0),[0.58,-0.32,0.15,0.44][n%4] if depth>3.25 else 0.08)
@@ -718,18 +700,20 @@ func home(room,x,depth,key):
 			finish_mesh(room,Vector3(mx,0.067,mz),Vector3(x-hall,0.022,z),tile,"b5c7ca" if name=="Baño" else "c7b49c",1.75)
 		match name:
 			"Dormitorio":
-				if x<3.6:
-					asset(room,"metal-bunk-bed",Vector3(sx*(x-0.83),0.115,split+sz*(z-1.28)),2.06,PI if sz>0 else 0.0)
+				if x<3.6 or style%7==1:
+					asset(room,"wooden-bunk-bed" if style%7==1 else "metal-bunk-bed",Vector3(sx*(x-0.83),0.115,split+sz*(z-1.28)),2.06,PI if sz>0 else 0.0)
 				else:
-					asset(room,"double-bed-with-headboard",Vector3(sx*(x-1.025),0.115,split+sz*(z-1.27)),2.0,PI if sz>0 else 0.0)
+					asset(room,["double-bed-with-headboard","wooden-platform-bed","upholstered-queen-bed"][style%3],Vector3(sx*(x-1.025),0.115,split+sz*(z-1.27)),2.0,PI if sz>0 else 0.0)
 				if x>=3.98:
-					asset(room,"wooden-nightstand",Vector3(sx*(x-2.28),0.115,fz),0.51,PI if sz>0 else 0.0)
-					asset(room,"bedside-table-lamp",Vector3(sx*(x-2.28),0.69,fz),0.28,0,false)
+					var top=asset(room,"wooden-nightstand",Vector3(sx*(x-2.28),0.115,fz),0.51,PI if sz>0 else 0.0)
+					asset(room,["bedside-table-lamp","vintage-wooden-radio","stack-of-books"][style%3],Vector3(sx*(x-2.28),top+.035,fz),0.29,yaw,false)
 				if x>4.75:
 					panel(room,Vector3(sx*2.05,0.082,mz),Vector3(1.43,0.02,2.03),"886552","cloth")
 				if z>=3.7:
 					asset(room,"bedroom-wardrobe",Vector3(sx*(x-1.0),0.115,split+sz*0.46),1.18,0 if sz>0 else PI)
 			"Baño":
+				if x>3.75:
+					asset(room,"wicker-laundry-basket",Vector3(sx*(x-2.32),.115,sz*(depth-.45)),.48,0,false)
 				if z>3.32 and n%3!=1:
 					asset(room,"clawfoot-bathtub",Vector3(sx*(x-1.03),0.122,split+sz*(z-0.69)),1.67)
 				else:
@@ -737,6 +721,13 @@ func home(room,x,depth,key):
 				asset(room,"white-porcelain-toilet",Vector3(fx,0.122,split+sz*0.52),0.72,yaw)
 				var sink = "wooden-bathroom-vanity" if z>=3.3 and n%2 else "pedestal-bathroom-sink"
 				asset(room,sink,Vector3(sx*(x-0.43),0.122,split+sz*(z-0.73)/2),0.85 if sink=="wooden-bathroom-vanity" else 0.57,yaw)
+				if sx*room.global_basis.x.x<0:
+					var mirror_z=split+sz*(z-.73)/2
+					panel(room,Vector3(sx*(x-.12),1.29,mirror_z),Vector3(.06,.62,.81),"574838")
+					panel(room,Vector3(sx*(x-.16),1.29,mirror_z),Vector3(.025,.51,.69),"869fa4")
+				if x>4.25:
+					panel(room,Vector3(sx*(x-2.28),.42,split+sz*.26),Vector3(.65,.07,.39),"7b654b")
+					asset(room,"folded-bath-towel",Vector3(sx*(x-2.28),.49,split+sz*.26),.32,.18,false)
 			"Cocina":
 				asset(room,"white-top-freezer-refrigerator",Vector3(fx,0.122,fz),0.79,yaw)
 				asset(room,"kitchen-gas-stove" if n%3 else "white-electric-range-stove",Vector3(fx,0.122,split+sz*0.58),0.69,yaw)
@@ -745,23 +736,32 @@ func home(room,x,depth,key):
 				block(room,Vector3(fx,0,mz),Vector3(0.69,2,length))
 				panel(room,Vector3(fx,0.836,mz),Vector3(0.75,0.065,length+0.02),"bfb8a5")
 				asset(room,"stainless-steel-kitchen-sink",Vector3(fx,0.9,mz),0.71,yaw,false)
-				if length>1.56:
-					asset(room,"stovetop-tea-kettle",Vector3(fx,0.9,mz+0.58),0.26,0,false)
+				var drawers=maxi(1,floori(length/.49))
+				for j in drawers:
+					var dz=mz-length*.5+(j+.5)*length/drawers
+					panel(room,Vector3(fx-sx*.35,.46,dz),Vector3(.04,.61,length/drawers-.025),["53665c","865944","b8aa88"][style%3])
+					panel(room,Vector3(fx-sx*.39,.65,dz),Vector3(.04,.03,.21),"494641")
+				if length>1.35:
+					asset(room,["stovetop-tea-kettle","drip-coffee-maker","electric-toaster"][style%3],Vector3(fx,.904,mz+.51),.29,yaw,false)
+					asset(room,"potted-basil-herb-plant",Vector3(fx,.904,mz-.52),.21,0,false)
 				if x>4.7 and z>=3.4:
 					asset(room,"dining-table-set",Vector3(sx*2.62,0.12,mz),1.52)
 			"Sala":
-				var rug = ["754135","39545b","987345","62566c"][n%4]
+				var rug = ["754135","39545b","987345","62566c","656942"][style%5]
 				panel(room,Vector3(mx,0.078,mz),Vector3(x-hall-0.28,0.016,z-0.58),"ad9370","cloth")
 				panel(room,Vector3(mx,0.09,mz),Vector3(x-hall-0.49,0.012,z-0.81),rug,"cloth")
 				if n%4==1:
 					asset(room,"dining-table-set",Vector3(sx*(x-1.18),0.14,mz),1.76)
 				else:
-					asset(room,"beige-three-seat-sofa",Vector3(sx*(x-0.73),0.14,mz),2.08,yaw)
+					asset(room,["beige-three-seat-sofa","mid-century-modern-sofa","blue-velvet-sofa","black-leather-sofa"][style%4],Vector3(sx*(x-0.73),0.14,mz),2.08,yaw)
 					if x>=3.9:
-						asset(room,"wooden-coffee-table",Vector3(sx*(x-1.87),0.14,mz),1.08,yaw)
+						var top=asset(room,"round-coffee-table" if style%2 else "wooden-coffee-table",Vector3(sx*(x-1.87),.14,mz),.83 if style%2 else 1.08,yaw)
+						asset(room,"stack-of-books" if style%3 else "vintage-wooden-radio",Vector3(sx*(x-1.87),top+.035,mz),.32,yaw+.14,false)
 				if z>3.65:
-					asset(room,"wooden-nightstand",Vector3(fx,0.14,fz),0.48,yaw)
-					asset(room,"bedside-table-lamp",Vector3(fx,0.68,fz),0.31,0,false)
+					var top=asset(room,"wooden-nightstand",Vector3(fx,.14,fz),.58,yaw)
+					asset(room,"vintage-crt-television" if style%2 else "bedside-table-lamp",Vector3(fx,top+.035,fz),.51 if style%2 else .31,yaw,false)
+				if z>3.25:
+					asset(room,"potted-snake-plant",Vector3(sx*(x-.4),.13,split+sz*.38),.34,0,false)
 		targets.append(Vector3(sx*path_x,0,mz))
 	for sx in [-1,1]:
 		divider(room,sx*(x+hall)*0.5,cuts[sx],x-hall,0.14,palette)
@@ -836,6 +836,6 @@ func visit_landmark(index):
 	regions.selected=posmod(index,regions.stops.size())
 	var stop=regions.stops[regions.selected]
 	body.position=Vector3(stop.x,0,stop.z)
-	zoom_out={"campo":95.0,"torre":48.0,"granja":40.0,"faro":56.0,"hospital":36.0,"iglesia":38.0,"pueblo":32.0}.get(stop.kind,22.0)
+	zoom_out={"guarnicion":62.0,"campo":95.0,"torre":48.0,"granja":40.0,"faro":56.0,"hospital":36.0,"iglesia":38.0,"pueblo":32.0}.get(stop.kind,22.0)
 	island.camera.size=zoom_out
 	title.text="  %s   ·   %d/%d   ·   J/K anterior y siguiente   ·   Tab isla   ·   Z/X zoom" % [stop.name,regions.selected+1,regions.stops.size()]

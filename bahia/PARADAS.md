@@ -1,4 +1,4 @@
-# Bahía del Vigía · 44 paradas
+# Bahía del Vigía · 50 paradas
 
 Pulsa J o K en el [recorrido local](RECORRIDO.md) para cambiar de parada. Coordenadas en metros desde la esquina noroeste, con X hacia el este y Z hacia el sur.
 
@@ -48,3 +48,9 @@ Pulsa J o K en el [recorrido local](RECORRIDO.md) para cambiar de parada. Coorde
 | 42 | Barrio universitario | B5 | 1563 | 4522 | 10 |
 | 43 | La arboleda | D3 | 3028 | 2384 | 0 |
 | 44 | Control de la cantera | H4 | 7155 | 3463 | 1 |
+| 45 | Destacamento del aeródromo | C3 | 2250 | 2209 | 3 |
+| 46 | Cuartel del pinar | C4 | 2950 | 3029 | 3 |
+| 47 | Batería de la sierra | E3 | 4970 | 2089 | 3 |
+| 48 | Parque móvil de la cantera | G5 | 6040 | 4699 | 3 |
+| 49 | Reserva de poniente | C6 | 2120 | 5369 | 3 |
+| 50 | Depósito del valle | E5 | 4640 | 4929 | 3 |

@@ -90,10 +90,22 @@
     "sha256": "77df46955e5615387c8715153bf55710ee00a9de081c9cc93f8b1333ba83de8d"
   },
   {
+    "model": "black-leather-sofa",
+    "source": "https://mint.gg/free-3d-models/black-leather-sofa",
+    "license": "CC0",
+    "sha256": "186cc98c1993fe8a037cbd7abd8719ae04fd2391849d98aa1006949cc5bc169d"
+  },
+  {
     "model": "blue-seaside-cottage",
     "source": "https://mint.gg/free-3d-models/blue-seaside-cottage",
     "license": "CC0",
     "sha256": "8472f07c68c02729f54142a7c9c4eb99bff694e2c1e7fd31a802ce834a2ddc03"
+  },
+  {
+    "model": "blue-velvet-sofa",
+    "source": "https://mint.gg/free-3d-models/blue-velvet-sofa",
+    "license": "CC0",
+    "sha256": "c274b3a7a83c682556fd844f1de030c4fc1986aea9b097712519527f4be6e3e2"
   },
   {
     "model": "brick-apartment-building",
@@ -162,10 +174,22 @@
     "sha256": "1f95d6a3297ad4fe494d9a3ef733649986954cc5d12ad2fe114bc25e67202254"
   },
   {
+    "model": "drip-coffee-maker",
+    "source": "https://mint.gg/free-3d-models/drip-coffee-maker",
+    "license": "CC0",
+    "sha256": "fa9afcc7f69a35ffdca85305971961208cd088a13451e4d6c48308d22b5b91f4"
+  },
+  {
     "model": "dump-truck",
     "source": "https://mint.gg/free-3d-models/dump-truck",
     "license": "CC0",
     "sha256": "5b84b589fd88414e267f6c6f70818c4b2ccc576e15e8e5fc6fe1a20b3d935335"
+  },
+  {
+    "model": "electric-toaster",
+    "source": "https://mint.gg/free-3d-models/electric-toaster",
+    "license": "CC0",
+    "sha256": "504e046fea3b72f9d679aa81727a8662abd202191cb56a67c9dcb1a1d4ad022a"
   },
   {
     "model": "english-stone-cottage",
@@ -184,6 +208,12 @@
     "source": "https://mint.gg/free-3d-models/fishing-trawler",
     "license": "CC0",
     "sha256": "c45aa1c82eae4ea6e94c01c364406da899cab530f621a467aa6be50d0670cb9b"
+  },
+  {
+    "model": "folded-bath-towel",
+    "source": "https://mint.gg/free-3d-models/folded-bath-towel",
+    "license": "CC0",
+    "sha256": "5c094f20ff4da6ebaf766472899eecbcaea1b4beb970bb3f1fab932ce4758b9d"
   },
   {
     "model": "forklift",
@@ -246,6 +276,12 @@
     "sha256": "c2ac1e67266743e80bc15d0b7d76c9c35eefa74eb3ba23792c7472842200805b"
   },
   {
+    "model": "mid-century-modern-sofa",
+    "source": "https://mint.gg/free-3d-models/mid-century-modern-sofa",
+    "license": "CC0",
+    "sha256": "60548b5870233e9479483e2d278c3d366a103f2ff6741d168471247c0de0035b"
+  },
+  {
     "model": "military-barracks-building",
     "source": "https://mint.gg/free-3d-models/military-barracks-building",
     "license": "CC0",
@@ -300,6 +336,18 @@
     "sha256": "17bb568003444e412e62a711203af2205bf4e70458e487af3a8bbcda03e7c11f"
   },
   {
+    "model": "potted-basil-herb-plant",
+    "source": "https://mint.gg/free-3d-models/potted-basil-herb-plant",
+    "license": "CC0",
+    "sha256": "b57ea31c6e167d5943c5899fc3e39d1ea002246358b7d20fff43d7a593c209a9"
+  },
+  {
+    "model": "potted-snake-plant",
+    "source": "https://mint.gg/free-3d-models/potted-snake-plant",
+    "license": "CC0",
+    "sha256": "3fedc7ab5f0c0f898f06f8f8f258d2b026181b1790426fc04968e1610c997547"
+  },
+  {
     "model": "quonset-hut-garage",
     "source": "https://mint.gg/free-3d-models/quonset-hut-garage",
     "license": "CC0",
@@ -336,6 +384,12 @@
     "sha256": "476dfbd7da1c00eaf25854f1f6c9c791364b8ebbad245cad344bd8116345dc4e"
   },
   {
+    "model": "round-coffee-table",
+    "source": "https://mint.gg/free-3d-models/round-coffee-table",
+    "license": "CC0",
+    "sha256": "8ec96a47a9e94ded38a56f463660321963245f03b397b79758ccbef8cdfaa675"
+  },
+  {
     "model": "sandbag-wall-barricade",
     "source": "https://mint.gg/free-3d-models/sandbag-wall-barricade",
     "license": "CC0",
@@ -358,6 +412,12 @@
     "source": "https://mint.gg/free-3d-models/soviet-panel-apartment-block",
     "license": "CC0",
     "sha256": "4d021e7d62c2ee0771be37ffc1844146362f30dbce95fee9ccb40a1321ff5df5"
+  },
+  {
+    "model": "stack-of-books",
+    "source": "https://mint.gg/free-3d-models/stack-of-books",
+    "license": "CC0",
+    "sha256": "b35397b52fb5f7ccdfcdc2f8dab1f8d5bc318ed5b596c8ed0fe668a72fc93b26"
   },
   {
     "model": "stadium-bleacher-stand",
@@ -390,6 +450,24 @@
     "sha256": "6631bb7a84975248da5ed28f48d8c6559889a4c0dd7b03c1acf16121809992b8"
   },
   {
+    "model": "upholstered-queen-bed",
+    "source": "https://mint.gg/free-3d-models/upholstered-queen-bed",
+    "license": "CC0",
+    "sha256": "28fb3d131d96cce25d7a5f231b0070b8113e0eedb6d3ed7272309325033529c0"
+  },
+  {
+    "model": "vintage-crt-television",
+    "source": "https://mint.gg/free-3d-models/vintage-crt-television",
+    "license": "CC0",
+    "sha256": "4fb94c279782ce9a229218bbb2410044659af49e7d0e40d295fd9a187a1fb363"
+  },
+  {
+    "model": "vintage-wooden-radio",
+    "source": "https://mint.gg/free-3d-models/vintage-wooden-radio",
+    "license": "CC0",
+    "sha256": "9ad5c9537a3a82b8b1d3583a56039bf1b3ce14b4cf4cfe1f9668cd36e1a0774b"
+  },
+  {
     "model": "white-ambulance",
     "source": "https://mint.gg/free-3d-models/white-ambulance",
     "license": "CC0",
@@ -414,10 +492,22 @@
     "sha256": "25f583e7f503775225ffbe6c91b3130a2d1209208597eed53ba8edf7759bcd0d"
   },
   {
+    "model": "wicker-laundry-basket",
+    "source": "https://mint.gg/free-3d-models/wicker-laundry-basket",
+    "license": "CC0",
+    "sha256": "0e6e7732e1d73c84a430852bbdf6730bf85b226a866b594f15f59bb0efde4e02"
+  },
+  {
     "model": "wooden-bathroom-vanity",
     "source": "https://mint.gg/free-3d-models/wooden-bathroom-vanity",
     "license": "CC0",
     "sha256": "ade88433bf7a5b46b69238cbe3e071dadcb4abe7615941ff7c21755f6e13a0ce"
+  },
+  {
+    "model": "wooden-bunk-bed",
+    "source": "https://mint.gg/free-3d-models/wooden-bunk-bed",
+    "license": "CC0",
+    "sha256": "2ad841318bef43295d2bfbf9e3884ebc2f8c916326765b1c77dd61f7ef0f61b2"
   },
   {
     "model": "wooden-coffee-table",
@@ -430,6 +520,12 @@
     "source": "https://mint.gg/free-3d-models/wooden-nightstand",
     "license": "CC0",
     "sha256": "367de230dca031aab680a1a80043762961aa3a111fd8107baf7283b204efe0a1"
+  },
+  {
+    "model": "wooden-platform-bed",
+    "source": "https://mint.gg/free-3d-models/wooden-platform-bed",
+    "license": "CC0",
+    "sha256": "bbf73dc7d7cbf3d859f3e5cdadd8047b4daaf1767d7b90ddb9f8c9f5a322b350"
   },
   {
     "model": "wooden-workbench",

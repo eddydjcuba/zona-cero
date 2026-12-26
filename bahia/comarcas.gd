@@ -1,6 +1,7 @@
 extends RefCounted
 ## Coordenadas objetivo X/Z. La posición final se ajusta a carreteras y costa.
-const POINTS = [
+const Bases=preload("res://bahia/guarniciones.gd")
+const ORIGINAL = [
 	["Faro de Puerto Viejo",1170,7270,"faro"],
 	["Hospital de la ciudad",1600,4180,"hospital"],
 	["Campo municipal",1480,4380,"campo"],
@@ -46,6 +47,7 @@ const POINTS = [
 	["La arboleda",3060,2370,"camp"],
 	["Control de la cantera",7120,3480,"puesto"]
 ]
+const POINTS=ORIGINAL+Bases.POINTS
 const BUILDINGS = {
 	"old-farmhouse":10.8,"red-wooden-barn":10.4,"brick-train-station":13.5,
 	"old-stone-church":11.8,"abandoned-gas-station":10.2,"airport-control-tower":7.8,
@@ -78,6 +80,7 @@ func build(scene):
 		var target=Vector2(entry[1],entry[2])
 		var half=Vector2(24,19)
 		match kind:
+			"guarnicion": half=Vector2(52,38)
 			"campo": half=Vector2(66,55)
 			"granja": half=Vector2(91,71)
 			"pueblo": half=Vector2(58,33)
@@ -94,7 +97,7 @@ func build(scene):
 		var exit_point=p+Vector2(0,entry_z)
 		var mark=reserve(p,half)
 		var lot=roads.site(game,p)
-		if kind not in ["campo","granja","pueblo"]:
+		if kind not in ["campo","granja","pueblo","guarnicion"]:
 			for side in [-1,1]:
 				for j in 5:
 					game.art.field.verge(lot.to_global(Vector3(side*(half.x-3),0,j*2.65-8)),4)
@@ -104,10 +107,10 @@ func build(scene):
 		stops.append({"name":entry[0],"kind":kind,"x":here.x,"z":here.z,"buildings":game.rooms.size()-before})
 		# El acceso llega por el borde más próximo y continúa hasta la calle interior.
 		var gate=Vector2(clampf(access.x,mark.position.x,mark.end.x),exit_point.y)
-		if kind=="pueblo":
+		if kind in ["pueblo","guarnicion"]:
 			var side=1 if access.x>p.x else -1
-			gate.x=p.x+side*54
-		var elbow=Vector2(gate.x,access.y) if kind=="pueblo" else gate
+			gate.x=p.x+side*(49 if kind=="guarnicion" else 54)
+		var elbow=Vector2(gate.x,access.y) if kind in ["pueblo","guarnicion"] else gate
 		approaches.append([game.flat(access),game.flat(elbow),game.flat(gate),game.flat(exit_point),here])
 		if elbow!=gate: roads.path(game,elbow,gate,5.2)
 		if elbow!=access: roads.path(game,elbow,access,5.2 if kind!="camp" else 2.8)
@@ -220,6 +223,9 @@ func building(lot,key,offset,face=1,paired=false):
 	game.asset(site,key,Vector3.ZERO,BUILDINGS[key])
 
 func populate(lot,kind,index,access):
+	if kind=="guarnicion":
+		build_count+=3
+		return Bases.new().populate(game,lot,index-ORIGINAL.size())
 	var front=Vector3(0,0,9)
 	if kind in ["hospital","policia","gas","fabrica","puesto"]: apron(lot)
 	if kind in ["iglesia","hospital","policia","gas","puesto","estacion","faro","camp"]:
@@ -437,7 +443,9 @@ func restore_woods():
 				if not vegetation.cells.has(tile):vegetation.cells[tile]=[]
 				vegetation.cells[tile].append(Transform3D(basis,game.flat(p)))
 				count+=1
-	print("Árboles en claros ",count)
+	var total=0
+	for cell in vegetation.cells.values(): total+=cell.size()
+	print("Árboles en claros ",count," · Total en celdas ",total)
 
 func apron(lot):
 	game.yard(lot,Vector3(0,0,1),Vector2(40,18),true)

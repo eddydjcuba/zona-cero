@@ -87,3 +87,7 @@ Cada cargador extraíble tiene su propio identificador. Compartir calibre no per
 ### Aceptación
 
 Simular 10 000 cajas por nivel. Verificar límites, pesos antes de garantías, familias, compatibilidad y repetibilidad. Recorrer costa, ciudad, base y búnker en una misma sesión. Probar inventario lleno, recogida simultánea, desconexión y reinicio. Revisar 20 apariciones sin enemigos a menos de 80 m. Grabar una persecución con pérdida de visión y retorno al territorio. Repetir con servidor antes de declarar compatibilidad en red.
+
+## Prioridad autorizada por dirección
+
+Desde c9aeb35 se aprueba una excepción para Survival local de PC antes del servidor y Battle Royale. El orden obligatorio es 1 jugadores, 2 NPC y criaturas, 3 territorios y cajas. Trabajar exclusivamente en la primera etapa pendiente. La aprobación requiere comprobar en partida y revisar evidencias antes de pasar a la siguiente. Se mantienen ZC-03 abierto y la cola general sin cierres implícitos.

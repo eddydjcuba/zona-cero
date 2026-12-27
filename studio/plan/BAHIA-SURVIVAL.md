@@ -1,0 +1,89 @@
+# Bahía del Vigía · personajes, criaturas y cajas
+
+Propuesta de dirección para Survival. El mapa integrado aún usa los cuatro personajes de la alfa, infectados y suministros sueltos. Este documento define la siguiente producción. Los valores de equilibrio son iniciales. No cierra tareas de la [cola](PLAN.md).
+
+## 1 · Jugadores
+
+Conservar los identificadores Bruno, Inés, Darío y Vera y sustituir sus apariencias una por una. Empezar por Bruno. Exigir mallas humanas adultas con anatomía natural, base modular con ropa interior, pelo separado, manos articuladas y piel con albedo, normales y rugosidad. Cuatro siluetas reconocibles sin cambiar las cajas de impacto. Revisar en Blender la escala en metros, el apoyo de los pies y el eje del arma. Una ficha por modelo y animación con autor, enlace, licencia de redistribución en el repositorio y hash. Descartar descargas sin derechos verificables.
+
+| Grupo | Clips y mezclas | Criterio visible |
+| --- | --- | --- |
+| Movimiento | Reposo, respiración cansada, caminar y correr en ocho direcciones, sprint frontal, arranque, parada y giros de 90 y 180 grados | Pie plantado con deriva menor de 3 cm. Sonido al apoyar cada pie |
+| Postura | Agacharse, avanzar agachado, levantarse, tumbarse, reptar, incorporarse y cojear | Pelvis estable, rodillas sin inversión. Activar solo estados admitidos por la simulación |
+| Armas | Manos libres, pistola, arma larga y escopeta. Equipar, bajar, apuntar, disparar, cargar con y sin munición restante, accionar cerrojo y guardar | Ajustar agarre por arma y mezclar torso con piernas. Interrumpir al morir sin duplicar munición |
+| Contacto | Guardia, ataque corto, fuerte, empujón, bloqueo y reacción frontal, lateral y trasera | Un impacto por acción. La simulación decide daño y alcance |
+| Vida | Abrir caja, recoger, comer, beber, vendar, cambiar prenda, recibir herida, caer inconsciente, despertar y morir | Cancelar al alejarse o interrumpir la acción sin consumir dos veces |
+
+Revisar cada cuerpo de frente, perfil y espalda y en cámara isométrica a ambos extremos de zoom. Comprobar camiseta, abrigo, chaleco y mochila por separado y juntos. Conservar anclajes de ojos y manos para la futura primera persona. Probar Bajo y Ultra, 20 ciclos por acción, cambio de arma en movimiento y retorno al menú. Adjuntar vídeo antes de sustituir otra apariencia.
+
+## 2 · NPC y fauna mutante
+
+Los NPC humanos usan caras, siluetas y equipo propios. El saqueador huye si está herido, usa cuchillo a 1,4 m y pistola fuera de contacto. El vigilante patrulla entre coberturas, avisa, dispara ráfagas cortas y retrocede para recargar. El sanitario evita disparos, busca cobertura y solo empuja al quedar acorralado. Todos necesitan patrulla, alerta, búsqueda, retirada, aturdimiento y muerte. Deben respetar paredes, munición, tiempos de recarga y ruido.
+
+Sustituir a los zombis por criaturas originales. Cada fila exige malla y locomoción propias, reposo, investigar ruido, perseguir, perder objetivo, atacar, fallar, recibir daño y morir. Los tiempos están en segundos para aviso, contacto y recuperación. Daño sobre 100 de salud antes de protección.
+
+| Criatura y señal | Ataque | Tiempos | Alcance y efecto | Defensa |
+| --- | --- | --- | --- | --- |
+| Rastrero, cuadrúpedo que aplasta las orejas | Mordida | 0,4 / 0,15 / 1,1 | 1,3 m, 12 | Retroceder |
+| Rastrero, se agazapa | Salto recto | 0,9 / 0,3 / 1,8 | 4 m, 18 | Paso lateral, choca con muros |
+| Vocero, garganta hinchada | Grito | 1,3 / 0,5 / 3 | Alerta a vecinos a 65 m, sin daño, espera 25 s | Interrumpir antes del grito |
+| Vocero, levanta el brazo | Zarpazo | 0,55 / 0,2 / 1,2 | 1,6 m, 14 | Bloquear |
+| Coraza, hombro bajo | Embestida | 1,2 / 0,45 / 2,4 | 6 m, 28 | Esquivar, queda vulnerable tras chocar |
+| Coraza, brazos arriba | Golpe frontal | 0,95 / 0,2 / 1,9 | Arco de 100°, 2 m, 22 | Flanquear |
+| Salobre, branquias abiertas | Escupitajo | 1 / 0,2 / 2 | Hasta 9 m, 8 más 3 por segundo durante 3 s en el charco | Salir del área marcada |
+| Salobre, cola tensa | Barrido | 0,7 / 0,25 / 1,6 | 1,8 m, 15 | Mantener distancia |
+
+Fijar dirección al terminar el aviso. Cancelar el contacto si muere o queda aturdido. Ningún ataque atraviesa paredes. Verificar los ocho ataques con acierto, fallo, interrupción y dos objetivos. Las señales visuales deben entenderse sin sonido.
+
+## 3 · Territorios y botín
+
+| Territorio | Nivel | Población máxima por núcleo activo | Cajas por núcleo | Reposición mínima |
+| --- | --- | --- | --- | --- |
+| Puerto Viejo y Santa Bruma | T1 | 3 rastreros | 8 civiles | 15 min |
+| Granjas y aldeas | T1 | 2 rastreros | 4 civiles y agrícolas | 15 min |
+| Ciudad, Paso Norte y hospital | T2 | 5 rastreros y 1 vocero | 12 urbanas y sanitarias | 25 min |
+| Cantera, astillero y muelles industriales | T2 | 3 salobres y 2 rastreros | 7 industriales | 25 min |
+| Isla de Cuarentena | T3 | 4 salobres y 2 voceros | 6 sanitarias y tácticas | 40 min |
+| Aeródromo, base y destacamentos 45–50 | T3 | 5 rastreros, 2 voceros y 1 coraza | 10 tácticas por base, 3 por destacamento | 40 min |
+| Búnker | T4 | 2 corazas, 2 voceros y 4 rastreros | 4 reforzadas | 60 min |
+
+Usar el perímetro real de las parcelas y calles de cada núcleo más 35 m. En solapamientos prevalece el recinto más específico. Excluir agua, puentes, interiores cerrados y 80 m alrededor de apariciones iniciales para crear criaturas. Activar a 220 m, dormir a 300 m sin combate. Nunca materializar a menos de 45 m o a la vista. Tras 12 s sin ver ni oír, investigar la última posición 20 s y regresar. Reponer tras 10 min sin observadores. Los gritos y tiros atraen población existente, sin generar refuerzos infinitos.
+
+### Cajas como única fuente de botín generado
+
+Elegir anclajes libres en porches, patios, almacenes y habitaciones. Solo aparece una caja física cerrada con símbolo de familia y número de nivel. No generar artículos sueltos ni obligar a registrar mobiliario. Mantener separados los objetos que abandona una persona y sus pertenencias al morir.
+
+E a 1,8 m con visión directa abre dos paneles, caja y mochila. Mostrar peso, espacio, estado, calibre y compatibilidad. Transferir por unidad o pila. Esc, daño, muerte o alejarse cierran la interfaz. Una mochila llena deja el artículo en la caja. Dos personas pueden mirar, solo la primera transferencia válida recibe la unidad. Validar identificador, revisión, alcance y capacidad en la simulación autoritativa. Nunca confiar en el inventario enviado por un cliente.
+
+Generar una vez por mundo, anclaje y ciclo. Guardar contenido restante y temporizador. Una caja abierta conserva sus restos hasta el fin del ciclo. Reponer solo tras el tiempo mínimo y 120 s sin personas a 100 m ni línea de visión. Reconectar o cerrar el panel no cambia la tirada. Variar anclaje dentro del mismo núcleo. Sin cajas superpuestas, flotantes o bloqueando puertas.
+
+| Nivel | Pilas | Víveres | Medicina | Ropa y protección | Herramienta o melee | Munición | Arma de fuego | Accesorio |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T1 | 2–3 | 42 | 10 | 20 | 18 | 6 | 2 | 2 |
+| T2 | 3–4 | 22 | 15 | 17 | 12 | 17 | 7 | 10 |
+| T3 | 3–5 | 8 | 12 | 20 | 6 | 25 | 12 | 17 |
+| T4 | 4–6 | 5 | 10 | 18 | 5 | 25 | 15 | 22 |
+
+Pesos por pila sobre 100. Reservar una pila de víveres en cada caja civil T1 y una sanitaria en cada caja médica. Máximo un arma de fuego por caja. Si aparece un arma, reservar otra pila para munición compatible. Repetir categorías imposibles con los pesos restantes. Permitir artículos de niveles inferiores.
+
+### Catálogo de lanzamiento propuesto
+
+- T1 agua, refresco, fruta, conservas, galletas, vendas, gorra, camiseta, vaqueros, zapatillas, mochila escolar, linterna, cuchillo, bate y palanca.
+- T2 cantimplora, suero, desinfectante, botiquín, chaqueta impermeable, botas, mochila de senderismo, chaleco civil, hacha, machete y martillo.
+- T3 ración militar, uniforme, casco, guantes, botas de combate, chaleco táctico, placas, mochila militar y pala.
+- T4 chaleco reforzado, visor nocturno, mochila de expedición y óptica de precisión.
+
+| Arma | Desde | Caja de munición | Alimentación | Accesorios admitidos |
+| --- | --- | --- | --- | --- |
+| Pistola compacta | T1 | 9 mm × 20 | Cargador de 12 | Linterna corta, punto rojo compacto |
+| Escopeta de corredera | T2 | Calibre 12 × 10 | Tubo de 5 | Linterna larga, banda portacartuchos |
+| Rifle de caza | T2 | .308 × 10 | Interno de 5 | Mira 4×, correa |
+| Subfusil | T3 | 9 mm × 20 | Cargador de 25 | Punto rojo, culata, linterna larga |
+| Fusil de servicio | T3 | 5,56 × 30 | Cargador de 30 | Punto rojo o 4×, empuñadura, linterna larga |
+| Fusil de precisión | T4 | .308 × 10 | Cargador de 10 | Mira 4× u 8×, bípode, correa |
+
+Cada cargador extraíble tiene su propio identificador. Compartir calibre no permite intercambiar cargadores. Una sola pieza por ranura. Separar cajas de munición del contenedor de botín. Abrir un paquete conserva el total de cartuchos.
+
+### Aceptación
+
+Simular 10 000 cajas por nivel. Verificar límites, pesos antes de garantías, familias, compatibilidad y repetibilidad. Recorrer costa, ciudad, base y búnker en una misma sesión. Probar inventario lleno, recogida simultánea, desconexión y reinicio. Revisar 20 apariciones sin enemigos a menos de 80 m. Grabar una persecución con pérdida de visión y retorno al territorio. Repetir con servidor antes de declarar compatibilidad en red.

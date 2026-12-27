@@ -64,3 +64,5 @@ Por indicación de dirección se retoma el acabado del mapa de prueba con el art
 Dirección autoriza incorporar Bahía al juego por fases a partir de c2cc28c. Primero se integra Survival local en PC con las mecánicas, ambientación y colores del juego. Se conserva la prueba aislada para revisar el arte. La ampliación militar solicitada forma parte del mapa. El servidor y Battle Royale mantienen el escenario anterior hasta las fases siguientes.
 
 Verificar el arranque, aislamiento de partidas, aparición, desplazamiento, colisiones, botín, combate e interiores antes de extender la integración a la red. Esta excepción no cierra ZC-03 ni las tareas pendientes de la cola.
+
+[Propuesta de personajes, criaturas, territorios y cajas](BAHIA-SURVIVAL.md) para las siguientes etapas de Survival local.

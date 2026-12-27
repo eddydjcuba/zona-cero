@@ -136,6 +136,7 @@ func build(scene):
 		var center=deck.to_global(Vector3(-21,0,12) if west else Vector3(-26,0,0))
 		var half=Vector2(13,11) if west else Vector2(27,27)
 		clear_trees(reserve(Vector2(center.x,center.z),half))
+	game.air.build(game)
 	restore_woods()
 	game.senales.build(game)
 	print("Comarcas ",stops.size()," · edificios nuevos ",build_count)

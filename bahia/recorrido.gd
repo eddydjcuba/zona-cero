@@ -4,6 +4,8 @@ const Localidad=preload("res://bahia/identidades.gd")
 ## Prueba local de distribución. Sin cambios en el servidor ni en main.tscn.
 const ART := "res://models/bahia/sectores/"
 
+var air=preload("res://bahia/aerodromo.gd").new()
+var air_gallery="--aerodromo" in OS.get_cmdline_user_args()
 var ports=preload("res://bahia/puertos.gd").new()
 var port_gallery="--puertos" in OS.get_cmdline_user_args()
 var riberas=preload("res://bahia/riberas.gd").new()
@@ -36,7 +38,7 @@ func _initialize():
 	boot.call_deferred()
 
 func boot():
-	if port_gallery or bridges_gallery or sign_gallery or road_gallery or barrios or circuit or gallery or OS.get_cmdline_user_args().has("--atlas") or OS.get_cmdline_user_args().has("--vista") or OS.get_cmdline_user_args().has("--foto"):
+	if air_gallery or port_gallery or bridges_gallery or sign_gallery or road_gallery or barrios or circuit or gallery or OS.get_cmdline_user_args().has("--atlas") or OS.get_cmdline_user_args().has("--vista") or OS.get_cmdline_user_args().has("--foto"):
 		root.content_scale_mode=Window.CONTENT_SCALE_MODE_VIEWPORT
 		root.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_KEEP
 		root.content_scale_size=Vector2i(1440,810)
@@ -76,6 +78,9 @@ func _physics_process(dt):
 	var browse=int(Input.is_key_pressed(KEY_K))-int(Input.is_key_pressed(KEY_J))
 	if browse and not regions.held: visit_landmark(regions.selected+browse)
 	regions.held=browse!=0
+	var air_key=Input.is_key_pressed(KEY_F)
+	if air_key and not air.held: visit_air()
+	air.held=air_key
 	var port_key=Input.is_key_pressed(KEY_N)
 	if port_key and not ports.held: visit_port()
 	ports.held=port_key
@@ -125,7 +130,7 @@ func _physics_process(dt):
 	if tick%12==0:
 		island.vegetation.update_view(island.center,island.camera)
 	tick+=1
-	if tick==4 and (port_gallery or bridges_gallery or sign_gallery or road_gallery or barrios or circuit or gallery or "--vista" in OS.get_cmdline_user_args()):
+	if tick==4 and (air_gallery or port_gallery or bridges_gallery or sign_gallery or road_gallery or barrios or circuit or gallery or "--vista" in OS.get_cmdline_user_args()):
 		RenderingServer.frame_post_draw.connect(save_sector,CONNECT_ONE_SHOT)
 	if tick>=3 and not RenderingServer.frame_post_draw.is_connected(photo) and "--foto" in OS.get_cmdline_user_args():
 		RenderingServer.frame_post_draw.connect(photo,CONNECT_ONE_SHOT)
@@ -139,8 +144,8 @@ func _physics_process(dt):
 				push_error(str("Visita bloqueada ",start))
 				valid = false
 		var rooms_ok=verify_rooms()
-		var map_ok=verify_map() and patios.verify(body) and arcenes.verify(self) and ports.verify(self) and riberas.verify(self) and senales.views.size()==16
-		valid = rooms_ok and map_ok and valid and plots.size()==78+regions.build_count and homes==242 and cache.size()==120+Mercado.MODELS.size()+patios.MODELS.size()+ports.MODELS.size()
+		var map_ok=verify_map() and patios.verify(body) and arcenes.verify(self) and air.verify(self) and ports.verify(self) and riberas.verify(self) and senales.views.size()==16
+		valid = rooms_ok and map_ok and valid and plots.size()==78+regions.build_count+air.HANGARS.size() and homes==242 and cache.size()==120+Mercado.MODELS.size()+patios.MODELS.size()+ports.MODELS.size()+air.MODELS.size()
 		print("PASEO ",body.position," contact ",body.get_slide_collision_count())
 		quit(0 if spawns.size()==16 and starts.size()==11 and valid else 1)
 	return false
@@ -264,7 +269,9 @@ func layout_map():
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--parada="): point=int(arg.get_slice("=",1))-1
 	if circuit: point=maxi(0,point)
-	if port_gallery or "--puerto" in OS.get_cmdline_user_args():
+	if air_gallery or "--pista" in OS.get_cmdline_user_args():
+		visit_air()
+	elif port_gallery or "--puerto" in OS.get_cmdline_user_args():
 		visit_port()
 	elif bridges_gallery or "--puente" in OS.get_cmdline_user_args():
 		visit_bridge()
@@ -365,7 +372,13 @@ func asset(lot,key,at,span,yaw=0.0,solid=true):
 				surface.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				surface.metallic = 0.13
 				surface.metallic_specular = 0.18
-				if key in ports.MODELS:
+				if key in air.MODELS:
+					surface.albedo_color=Color("aba598")
+					surface.normal_scale=1.07
+					surface.metallic=.32
+					surface.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+					facades.finish(key,surface)
+				elif key in ports.MODELS:
 					surface.albedo_color=Color("92877b") if key in [ports.TUG,ports.STEEL,ports.CRANE] else Color("c2bdae")
 					surface.normal_scale=1.12
 					surface.metallic=.41 if key in [ports.STEEL,ports.CRANE,ports.BOLLARD,ports.TUG] else .06
@@ -404,6 +417,7 @@ func asset(lot,key,at,span,yaw=0.0,solid=true):
 	mid.y = bounds.position.y
 	obj.position = at - obj.basis*mid - Vector3.UP*0.035
 	lot.add_child(obj)
+	if key in air.MODELS and facades.finishes.has(key): obj.material_override=facades.finishes[key]
 	if key in ["wooden-garden-gazebo",Mercado.TENT,Mercado.SHADE]:
 		regions.avenues.plazas.shelters.append([obj,lot.to_global(at),size])
 	if building:
@@ -717,7 +731,7 @@ func verify_rooms():
 		else: push_error(str(item.key," ",item.door," at ",body.position))
 	print("VIVIENDAS ",homes)
 	print("INTERIORES ",passed," / ",rooms.size())
-	return passed==376 and rooms.size()==66+regions.build_count
+	return passed==376+air.HANGARS.size() and rooms.size()==66+regions.build_count+air.HANGARS.size()
 var homes = 0
 var finishes_pbr = {}
 var maps = {}
@@ -879,6 +893,14 @@ func routes_home(item):
 				return false
 	return true
 
+func visit_air():
+	air.selected=(air.selected+1)%air.VIEWS.size()
+	var view=air.VIEWS[air.selected]
+	body.position=Vector3(view[1],0,view[2])
+	zoom_out=view[3]
+	island.camera.size=zoom_out
+	title.text="  %s   ·   F siguiente vista   ·   Z/X zoom" % view[0]
+
 func visit_port():
 	ports.selected=(ports.selected+1)%ports.views.size()
 	var view=ports.views[ports.selected]
@@ -917,6 +939,13 @@ func save_sector():
 	image.resize(1280,720,Image.INTERPOLATE_LANCZOS)
 	if "--atlas" in OS.get_cmdline_user_args():
 		quit(image.save_png("user://IslaGeneral.png"))
+		return
+	if air_gallery:
+		var saved_air=image.save_png("user://Pista%d.png"%air.selected)
+		if saved_air!=OK or air.selected+1==air.VIEWS.size(): quit(saved_air)
+		else:
+			visit_air()
+			tick=0
 		return
 	if port_gallery:
 		var saved_port=image.save_png("user://Puerto%d.png"%ports.selected)

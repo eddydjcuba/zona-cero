@@ -54,16 +54,46 @@
     "sha256": "b11411315c480b2877b8a42d68889e985a8b69172f09371efee4ee2fb7daa94d"
   },
   {
+    "model": "aircraft-fuel-tanker-truck",
+    "source": "https://mint.gg/free-3d-models/aircraft-fuel-tanker-truck",
+    "license": "CC0",
+    "sha256": "f0e220c40cf3897b417ffecaec22b5f0962a51967fc0b81a67619d69c3a6d160"
+  },
+  {
+    "model": "aircraft-ground-power-unit",
+    "source": "https://mint.gg/free-3d-models/aircraft-ground-power-unit",
+    "license": "CC0",
+    "sha256": "b7f7962332b5add92b8393324d8c099fb267857339b07630248d759cd0b0713d"
+  },
+  {
     "model": "aircraft-hangar",
     "source": "https://mint.gg/free-3d-models/aircraft-hangar",
     "license": "CC0",
     "sha256": "0b9b17380cfc1484588c48b13c199d5c6c1f208854cba50c62889cc38b8e8ebc"
   },
   {
+    "model": "aircraft-tow-tug",
+    "source": "https://mint.gg/free-3d-models/aircraft-tow-tug",
+    "license": "CC0",
+    "sha256": "206309ef7c5eb01474ba18c84ba5ef1380059d3c8f6841b36c0c81d93d63eabe"
+  },
+  {
+    "model": "airport-baggage-cart",
+    "source": "https://mint.gg/free-3d-models/airport-baggage-cart",
+    "license": "CC0",
+    "sha256": "19d37e9c6597e230924f958d99a1f8aedd330fd50714b948cb7b287b5e44909f"
+  },
+  {
     "model": "airport-control-tower",
     "source": "https://mint.gg/free-3d-models/airport-control-tower",
     "license": "CC0",
     "sha256": "8264c7de19ba511a50103a883a0e47341d4d5134a4ffe5cc061cbd4ca65c8c01"
+  },
+  {
+    "model": "airport-windsock",
+    "source": "https://mint.gg/free-3d-models/airport-windsock",
+    "license": "CC0",
+    "sha256": "532cc95c2cd3e5692db849c5b6f9d3bf2abced5feb43f88e17c617d281b9f5b4"
   },
   {
     "model": "armored-personnel-carrier",
@@ -318,10 +348,22 @@
     "sha256": "8cce17067a5eba07b0c5cb67551f73028cdd514a3c73b0c1b5683ab67082c1bc"
   },
   {
+    "model": "jet-trainer-aircraft",
+    "source": "https://mint.gg/free-3d-models/jet-trainer-aircraft",
+    "license": "CC0",
+    "sha256": "0b8b4729fff85d1c4333f7261c31767589dc69f75f93d5fc0e01bfda0201db46"
+  },
+  {
     "model": "kitchen-gas-stove",
     "source": "https://mint.gg/free-3d-models/kitchen-gas-stove",
     "license": "CC0",
     "sha256": "73ced8823095d23153fb751d7c3f46bedb15239ca0888715bda96da2bba772cc"
+  },
+  {
+    "model": "light-twin-engine-airplane",
+    "source": "https://mint.gg/free-3d-models/light-twin-engine-airplane",
+    "license": "CC0",
+    "sha256": "36a52a525de4847728d8ade9435e77691ee448069a6aa2226ef82eb62efea4d1"
   },
   {
     "model": "medieval-stone-well",
@@ -364,6 +406,12 @@
     "source": "https://mint.gg/free-3d-models/military-barracks-building",
     "license": "CC0",
     "sha256": "d8b880a137b79db613461ab0daa8193427c03810f73998d1ed85ec4d35918fe5"
+  },
+  {
+    "model": "military-cargo-plane",
+    "source": "https://mint.gg/free-3d-models/military-cargo-plane",
+    "license": "CC0",
+    "sha256": "6c156897d8deebe45b75ac1475ec43eaa5c2cfa0bd6bce3c045705a562464e9f"
   },
   {
     "model": "military-checkpoint",

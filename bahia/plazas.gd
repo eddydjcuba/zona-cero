@@ -1,4 +1,5 @@
 extends RefCounted
+const Mercado=preload("res://bahia/mercados.gd")
 const Localidad=preload("res://bahia/identidades.gd")
 ## Coordenadas locales. La franja central de cinco metros queda transitable.
 var crossings=[]
@@ -110,6 +111,7 @@ func plaza(region,game,lot,index,urban):
 			if (j+index)%3!=0: game.art.field.verge(lot.to_global(border+Vector3(edge*.33,0,0)),3)
 		for k in [-1,1]:
 			var spot=Vector3(x+edge*5,.106,-9+k*10)
+			if Mercado.stand(game,lot,index+1,edge,k,side,spot): continue
 			if k==edge*side or index+1 in [21,27,28,51]:
 				Localidad.landmark(game,lot,style[4],spot,edge)
 				if style[4]!="wooden-canoe":

@@ -390,6 +390,12 @@
     "sha256": "fde633ee2d3307dc1d2a6da5cd2e0f02d63861e59adf6eededd1ae85d5882188"
   },
   {
+    "model": "patio-umbrella",
+    "source": "https://mint.gg/free-3d-models/patio-umbrella",
+    "license": "CC0",
+    "sha256": "7afddc42a8f569563d2113a84b5d81b9483374908cd01a33e0f903099fb07a45"
+  },
+  {
     "model": "pedestal-bathroom-sink",
     "source": "https://mint.gg/free-3d-models/pedestal-bathroom-sink",
     "license": "CC0",
@@ -406,6 +412,12 @@
     "source": "https://mint.gg/free-3d-models/police-station-building",
     "license": "CC0",
     "sha256": "a7423d8f4a48ed3bea6c855515ed569f84382c0f4fe3e2e5310c3429799eae9e"
+  },
+  {
+    "model": "pop-up-canopy-tent",
+    "source": "https://mint.gg/free-3d-models/pop-up-canopy-tent",
+    "license": "CC0",
+    "sha256": "89cafb6f7efb36e602501ecb3f3c3cbb8252342ab3af191f69274c612c34cfd0"
   },
   {
     "model": "port-container-crane",
@@ -564,6 +576,12 @@
     "sha256": "6e091af907d193b5989c7c71e029707094ba818f33ad9b7b4af7041d86f635d5"
   },
   {
+    "model": "street-food-cart",
+    "source": "https://mint.gg/free-3d-models/street-food-cart",
+    "license": "CC0",
+    "sha256": "fbfb2ab8c638812954ef344711c8bec9dfda4c2f055d00e09c674e20dab15894"
+  },
+  {
     "model": "street-traffic-light",
     "source": "https://mint.gg/free-3d-models/street-traffic-light",
     "license": "CC0",
@@ -642,6 +660,12 @@
     "sha256": "25f583e7f503775225ffbe6c91b3130a2d1209208597eed53ba8edf7759bcd0d"
   },
   {
+    "model": "wicker-fruit-basket",
+    "source": "https://mint.gg/free-3d-models/wicker-fruit-basket",
+    "license": "CC0",
+    "sha256": "6a84794eb4df0b42b241fb89d10e6d663f84af861c4211ac2d5f97941aa90d02"
+  },
+  {
     "model": "wicker-laundry-basket",
     "source": "https://mint.gg/free-3d-models/wicker-laundry-basket",
     "license": "CC0",
@@ -672,10 +696,22 @@
     "sha256": "96ad14c129a8585b2013998c02d638632a1fafe2f7b4074b3d4c7c917a00cb80"
   },
   {
+    "model": "wooden-crate",
+    "source": "https://mint.gg/free-3d-models/wooden-crate",
+    "license": "CC0",
+    "sha256": "12659a16ae6efd07cc2314b11bc11fd52eb42159eb8514ea423f2a7595cdd6f8"
+  },
+  {
     "model": "wooden-garden-gazebo",
     "source": "https://mint.gg/free-3d-models/wooden-garden-gazebo",
     "license": "CC0",
     "sha256": "51009087d639ed9de4e943438782c2dd16b00df4990df20d4a5acaf1aa572e58"
+  },
+  {
+    "model": "wooden-market-stall",
+    "source": "https://mint.gg/free-3d-models/wooden-market-stall",
+    "license": "CC0",
+    "sha256": "6d9d7de9fb2bf0620e21b2f50005067a51edd0c1242ddd3ac766bf8747f156d5"
   },
   {
     "model": "wooden-nightstand",

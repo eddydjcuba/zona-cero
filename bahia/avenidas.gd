@@ -1,4 +1,5 @@
 extends RefCounted
+const Mercado=preload("res://bahia/mercados.gd")
 const Localidad=preload("res://bahia/identidades.gd")
 
 const DISTRICTS=[
@@ -85,6 +86,7 @@ func streetscape(game,lot,z,index,commercial):
 		for j in 4:
 			var x=-27+j*18
 			var at=Vector3(x,.106,z+side*4.17)
+			if commercial: Mercado.curb(game,lot,at,index,j,side)
 			var n=posmod(j+index+side,4)
 			if n==0 or n==2:
 				game.asset(lot,"double-arm-street-lamp",at,3.24,0,false)

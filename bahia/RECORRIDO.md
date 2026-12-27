@@ -47,6 +47,12 @@ Para comparar barrios, visita la parada 22 con su paseo ajardinado, la 25 con pl
 
 Usa `-- --parada=51` para comenzar en Mercado central. Los cuadrados azules del atlas corresponden a las paradas 51 a 56. Las paradas 21 a 29 y 42 conservan veinte edificios cada una. Dos de ellos abren a las vías laterales y un paseo atraviesa la manzana entre las dos calles. En las seis avenidas, una tienda orientada hacia la plaza da paso a una calle que gira hacia el aparcamiento. Cada avenida conserva seis viviendas y cuatro comercios.
 
+### Puestos y terrazas
+
+Las 16 plazas tienen 36 espacios de venta y terraza. Mercado central (51) y Mercado de Paso Norte (56) tienen cuatro cada uno. Las demás plazas tienen dos. [Mercados](mercados.gd) define las combinaciones de puestos de madera, carritos de comida, carpas de fruta y terrazas con sombrilla. Las cajas y cestas son ambientales. El recorrido no incluye compraventa ni recogida de mercancía.
+
+![Mercado central](../capturas/BahiaPuestos.png)
+
 ### Identidad de las localidades
 
 En [identidades.gd](identidades.gd), cada número de parada selecciona las viviendas, el pavimento, el color y tres grupos de objetos. Las casas usan el mismo sistema de interiores que el resto del recorrido. Los objetos de las plazas son ambientales.
@@ -72,7 +78,7 @@ En [identidades.gd](identidades.gd), cada número de parada selecciona las vivie
 
 ![Plaza y calles laterales](../capturas/BahiaPlaza.png)
 
-Pulsa G para ver el trazado, X para volver a la calle y Z para examinar los detalles. Los quioscos de madera se ocultan cuando se interponen entre el personaje y la cámara. Los vehículos abandonados tienen colisión. Las bolsas, cajas pequeñas y conos son decoración y no se recogen.
+Pulsa G para ver el trazado, X para volver a la calle y Z para examinar los detalles. Los quioscos, las carpas y las sombrillas se ocultan cuando se interponen entre el personaje y la cámara. Los vehículos abandonados tienen colisión. Las bolsas, cajas pequeñas y conos son decoración y no se recogen.
 
 ![Vehículos junto a la acera](../capturas/BahiaAbandono.png)
 
@@ -132,7 +138,7 @@ godot --headless --path . --script res://tests/isla_test.gd
 godot --path . --script res://bahia/recorrido.gd -- --foto
 ```
 
-El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 120 modelos, los accesos y el retorno de cada exterior. En 242 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera dieciocho vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior17.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
+El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 126 modelos, los accesos y el retorno de cada exterior. En 242 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera dieciocho vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior17.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
 
 Los argumentos opcionales `-- --galeria` y `-- --atlas` guardan las once vistas de los destinos y la carta general en el directorio de usuario de Godot. Para visitar el puente se usa `-- --sector=11`.
 

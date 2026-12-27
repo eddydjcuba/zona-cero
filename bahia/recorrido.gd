@@ -1,4 +1,5 @@
 extends SceneTree
+const Mercado=preload("res://bahia/mercados.gd")
 const Localidad=preload("res://bahia/identidades.gd")
 ## Prueba local de distribución. Sin cambios en el servidor ni en main.tscn.
 const ART := "res://models/bahia/sectores/"
@@ -119,7 +120,7 @@ func _physics_process(dt):
 				valid = false
 		var rooms_ok=verify_rooms()
 		var map_ok=verify_map()
-		valid = rooms_ok and map_ok and valid and plots.size()==78+regions.build_count and homes==242 and cache.size()==120
+		valid = rooms_ok and map_ok and valid and plots.size()==78+regions.build_count and homes==242 and cache.size()==120+Mercado.MODELS.size()
 		print("PASEO ",body.position," contact ",body.get_slide_collision_count())
 		quit(0 if spawns.size()==16 and starts.size()==11 and valid else 1)
 	return false
@@ -333,12 +334,18 @@ func asset(lot,key,at,span,yaw=0.0,solid=true):
 				surface.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				surface.metallic = 0.13
 				surface.metallic_specular = 0.18
-				if building: facades.finish(key,surface)
+				if key in Mercado.MODELS:
+					surface.albedo_color=Color("e1d7c6") if key in [Mercado.CRATE,Mercado.STALL] else Color("dadcd5")
+					surface.normal_scale=.92
+					surface.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+					surface.metallic=.56 if key==Mercado.CART else .02
+					surface.metallic_specular=.34 if key==Mercado.CART else .16
+				elif building: facades.finish(key,surface)
 				elif lot is StaticBody3D and lot.has_meta("interior"):
 					surface.metallic=0.035
 					surface.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				else: surface.roughness_texture = null
-				surface.roughness = 0.84
+				surface.roughness = .61 if key==Mercado.CART else .84
 				if key=="glass-shower-cabin":
 					surface.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 					surface.albedo_color = Color(0.53,0.69,0.74,0.46)
@@ -356,7 +363,7 @@ func asset(lot,key,at,span,yaw=0.0,solid=true):
 	mid.y = bounds.position.y
 	obj.position = at - obj.basis*mid - Vector3.UP*0.035
 	lot.add_child(obj)
-	if key=="wooden-garden-gazebo":
+	if key in ["wooden-garden-gazebo",Mercado.TENT,Mercado.SHADE]:
 		regions.avenues.plazas.shelters.append([obj,lot.to_global(at),size])
 	if building:
 		facades.dress(self,obj,key,size,mid)

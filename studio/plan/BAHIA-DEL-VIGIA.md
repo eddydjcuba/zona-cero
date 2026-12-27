@@ -58,3 +58,9 @@ La comprobación de este cambio exige importar los recursos desde el proyecto y 
 ### Continuación visual del recorrido
 
 Por indicación de dirección se retoma el acabado del mapa de prueba con el arte de la primera alfa. Se priorizan los once destinos, su identificación y la continuidad visual en la isla plana. La comprobación incluye el recorrido isométrico, los accesos y una comparación visual con la alfa. La excepción sigue limitada a la demostración. No cambia la cola de Survival ni acredita la aceptación del mapa en red.
+
+## Excepción de prioridad para integrar Bahía
+
+Dirección autoriza incorporar Bahía al juego por fases a partir de c2cc28c. Primero se integra Survival local en PC con las mecánicas, ambientación y colores del juego. Se conserva la prueba aislada para revisar el arte. La ampliación militar solicitada forma parte del mapa. El servidor y Battle Royale mantienen el escenario anterior hasta las fases siguientes.
+
+Verificar el arranque, aislamiento de partidas, aparición, desplazamiento, colisiones, botín, combate e interiores antes de extender la integración a la red. Esta excepción no cierra ZC-03 ni las tareas pendientes de la cola.

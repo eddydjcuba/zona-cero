@@ -39,6 +39,29 @@ Las 376 entradas incluyen 242 viviendas. Los edificios grandes usan interiores a
 
 Usa `-- --parada=51` para comenzar en Mercado central. Los cuadrados azules del atlas corresponden a las paradas 51 a 56. Las paradas 21 a 29 y 42 conservan veinte edificios cada una. Dos de ellos abren a las vías laterales y un paseo atraviesa la manzana entre las dos calles. En las seis avenidas, una tienda orientada hacia la plaza da paso a una calle que gira hacia el aparcamiento. Cada avenida conserva seis viviendas y cuatro comercios.
 
+### Identidad de las localidades
+
+En [identidades.gd](identidades.gd), cada número de parada selecciona las viviendas, el pavimento, el color y tres grupos de objetos. Las casas usan el mismo sistema de interiores que el resto del recorrido. Los objetos de las plazas son ambientales.
+
+| Parada | Rasgos visibles |
+| --- | --- |
+| 21 · Cruce | Taller al aire libre, camioneta y conos |
+| 22 · Colina | Casas de entramado, fuente y jardín |
+| 23 · Molino | Pozo, tractor, pacas y casas de campo |
+| 24 · Sierra | Chalets, cabañas y leña junto al pozo |
+| 25 · Lago | Canoas y quiosco sobre losas gris verdoso |
+| 26 · Pescadores | Barca, cestos y banco de trabajo |
+| 27 · Ferroviaria | Ladrillo, señal ferroviaria y marquesina |
+| 28 · Portuario | Hormigón gris, contenedor y carretilla elevadora |
+| 29 · Ribera | Casas costeras, terracota y quiosco |
+| 42 · Universidad | Estantes, libros y bancos alrededor de la fuente |
+| 51 · Mercado central | Estantería comercial, cajas y mostrador |
+| 52 · Estación | Marquesina, bancos y señal ferroviaria |
+| 53 · Ensanche | Bloques altos y explanada clara con fuente |
+| 54 · Puerto Viejo | Ancla y barca sobre adoquines fríos |
+| 55 · Alameda | Terraza y jardineras en el paseo de Santa Bruma |
+| 56 · Paso Norte | Mercado agrícola con tractor y pacas |
+
 ![Plaza y calles laterales](../capturas/BahiaPlaza.png)
 
 Pulsa G para ver el trazado, X para volver a la calle y Z para examinar los detalles. Los quioscos de madera se ocultan cuando se interponen entre el personaje y la cámara. Los vehículos abandonados tienen colisión. Las bolsas, cajas pequeñas y conos son decoración y no se recogen.
@@ -97,7 +120,7 @@ godot --headless --path . --script res://tests/isla_test.gd
 godot --path . --script res://bahia/recorrido.gd -- --foto
 ```
 
-El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 112 modelos, los accesos y el retorno de cada exterior. En 242 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera dieciocho vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior17.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
+El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 120 modelos, los accesos y el retorno de cada exterior. En 242 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera dieciocho vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior17.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
 
 Los argumentos opcionales `-- --galeria` y `-- --atlas` guardan las once vistas de los destinos y la carta general en el directorio de usuario de Godot. Para visitar el puente se usa `-- --sector=11`.
 

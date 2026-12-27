@@ -1,4 +1,5 @@
 extends RefCounted
+const Localidad=preload("res://bahia/identidades.gd")
 ## Coordenadas objetivo X/Z. La posición final se ajusta a carreteras y costa.
 const Bases=preload("res://bahia/guarniciones.gd")
 const ORIGINAL = [
@@ -252,14 +253,14 @@ func populate(lot,kind,index,access):
 				game.art.materials.shadow(lot,pos,5,5,0.69)
 	match kind:
 		"pueblo":
-			var houses=["abandoned-brick-house","beta","brick-bungalow-house","cape-cod-house","european-house","abandoned-house","old-farmhouse","blue-seaside-cottage"]
+			var houses=Localidad.HOMES[index+1]
 			for i in 5:
 				var key=houses[(i+index)%houses.size()]
 				if i*18-36==avenues.plazas.gap(index):
 					avenues.plazas.move_front(self,game,lot,key,index,true,false)
 				else:
 					building(lot,key,Vector2(i*18-36,0),1,true)
-				building(lot,houses[(i+index+4)%houses.size()],Vector2(i*18-36,22),-1,true)
+				building(lot,houses[(i+index+2)%houses.size()],Vector2(i*18-36,22),-1,true)
 			# Arbolado y maleza al fondo de los patios, lejos de los umbrales.
 			for side in [-1,1]:
 				for j in 19:

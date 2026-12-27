@@ -180,6 +180,12 @@
     "sha256": "9fe9fbf27bd9612a4086a24d02091c566fa8c777ca698257c99ba55d04f75018"
   },
   {
+    "model": "craftsman-bungalow-house",
+    "source": "https://mint.gg/free-3d-models/craftsman-bungalow-house",
+    "license": "CC0",
+    "sha256": "f3b142938c8bf9f088772a1a3e0a11215d5b2ffc98b63270aa445ac75697c94c"
+  },
+  {
     "model": "dining-table-set",
     "source": "https://mint.gg/free-3d-models/dining-table-set",
     "license": "CC0",
@@ -258,6 +264,12 @@
     "sha256": "c98283ab6e6456a29c874ec59117815f5b9bee677fd4e034ed01043acd376097"
   },
   {
+    "model": "german-half-timbered-house",
+    "source": "https://mint.gg/free-3d-models/german-half-timbered-house",
+    "license": "CC0",
+    "sha256": "b1f7997995a8f632907fd37200109a299667cee8ad3d5cf8ba5a1b76a328fdbf"
+  },
+  {
     "model": "glass-shower-cabin",
     "source": "https://mint.gg/free-3d-models/glass-shower-cabin",
     "license": "CC0",
@@ -292,6 +304,12 @@
     "source": "https://mint.gg/free-3d-models/kitchen-gas-stove",
     "license": "CC0",
     "sha256": "73ced8823095d23153fb751d7c3f46bedb15239ca0888715bda96da2bba772cc"
+  },
+  {
+    "model": "medieval-stone-well",
+    "source": "https://mint.gg/free-3d-models/medieval-stone-well",
+    "license": "CC0",
+    "sha256": "ace4f06504c7bca20fb309b911b07cc954ef50afb9c40c32b89b560a87528158"
   },
   {
     "model": "metal-bunk-bed",
@@ -346,6 +364,12 @@
     "source": "https://mint.gg/free-3d-models/military-utility-4x4",
     "license": "CC0",
     "sha256": "78de04abb51ede3190f6fd49f04da1f8e118238ac1a73e7c391a27fa5d16ef4f"
+  },
+  {
+    "model": "mountain-chalet",
+    "source": "https://mint.gg/free-3d-models/mountain-chalet",
+    "license": "CC0",
+    "sha256": "40cf942dfc1d4aa4cc82eaeb119793122628934fb4cc6b024ca5fb6de9ca2bdf"
   },
   {
     "model": "old-farmhouse",
@@ -420,6 +444,12 @@
     "sha256": "f41b882c6ffeea489a8ae9ea7c15d670099cf6ed18fe31555da4dde5f5e15aca"
   },
   {
+    "model": "red-brick-cottage",
+    "source": "https://mint.gg/free-3d-models/red-brick-cottage",
+    "license": "CC0",
+    "sha256": "de646871cce568a35029c40b825acaf83aea5acbea3470050cf05b7039fac3c2"
+  },
+  {
     "model": "red-fire-hydrant",
     "source": "https://mint.gg/free-3d-models/red-fire-hydrant",
     "license": "CC0",
@@ -478,6 +508,12 @@
     "source": "https://mint.gg/free-3d-models/sandbag-wall-barricade",
     "license": "CC0",
     "sha256": "47dd2a7f20c81b50718d9db1e91466b3d8be242bab500ed199152b9dc82db567"
+  },
+  {
+    "model": "ship-anchor",
+    "source": "https://mint.gg/free-3d-models/ship-anchor",
+    "license": "CC0",
+    "sha256": "863ceef89bef73f8e7a7c66146883dd1fcff604eb26d78e171756cca66226ca9"
   },
   {
     "model": "shipping-container",
@@ -624,6 +660,12 @@
     "sha256": "2ad841318bef43295d2bfbf9e3884ebc2f8c916326765b1c77dd61f7ef0f61b2"
   },
   {
+    "model": "wooden-canoe",
+    "source": "https://mint.gg/free-3d-models/wooden-canoe",
+    "license": "CC0",
+    "sha256": "d8e767fb6309a279cada9ddc13921cef5fa3bd3233b08fb617023bcdb06eb325"
+  },
+  {
     "model": "wooden-coffee-table",
     "source": "https://mint.gg/free-3d-models/wooden-coffee-table",
     "license": "CC0",
@@ -652,6 +694,12 @@
     "source": "https://mint.gg/free-3d-models/wooden-platform-bed",
     "license": "CC0",
     "sha256": "bbf73dc7d7cbf3d859f3e5cdadd8047b4daaf1767d7b90ddb9f8c9f5a322b350"
+  },
+  {
+    "model": "wooden-rowboat",
+    "source": "https://mint.gg/free-3d-models/wooden-rowboat",
+    "license": "CC0",
+    "sha256": "8b8df4c1c7d88aa91d7fc0e76478e4694bc531800907370d0001014e30c6fd0e"
   },
   {
     "model": "wooden-workbench",

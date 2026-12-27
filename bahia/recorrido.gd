@@ -1,4 +1,5 @@
 extends SceneTree
+const Localidad=preload("res://bahia/identidades.gd")
 ## Prueba local de distribución. Sin cambios en el servidor ni en main.tscn.
 const ART := "res://models/bahia/sectores/"
 
@@ -118,7 +119,7 @@ func _physics_process(dt):
 				valid = false
 		var rooms_ok=verify_rooms()
 		var map_ok=verify_map()
-		valid = rooms_ok and map_ok and valid and plots.size()==78+regions.build_count and homes==242 and cache.size()==112
+		valid = rooms_ok and map_ok and valid and plots.size()==78+regions.build_count and homes==242 and cache.size()==120
 		print("PASEO ",body.position," contact ",body.get_slide_collision_count())
 		quit(0 if spawns.size()==16 and starts.size()==11 and valid else 1)
 	return false
@@ -301,7 +302,7 @@ var facades=preload("res://bahia/fachadas.gd").new()
 var placed = []
 var preview = -1
 func asset(lot,key,at,span,yaw=0.0,solid=true):
-	var building=regions.Avenues.SHOPS.has(key) or regions.BUILDINGS.has(key) or key not in OPEN_AIR and key in SETS[0]+SETS[1]+SETS[2]+SETS[3]+SETS[4]+SETS[5]+SETS[6]
+	var building=Localidad.EXTRA.has(key) or regions.Avenues.SHOPS.has(key) or regions.BUILDINGS.has(key) or key not in OPEN_AIR and key in SETS[0]+SETS[1]+SETS[2]+SETS[3]+SETS[4]+SETS[5]+SETS[6]
 	if not cache.has(key):
 		var packed = load(ART+key+".glb") as PackedScene
 		if not packed:
@@ -427,7 +428,7 @@ func house(v,face,idx,military,count,sector,custom="",paired=false,turn=0):
 		prop(lot,"barrel",Vector3(6,0,4.5))
 		block(lot,Vector3(6,0,4.5),Vector3(1.1,2,1.1))
 	if key!="beta":
-		var span = {"soviet-panel-apartment-block":10.7,"brick-apartment-building":11.6,"gambrel-barn-shed":6.3,"abandoned-cabin":7.7,"abandoned-warehouse-building":10.5}.get(key,8.2+0.42*(count%4))
+		var span = {"mountain-chalet":9.7,"red-brick-cottage":9.2,"craftsman-bungalow-house":9.4,"german-half-timbered-house":8.2,"soviet-panel-apartment-block":10.7,"brick-apartment-building":11.6,"gambrel-barn-shed":6.3,"abandoned-cabin":7.7,"abandoned-warehouse-building":10.5}.get(key,8.2+0.42*(count%4))
 		asset(lot,key,Vector3(0,0,-0.7),span,PI if face<0 and key in ["english-stone-cottage","cape-cod-house","blue-seaside-cottage","brick-bungalow-house"] else 0.0)
 		if count%3==0 and span<9.5:
 			prop(lot,"wagon",Vector3(-6,0,0))

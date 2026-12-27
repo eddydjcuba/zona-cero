@@ -1,4 +1,5 @@
 extends RefCounted
+const Localidad=preload("res://bahia/identidades.gd")
 
 const DISTRICTS=[
 	["Mercado central",1660,4010,"avenida"],
@@ -13,7 +14,6 @@ const SHOPS={
 	"hardware-store-building":10.1,"convenience-store-building":11.6,"bookstore-storefront":7.4
 }
 const FLATS=["brick-apartment-building","soviet-panel-apartment-block"]
-const HOUSES=["blue-seaside-cottage","old-farmhouse","abandoned-house","brick-bungalow-house","cape-cod-house","european-house"]
 var life=preload("res://bahia/abandono.gd").new()
 var plazas=preload("res://bahia/plazas.gd").new()
 var fronts=[]
@@ -22,6 +22,7 @@ var links=[]
 func avenue(region,game,lot,index,urban):
 	var z=11 if urban else -29
 	var keys=SHOPS.keys()
+	var homes=Localidad.HOMES[index+1]
 	var shops=0
 	var dwellings=0
 	for side in [-1,1]:
@@ -35,10 +36,10 @@ func avenue(region,game,lot,index,urban):
 				key=keys[(index+shops)%keys.size()]
 				shops+=1
 			else:
-				if urban and side<0:
+				if urban and side<0 and (index+1 in [51,52,53] or j==1):
 					key=FLATS[(index+dwellings)%2]
 				else:
-					key=HOUSES[(index+dwellings)%HOUSES.size()]
+					key=homes[dwellings%homes.size()]
 				dwellings+=1
 			if (urban and side<0 and x==0) or (not urban and side>0 and x==plazas.gap(index)):
 				var entry=plazas.move_front(region,game,lot,key,index,urban,urban)
@@ -64,12 +65,13 @@ func avenue(region,game,lot,index,urban):
 	return Vector3(0,0,z)
 
 func streetscape(game,lot,z,index,commercial):
+	var style=Localidad.SQUARES[index+1]
 	# Cada acera queda entre el borde del asfalto y la línea de accesos.
 	for side in [-1,1]:
 		var curb=z+side*3.47
 		for j in 10:
 			var x=-40.5+9*j
-			game.finish_mesh(lot,Vector3(x,.042,z+side*4.53),Vector3(8.975,.06,2.18),"concrete_pavement","d6d3cb" if commercial else "bcb4a7",3.6)
+			game.finish_mesh(lot,Vector3(x,.042,z+side*4.53),Vector3(8.975,.06,2.18),style[0],style[1],3.6)
 			game.panel(lot,Vector3(x,.085,curb),Vector3(8.96,.12,.19),"aba798")
 		for j in 4:
 			var x=-27+j*18
@@ -82,11 +84,11 @@ func streetscape(game,lot,z,index,commercial):
 				game.asset(lot,"wooden-park-bench",at,1.85,PI if side>0 else 0)
 			else:
 				game.asset(lot,"red-fire-hydrant",at,.51)
-			if commercial and j%2==0:
+			if commercial and (j+index)%2==0:
 				var tree=Vector3(x+2.5,.09,z+side*4.4)
 				game.panel(lot,tree,Vector3(1.38,.19,1.23),"78614c","wood_planks_dirt")
 				game.block(lot,tree,Vector3(1.38,1.1,1.23))
-				game.island.vegetation.forest.plant(lot,tree,j/2,.32+.05*j,x)
+				game.island.vegetation.forest.plant(lot,tree,(j/2+index)%2,.28+.04*((j+index)%5),x)
 				game.art.field.verge(lot.to_global(tree+Vector3.UP*.1),3)
 		if commercial:
 			game.asset(lot,"green-metal-dumpster",Vector3(42*side,.106,z+side*4.7),1.6,side*.17)

@@ -240,6 +240,7 @@ func building(lot,key,offset,face=1,paired=false,turn=0):
 	game.placed.append({"model":key,"x":p.x,"z":p.z,"yaw":site.rotation.y})
 	if not turn: game.streets.pavement(site,build_count,paired)
 	game.art.dress(site,key,build_count,false)
+	if paired and not turn: game.patios.build(game,site,key)
 	game.asset(site,key,Vector3.ZERO,BUILDINGS.get(key,Avenues.SHOPS.get(key)))
 
 func populate(lot,kind,index,access):
@@ -275,7 +276,7 @@ func populate(lot,kind,index,access):
 					if (j+index)%3!=1:
 						game.island.vegetation.forest.plant(lot,backyard,j%2,0.47+0.11*((j+index)%5),j*2.3)
 						game.art.materials.shadow(lot,backyard,5,5,0.7)
-			game.asset(lot,"bus-stop-shelter",Vector3(46,0,3),3.8)
+			game.asset(lot,"bus-stop-shelter",Vector3(47.5,0,3),3.8)
 			avenues.streetscape(game,lot,11,index,false)
 			avenues.life.street(game,lot,11,index,false,avenues.plazas.gap(index))
 			avenues.avenue(self,game,lot,index,false)

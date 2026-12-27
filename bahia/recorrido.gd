@@ -119,8 +119,8 @@ func _physics_process(dt):
 				push_error(str("Visita bloqueada ",start))
 				valid = false
 		var rooms_ok=verify_rooms()
-		var map_ok=verify_map()
-		valid = rooms_ok and map_ok and valid and plots.size()==78+regions.build_count and homes==242 and cache.size()==120+Mercado.MODELS.size()
+		var map_ok=verify_map() and patios.verify(body)
+		valid = rooms_ok and map_ok and valid and plots.size()==78+regions.build_count and homes==242 and cache.size()==120+Mercado.MODELS.size()+patios.MODELS.size()
 		print("PASEO ",body.position," contact ",body.get_slide_collision_count())
 		quit(0 if spawns.size()==16 and starts.size()==11 and valid else 1)
 	return false
@@ -301,6 +301,7 @@ const SETS = [
 	["military-barracks-building","armored-personnel-carrier","military-checkpoint","quonset-hut-garage","military-barracks-building","army-cargo-truck","metal-water-tower","military-utility-4x4","concrete-bunker","military-transport-helicopter","military-barracks-building","military-checkpoint","armored-personnel-carrier","military-barracks-building","quonset-hut-garage","army-cargo-truck","military-utility-4x4","concrete-bunker"],
 	["concrete-bunker","military-checkpoint","armored-personnel-carrier","concrete-bunker","quonset-hut-garage"]
 ]
+var patios=preload("res://bahia/patios.gd").new()
 var cache = {}
 var facades=preload("res://bahia/fachadas.gd").new()
 var placed = []
@@ -334,7 +335,12 @@ func asset(lot,key,at,span,yaw=0.0,solid=true):
 				surface.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				surface.metallic = 0.13
 				surface.metallic_specular = 0.18
-				if key in Mercado.MODELS:
+				if key in patios.MODELS:
+					surface.albedo_color=Color("b2aea2") if key==patios.WHITE else Color("d7d2c6")
+					surface.metallic=.46 if key in [patios.CART,patios.CAN] else .01
+					surface.normal_scale=1.04
+					surface.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				elif key in Mercado.MODELS:
 					surface.albedo_color=Color("e1d7c6") if key in [Mercado.CRATE,Mercado.STALL] else Color("dadcd5")
 					surface.normal_scale=.92
 					surface.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -429,8 +435,11 @@ func house(v,face,idx,military,count,sector,custom="",paired=false,turn=0):
 	var forest = island.vegetation.forest
 	if count%3!=0:
 		forest.plant(lot,Vector3(6.8,0,-4.2),count%2,0.60+0.09*(count%4),count*1.7)
-	for j in 5:
-		forest.plant(lot,Vector3(7.4,0,-1.6+j*1.12),j%2,0.11+0.035*((j+count)%3),j*3.7)
+	if not turn and (paired or sector<4 and custom.is_empty()):
+		patios.build(self,lot,key)
+	else:
+		for j in 5:
+			forest.plant(lot,Vector3(7.4,0,-1.6+j*1.12),j%2,0.11+0.035*((j+count)%3),j*3.7)
 	if count%3!=1:
 		prop(lot,"fence",Vector3(-7.7,0,1),PI/2)
 		block(lot,Vector3(-7.7,0,1),Vector3(0.35,2,5.5))

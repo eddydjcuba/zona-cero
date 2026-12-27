@@ -450,6 +450,12 @@
     "sha256": "d2893fcb4d97fb3b66886ed5ccfb5a89d79832108f0bf241602199284dc00f95"
   },
   {
+    "model": "raised-wooden-planter-box",
+    "source": "https://mint.gg/free-3d-models/raised-wooden-planter-box",
+    "license": "CC0",
+    "sha256": "5a3013c0b06cc0b0606d6a23f125ba1a53cb9f3ab9052bf28ed31d56bc66cec2"
+  },
+  {
     "model": "rectangular-hay-bale",
     "source": "https://mint.gg/free-3d-models/rectangular-hay-bale",
     "license": "CC0",
@@ -564,6 +570,12 @@
     "sha256": "1331c9527b1c6af63c79b224d30bfc3de5ecfb27f7aeb4a9940bae798ff48312"
   },
   {
+    "model": "steel-wheelbarrow",
+    "source": "https://mint.gg/free-3d-models/steel-wheelbarrow",
+    "license": "CC0",
+    "sha256": "3742f4b6165dcc2810d58861fad4a8873b668037fb2d09a7178d06fd243cdf8c"
+  },
+  {
     "model": "stone-garden-fountain",
     "source": "https://mint.gg/free-3d-models/stone-garden-fountain",
     "license": "CC0",
@@ -636,6 +648,12 @@
     "sha256": "5e75bfeb300b149481018176617263f0df32bfdd5a502224c612bced081062dc"
   },
   {
+    "model": "weathered-metal-watering-can",
+    "source": "https://mint.gg/free-3d-models/weathered-metal-watering-can",
+    "license": "CC0",
+    "sha256": "40a3336cf55bd701420baa70cf3bedc756af9ef70c7651f8292a8ffb5dae3a59"
+  },
+  {
     "model": "white-ambulance",
     "source": "https://mint.gg/free-3d-models/white-ambulance",
     "license": "CC0",
@@ -646,6 +664,12 @@
     "source": "https://mint.gg/free-3d-models/white-electric-range-stove",
     "license": "CC0",
     "sha256": "5bf61fa830e73dbf320eb1999b2118d75340be0fc6b443b27e0439f3ece269bd"
+  },
+  {
+    "model": "white-picket-fence-section",
+    "source": "https://mint.gg/free-3d-models/white-picket-fence-section",
+    "license": "CC0",
+    "sha256": "6bc2deedfb2a635f7ae7a1a38feb396b5db7ef354efe6dc7dc55e298df83a6a1"
   },
   {
     "model": "white-porcelain-toilet",
@@ -700,6 +724,18 @@
     "source": "https://mint.gg/free-3d-models/wooden-crate",
     "license": "CC0",
     "sha256": "12659a16ae6efd07cc2314b11bc11fd52eb42159eb8514ea423f2a7595cdd6f8"
+  },
+  {
+    "model": "wooden-fence",
+    "source": "https://mint.gg/free-3d-models/wooden-fence",
+    "license": "CC0",
+    "sha256": "ffd425e85e4b0e981cb6794a9907cc400942736b7c299f72e6b747cd1571d5be"
+  },
+  {
+    "model": "wooden-garden-bench",
+    "source": "https://mint.gg/free-3d-models/wooden-garden-bench",
+    "license": "CC0",
+    "sha256": "fc7c864b8789ca2fd692e5a014bfea6c139d180fa6f51855802f3c7893c9f02b"
   },
   {
     "model": "wooden-garden-gazebo",

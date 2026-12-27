@@ -402,6 +402,12 @@
     "sha256": "60548b5870233e9479483e2d278c3d366a103f2ff6741d168471247c0de0035b"
   },
   {
+    "model": "military-air-compressor",
+    "source": "https://mint.gg/free-3d-models/military-air-compressor",
+    "license": "CC0",
+    "sha256": "2ea8edeb059f2787359988cbc13a7dc248c0f201e4c7ba7b3c07d10da4ef0e4a"
+  },
+  {
     "model": "military-barracks-building",
     "source": "https://mint.gg/free-3d-models/military-barracks-building",
     "license": "CC0",
@@ -430,6 +436,12 @@
     "source": "https://mint.gg/free-3d-models/military-utility-4x4",
     "license": "CC0",
     "sha256": "78de04abb51ede3190f6fd49f04da1f8e118238ac1a73e7c391a27fa5d16ef4f"
+  },
+  {
+    "model": "military-utility-truck",
+    "source": "https://mint.gg/free-3d-models/military-utility-truck",
+    "license": "CC0",
+    "sha256": "b0779938eec6c70c08809c3686563e0632f633a9dda068cb8cfd00fdb3a29668"
   },
   {
     "model": "mobile-crane",
@@ -502,6 +514,12 @@
     "source": "https://mint.gg/free-3d-models/port-container-crane",
     "license": "CC0",
     "sha256": "17bb568003444e412e62a711203af2205bf4e70458e487af3a8bbcda03e7c11f"
+  },
+  {
+    "model": "portable-light-tower",
+    "source": "https://mint.gg/free-3d-models/portable-light-tower",
+    "license": "CC0",
+    "sha256": "2d6fd1c8f19e61890c3254ee31987733c7a5f17174902146746b8449a3891a5d"
   },
   {
     "model": "potted-basil-herb-plant",
@@ -696,6 +714,12 @@
     "sha256": "40235392e3f23ec29257a77d03009bd96fd4521e19ba9e95d39b3d4c505782a8"
   },
   {
+    "model": "striped-road-barricade",
+    "source": "https://mint.gg/free-3d-models/striped-road-barricade",
+    "license": "CC0",
+    "sha256": "34ce2ae334b964d90fab36e9a0b075098da5d1b452cb5e23b9e9d37d8e217fa2"
+  },
+  {
     "model": "supermarket-shelf-unit",
     "source": "https://mint.gg/free-3d-models/supermarket-shelf-unit",
     "license": "CC0",
@@ -738,6 +762,12 @@
     "sha256": "9ad5c9537a3a82b8b1d3583a56039bf1b3ce14b4cf4cfe1f9668cd36e1a0774b"
   },
   {
+    "model": "vintage-world-war-tank",
+    "source": "https://mint.gg/free-3d-models/vintage-world-war-tank",
+    "license": "CC0",
+    "sha256": "55e94314601c20830d876514ce85e1c04e539a1d5ac3b020fda554f46483885f"
+  },
+  {
     "model": "warning-road-sign",
     "source": "https://mint.gg/free-3d-models/warning-road-sign",
     "license": "CC0",
@@ -754,6 +784,12 @@
     "source": "https://mint.gg/free-3d-models/weathered-red-lifebuoy",
     "license": "CC0",
     "sha256": "17fa7b089ceb8ddc83c59ac4231f4adc0c9431c087451c759cc2a2ac8bcbb4c5"
+  },
+  {
+    "model": "wheeled-armored-personnel-carrier",
+    "source": "https://mint.gg/free-3d-models/wheeled-armored-personnel-carrier",
+    "license": "CC0",
+    "sha256": "c18bc6a1dd0c7851dcb7643f2dc81f84991a0441ef5f160aff78cdc878ad70f6"
   },
   {
     "model": "white-ambulance",

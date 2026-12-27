@@ -401,7 +401,10 @@ func _think(p, origin: Vector2):
 			p.goal = _pos(world.spawns[0]) + Vector2.from_angle(_rng.randf() * TAU) * 12
 		p.route.clear()
 	if p.route.is_empty() and _bounds.has_point(p.goal):
-		p.route = _nav.get_point_path(Vector2i(origin), Vector2i(p.goal), true)
+		p.route = _path(origin,p.goal)
+
+func _path(origin,goal):
+	return _nav.get_point_path(Vector2i(origin),Vector2i(goal),true)
 
 
 func _ai(p) -> Dictionary:

@@ -1,0 +1,79 @@
+extends SceneTree
+var failed=false
+func _initialize():
+	check.call_deferred()
+
+func expect(ok,label):
+	if not ok:
+		failed=true
+		push_error(label)
+	else: print("PASS ",label)
+
+func capture(label):
+	if DisplayServer.get_name()=="headless": return
+	await RenderingServer.frame_post_draw
+	var img=root.get_texture().get_image()
+	expect(img.save_png("user://BahiaLocal"+label+".png")==OK,label)
+
+func check():
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_VIEWPORT
+	root.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_KEEP
+	root.content_scale_size=Vector2i(1280,720)
+	var main=load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main._choose("local")
+	await capture("Menu")
+	await main._choose("bahia")
+	await physics_frame
+	if not main.game or not main.arena:
+		push_error("No inició Bahía")
+		quit(1)
+		return
+	main.set_physics_process(false)
+	var sim=main.game
+	var map=main.bay_map
+	var p=sim._players[main.id]
+	expect(sim._players.size()==23 and not main.online and map.integrated,"Partida local")
+	expect(map.rooms.size()==388 and sim._free(sim._pos(p)),"Aparición libre")
+	await process_frame
+	if main.menu.page=="pause": main._resume()
+	expect(main.hud.visible and not main.menu.visible,"HUD activo")
+	await capture("Inicio")
+	main.hud.show_map=true
+	main.hud.queue_redraw()
+	await process_frame
+	await capture("Atlas")
+	main.hud.show_map=false
+	var water=p.water
+	var start=sim._pos(p)
+	sim.input(p.id,{"dx":1,"action":"loot","fire":true,"angle":0})
+	sim.step(1./30.)
+	expect(p.water==water+1,"Recogida")
+	expect(p.guns.pistol.mag==11,"Disparo")
+	expect(p.x>start.x and p.thirst<100,"Movimiento y desgaste")
+	var room=map.rooms[0]
+	var dir=-room.room.global_basis.z
+	var inside=room.door+dir*(room.z+1.55)
+	var blocked=room.door+dir*(room.z*2+1.55)
+	expect(not sim._free(Vector2(blocked.x,blocked.z)),"Pared sólida")
+	map.cutaway(inside)
+	expect(room.room.visible and not room.shell.visible,"Recorte interior")
+	p.x=inside.x
+	p.y=inside.z
+	main._receive(sim.snapshot(),p.id)
+	await process_frame
+	await capture("Interior")
+	sim._damage(p,null,200)
+	sim.input(p.id,{"action":"respawn"})
+	expect(p.alive and sim._free(sim._pos(p)),"Reaparición")
+	main._choose("home")
+	await process_frame
+	expect(not main.arena and not main.game and not main.bay_map and not main.hud.local_bay,"Salida")
+	main._choose("offline")
+	expect(main.game.world.size==128 and not main.arena.local_bay,"Entrenamiento original")
+	main._leave()
+	main.queue_free()
+	await process_frame
+	await process_frame
+	quit(1 if failed else 0)

@@ -24,6 +24,7 @@ const FNT = preload("res://public/BarlowCondensed-SemiBold.ttf")
 const ANGLE = 37.0
 const DIR = Vector3(0.56472,0.601815,0.56472)
 var world = World.new()
+var local_bay
 var camera = Camera3D.new()
 var zoom = 14.8
 var smooth_zoom = 14.8
@@ -87,6 +88,10 @@ func _ready():
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 73
 	add_child(sun)
+	if local_bay:
+		add_child(effects)
+		_setup_glow()
+		return
 	var surface=Terrain.new()
 	surface.compact=quality.foliage<=1
 	surface.rich=quality.foliage==3
@@ -310,6 +315,7 @@ func _pine(at):
 	materials.shadow(self,at,4.48*scale_factor,4.48*scale_factor,.69)
 
 func surface_at(point:Vector3):
+	if local_bay: return local_bay.surface_at(point)
 	for h in world.houses:
 		if absf(h.x-point.x)<4 and absf(h.y-point.z)<3.14:return "wood"
 	var road=minf(absf(point.x-64),absf(point.z-64))
@@ -411,6 +417,7 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 	if lens_mat:
 		lens_mat.set_shader_parameter("ortho_height",smooth_zoom)
 		lens_mat.set_shader_parameter("center_xz",Vector2(here.x,here.z))
+	if local_bay: local_bay.map.follow_player(here,camera)
 	materials.locate(here)
 	cars.locate(here)
 	trees.locate(here)

@@ -1,4 +1,14 @@
-# Bahía del Vigía · recorrido local para PC
+# Bahía del Vigía · Survival local para PC
+
+En Zona Cero elige **Jugar local → Bahía del Vigía**. También puedes arrancar directamente con `godot --path . -- --bahia`. Pulsa M para consultar el mapa y Esc para pausar o salir. Entrenamiento conserva el escenario anterior.
+
+La sesión usa la simulación local con 10 supervivientes controlados por el juego y 12 infectados. La población se concentra cerca del jugador. El progreso se pierde al salir. El servidor y Battle Royale todavía conservan sus mapas actuales.
+
+Para probar el menú, la partida y la vuelta a Entrenamiento con una ventana gráfica usa `godot --audio-driver Dummy --path . --script res://tests/bahia_local.gd`. Las capturas se guardan en `user://BahiaLocal*.png`.
+
+## Recorrido de inspección
+
+En el recorrido, L recorre siete vistas del sector este de la base militar. Incluye seis barracones, dos puestos de control, cuatro torres de vigilancia y nueve vehículos ambientales. Las torres no se pueden escalar.
 
 Desde la raíz en Windows, abre [Probar Bahia.cmd](../Probar%20Bahia.cmd). Usa Godot 4.6.3 en el PATH o indica la ruta del ejecutable en GODOT_EXE. El primer arranque importa los modelos y puede tardar varios minutos. No necesitas los archivos del escritorio del autor. Para abrir desde una terminal con Godot instalado, ejecuta desde la raíz
 
@@ -13,7 +23,7 @@ El recorrido arranca en Puerto Viejo. Camina hacia el umbral de madera. Al acerc
 | --- | --- |
 | WASD y Mayús | Caminar y correr |
 | J y K | Lugar secundario anterior y siguiente |
-| H | Visitar la siguiente de 380 entradas |
+| H | Visitar la siguiente de 388 entradas |
 | 1 a 4 | Puerto Viejo, Santa Bruma, Ciudad y Paso Norte |
 | 5 a 7 | Aeródromo, base militar y búnker |
 | 8, 9 y 0 | Cantera, Isla de Cuarentena y Astillero |
@@ -31,7 +41,7 @@ La vista mantiene el plano isométrico de la isla de 8 × 8 km. Los sectores se 
 
 El atlas indica [56 paradas con coordenadas](PARADAS.md). Los círculos rojos identifican los seis recintos militares de las paradas 45 a 50. Las teclas J y K recorren su lista. La ruta empieza con el faro, el hospital y el campo municipal. Sigue por estaciones, granjas, gasolineras, barrios y campamentos. La calle de cada barrio desemboca en la red principal. El comprobador usa el cuerpo del personaje para verificar el recorrido de acceso desde esa red.
 
-Las 380 entradas incluyen 242 viviendas. Los edificios grandes usan interiores adaptados a una sola planta para la cámara isométrica. Los cultivos, los vehículos y las tiendas de campaña son ambientales. La vegetación de las áreas antes reservadas se calcula tras situar los edificios y los caminos. Al modificar una parcela hay que volver a comprobar accesos, posición de árboles y límites del agua.
+Las 388 entradas incluyen 242 viviendas. Los edificios grandes usan interiores adaptados a una sola planta para la cámara isométrica. Los cultivos, los vehículos y las tiendas de campaña son ambientales. La vegetación de las áreas antes reservadas se calcula tras situar los edificios y los caminos. Al modificar una parcela hay que volver a comprobar accesos, posición de árboles y límites del agua.
 
 ![Cultivos y caserío](../capturas/BahiaCultivos.png)
 
@@ -189,7 +199,7 @@ godot --headless --path . --script res://tests/isla_test.gd
 godot --path . --script res://bahia/recorrido.gd -- --foto
 ```
 
-El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 149 modelos, los accesos y el retorno de cada exterior. En 242 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera dieciocho vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior17.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
+El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 155 modelos, los accesos y el retorno de cada exterior. En 242 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera dieciocho vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior17.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
 
 Los argumentos opcionales `-- --galeria` y `-- --atlas` guardan las once vistas de los destinos y la carta general en el directorio de usuario de Godot. Para visitar el puente se usa `-- --sector=11`.
 

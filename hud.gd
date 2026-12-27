@@ -44,6 +44,7 @@ const ICON_STEP = 46.0
 const VITAL_GROUP_GAP = 5.0
 
 var show_map := false
+var local_bay
 var online := false
 var toast := ""
 var _p := {}
@@ -84,7 +85,7 @@ func refresh(player: Dictionary, state: Dictionary):
 	_pickup_note = ""
 	if _p.get("alive",false) and _p.has_all(Sim.PUBLIC):
 		_pos=Vector2(_p.x,_p.y)
-		var chosen=Loot.choose(_pos,state.get("loot",[]),0.0,_walls)
+		var chosen=Loot.choose(_pos,state.get("loot",[]),0.0,local_bay.walls_at(_pos) if local_bay else _walls)
 		if not chosen.is_empty():
 			_pickup=ItemText.NAMES.get(chosen.type,"")
 			if chosen.type in Catalog.CONSUMABLES and _p.get(chosen.type,0)>=Catalog.definition(chosen.type).max_stack:
@@ -96,7 +97,9 @@ func _draw():
 		return
 	if show_map:
 		_pos = Vector2(_p.x, _p.y)
-		_atlas()
+		if local_bay:
+			local_bay.map.atlas.draw(local_bay.map,self)
+		else: _atlas()
 		return
 	_player_panel()
 	_belt()
@@ -388,6 +391,15 @@ func _belt_item(at: Vector2, item: String):
 	draw_texture_rect_region(ITEMS, rect, source)
 
 func _area_name() -> String:
+	if local_bay:
+		var place="Bahía del Vigía"
+		var nearest=INF
+		for zone in local_bay.map.zones:
+			var dist=_pos.distance_to(Vector2(zone.x,zone.z))
+			if dist<nearest and dist<zone.radius_m+35:
+				place=zone.name
+				nearest=dist
+		return place
 	var area := "Bosque"
 	var closest := 18.0
 	for site in World.sites:

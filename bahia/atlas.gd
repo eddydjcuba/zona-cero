@@ -2,8 +2,8 @@ extends RefCounted
 ## El mapa usa las mismas muestras costeras que la malla visible.
 var atlas: ImageTexture
 
-func draw(game):
-	var chart=game.chart
+func draw(game,target=null):
+	var chart=game.chart if target==null else target
 	if atlas==null:
 		var n=game.island.N+1
 		var samples=game.island.get_node("Relieve").mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
@@ -62,7 +62,7 @@ func draw(game):
 	chart.draw_string(font,right+Vector2(0,526),"○  Tu posición")
 	chart.draw_string(font,right+Vector2(0,590),"●  Bases 45–50",0,-1,16,Color("ff7458"))
 	chart.draw_string(font,right+Vector2(0,620),"■  Comercios 51–56",0,-1,16,Color("7bcbef"))
-	chart.draw_string(font,right+Vector2(0,650),"J/K   Recorrer lugares")
+	chart.draw_string(font,right+Vector2(0,650),"M   Cerrar mapa" if game.integrated else "J/K   Recorrer lugares")
 	chart.draw_string(font,right+Vector2(0,560),"■  Lugares secundarios",0,-1,16,Color("f4d48a"))
 	var here=game.body.position
 	chart.draw_arc(origin+Vector2(here.x,here.z)*scale,15,0,TAU,32,Color.WHITE,2.5)

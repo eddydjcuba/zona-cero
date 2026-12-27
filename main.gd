@@ -15,6 +15,7 @@ var sound
 var menu
 var hud
 var arena
+var bay_map
 var game
 var me:Dictionary={}
 var state:Dictionary={}
@@ -78,7 +79,8 @@ func _ready():
 	menu.hover.connect(func():sound.play_sfx("hover"))
 	net.received.connect(_receive)
 	net.failed.connect(_failed)
-	if args.has("--training"): _choose("offline")
+	if args.has("--bahia"): _choose("bahia")
+	elif args.has("--training"): _choose("offline")
 	if args.has("--connect"): _choose("connect")
 
 func _quit():
@@ -128,6 +130,20 @@ func _choose(key):
 			menu.set_page("connecting")
 			online=true
 			if net.join_server(address,menu.nickname.text,token)!=OK: _failed("No se pudo abrir la conexión.")
+		"local":
+			menu.set_page("local")
+		"bahia":
+			if arena or bay_map or online or menu.page=="loading_bay": return
+			menu.set_page("loading_bay")
+			await get_tree().process_frame
+			await get_tree().process_frame
+			if closing or menu.page!="loading_bay": return
+			bay_map=load("res://bahia/escenario.gd").new()
+			add_child(bay_map)
+			bay_map.mount_survival(graphics.values.foliage)
+			game=load("res://bahia/survival_local.gd").new(bay_map)
+			id=game.add(menu.nickname.text)
+			_receive(game.snapshot(),id)
 		"offline":
 			game=Simulation.new()
 			id=game.add(menu.nickname.text)
@@ -156,6 +172,10 @@ func _reset_input():
 
 func _leave():
 	net.leave()
+	hud.local_bay=null
+	if bay_map:
+		bay_map.queue_free()
+		bay_map=null
 	if arena:
 		arena.queue_free()
 		arena=null
@@ -191,6 +211,9 @@ func _receive(frame:Dictionary,who:int):
 	if not arena:
 		arena=Arena.new()
 		arena.online=online
+		if bay_map:
+			arena.local_bay=game
+			hud.local_bay=game
 		graphics.apply(get_viewport(),arena)
 		add_child(arena)
 		arena.footfall.connect(_walk)
@@ -256,7 +279,7 @@ func _notify(message:String):
 
 func _pause():
 	_reset_input()
-	menu.stats="El mundo sigue activo mientras estás en el menú." if online else "Entrenamiento en pausa"
+	menu.stats="El mundo sigue activo mientras estás en el menú." if online else ("Bahía del Vigía en pausa" if bay_map else "Entrenamiento en pausa")
 	menu.set_page("pause")
 	hud.hide()
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)

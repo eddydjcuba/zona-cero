@@ -108,6 +108,10 @@ Usa `-- --parada=22` para ver el Barrio de la colina y `-- --parada=10` para el 
 
 ![Barrio de la colina](../capturas/BahiaColina.png)
 
+El bosque se distribuye sobre una cuadrícula de 9 m con variación de posición y densidad. Tras despejar las parcelas, el recorrido recupera arboledas en las afueras y árboles de menor porte entre las casas. En las 16 manzanas con plaza se reservan franjas para helechos y ortigas. Para inspeccionar las lindes, abre la parada 24 y pulsa G.
+
+Las fachadas usan marcas de lluvia y humedad en el zócalo. Las ventanas laterales de los modelos compatibles se ajustan según el ancho de cada malla. Las cornisas y contraventanas se ocultan junto con el exterior al entrar.
+
 El detalle de hierba y hojarasca se genera alrededor del jugador en 25 celdas de 32 m de lado. Las semillas dependen de las coordenadas. Al volver a un lugar se recupera la distribución. Los patios, campos y vías tienen tratamiento propio. Los objetos pequeños de ambiente no son botín ni añaden colisiones.
 
 ## Recorrido de costa y zonas de trabajo

@@ -59,6 +59,8 @@ const BUILDINGS = {
 }
 var stops=[]
 var reserved=[]
+# Bandas libres medidas desde el centro de las manzanas, en metros.
+var gardens=[]
 var approaches=[]
 var street_points=PackedVector2Array()
 var rail_points=PackedVector2Array()
@@ -122,6 +124,8 @@ func build(scene):
 		else:
 			roads.path(game,p+Vector2(-half.x,entry_z),p+Vector2(half.x,entry_z),5.2)
 		clear_trees(mark.grow(4))
+		if kind in ["pueblo","avenida"]:
+			gardens.append([p,kind=="pueblo",avenues.plazas.gap(stops.size()-1)])
 		clear_link(gate,elbow)
 		clear_link(elbow,access)
 		if kind not in ["camp","estacion"] and game.spawns.all(func(a):return a.distance_to(p)>=minf(half.x,55)+45):
@@ -459,19 +463,47 @@ func restore_woods():
 	rng.seed=88141
 	var count=0
 	for area in vegetation.RESERVAS.values():
-		for x in range(int(area.x-area.z),int(area.x+area.z),14):
-			for z in range(int(area.y-area.w),int(area.y+area.w),14):
+		for x in range(int(area.x-area.z),int(area.x+area.z),10):
+			for z in range(int(area.y-area.w),int(area.y+area.w),10):
 				var p=Vector2(x+rng.randf_range(-4,4),z+rng.randf_range(-4,4))
 				var tile=Vector2i(p/100)
-				if rng.randf()>0.29+game.island.noise.get_noise_2dv(p*2.0)*0.65:continue
+				if rng.randf()>0.51+game.island.noise.get_noise_2dv(p*2.0)*0.65:continue
 				if game.island.shore_distance(p.x,p.y)<15 or vegetation.blocked(p,game.mask,by_tile.get(tile,[])):continue
 				var basis=Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(0.65,1.48))
 				if not vegetation.cells.has(tile):vegetation.cells[tile]=[]
 				vegetation.cells[tile].append(Transform3D(basis,game.flat(p)))
 				count+=1
+	var planted=0
+	for garden in gardens:
+		var origin=garden[0]
+		var village=garden[1]
+		var gap=garden[2] if village else 0
+		# Los árboles bajos ocupan medianeras y patios, fuera de la plaza.
+		for z in ([-40,-18,0,22] if village else [0,22]):
+			for x in [-27,-9,9,27]:
+				if z in [-18,0] and abs(x-gap)<11: continue
+				if rng.randf()<.22: continue
+				var p=origin+Vector2(x+rng.randf_range(-.38,.38),z+rng.randf_range(-2.6,2.6))
+				planted+=plant_tree(p,rng,.39,.67)
+		# Arboledas irregulares en los márgenes sin ocupar los accesos en X=±52.
+		for x in range(-43,44,5):
+			for z in ([34,41,48,-49] if village else [34,41]):
+				var p=origin+Vector2(x+rng.randf_range(-1.6,1.6),z+rng.randf_range(-1.35,1.35))
+				if rng.randf()<.63+.38*game.island.noise.get_noise_2dv(p*3.0):
+					planted+=plant_tree(p,rng,.52,1.19)
+	print("Árboles en jardines y lindes ",planted)
 	var total=0
 	for cell in vegetation.cells.values(): total+=cell.size()
 	print("Árboles en claros ",count," · Total en celdas ",total)
+
+func plant_tree(p,rng,low,high):
+	var vegetation=game.island.vegetation
+	if game.island.shore_distance(p.x,p.y)<6 or vegetation.blocked(p,game.mask,[]): return 0
+	var tile=Vector2i(p/vegetation.TILE)
+	var basis=Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(low,high))
+	if not vegetation.cells.has(tile): vegetation.cells[tile]=[]
+	vegetation.cells[tile].append(Transform3D(basis,game.flat(p)))
+	return 1
 
 func apron(lot):
 	game.yard(lot,Vector3(0,0,1),Vector2(40,18),true)

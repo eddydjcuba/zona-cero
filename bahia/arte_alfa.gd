@@ -147,7 +147,12 @@ func ground_cell(key):
 	add_child(group)
 	var rng=layer.rng
 	var scale_px=game.mask.get_width()/8000.0
-	for i in 105:
+	var plants={}
+	var gardens=[]
+	for garden in game.regions.gardens:
+		if bounds.intersects(Rect2(garden[0]-Vector2(76,53),Vector2(152,106))):
+			gardens.append(garden)
+	for i in 172:
 		var p=origin+Vector2(rng.randf(),rng.randf())*CELL
 		var shore=game.island.shore_distance(p.x,p.y)
 		if shore<0.9: continue
@@ -159,6 +164,17 @@ func ground_cell(key):
 			if rect.has_point(p):
 				skip=true
 				break
+		if skip:
+			# Recuperar solo franjas verdes, sin abrir las reservas de otros destinos.
+			for garden in gardens:
+				var d=p-garden[0]
+				if absf(d.x)>43: continue
+				var row=absf(fposmod(d.x,18.)-9.)<1.18
+				var yard=d.y>30.5 and d.y<(51 if garden[1] else 44)
+				var alley=row and (absf(d.y-22)<4 or (absf(d.y)<4 and absf(d.x-(garden[2] if garden[1] else 0))>10))
+				if yard or alley:
+					skip=false
+					break
 		if skip: continue
 		for link in paths:
 			if Geometry2D.get_closest_point_to_segment(p,link[0],link[1]).distance_squared_to(p)<25:
@@ -187,11 +203,22 @@ func ground_cell(key):
 					stone.position=game.flat(center)-Vector3.UP*.025-stone.basis*box.get_center()
 					group.add_child(stone)
 			if shore<7: continue
-		var tone=Color("555f35").lerp(Color("b39c5b"),rng.randf()*0.85)
+		var lush=game.island.noise.get_noise_2dv(p*4.3)
+		if shore>9 and rng.randf()<.19+lush*.34:
+			var species=("fern"+str(rng.randi_range(0,3))) if i%2 else ("nettle"+str(rng.randi_range(0,5)))
+			if not plants.has(species): plants[species]=[]
+			for j in 4:
+				var offset=Vector3(rng.randf_range(-.65,.65),0,rng.randf_range(-.65,.65))
+				var height=rng.randf_range(.85,1.65) if i%2 else rng.randf_range(1.45,2.42)
+				var rotation=Basis(Vector3.UP,rng.randf()*TAU)
+				plants[species].append(Transform3D(rotation.scaled(Vector3.ONE*height),base+offset))
+		var tone=Color("435c2a").lerp(Color("ab9658"),clampf(.37-lush*.63+rng.randf()*.24,0.,1.))
 		for j in 9:
 			var q=base+Vector3(rng.randfn()*0.45,0.012,rng.randfn()*0.38)
-			layer._tuft(q,rng.randf_range(0.10,0.39),tone)
+			layer._tuft(q,rng.randf_range(.15,.51),tone)
 		if i%3==0: layer._fallen(base+Vector3.UP*0.018,7)
+	for species in plants:
+		game.island.vegetation.add_batch(group,field.meshes[species],plants[species])
 	layer._commit()
 	for mesh in layer.get_children():
 		layer.remove_child(mesh)

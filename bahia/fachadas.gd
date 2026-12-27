@@ -1,8 +1,13 @@
 extends RefCounted
 ## Los materiales se comparten por modelo. El desgaste se calcula en metros.
-const SIDING=["cape-cod-house","blue-seaside-cottage","old-farmhouse","red-wooden-barn","abandoned-cabin","gambrel-barn-shed"]
+const SIDING=["cape-cod-house","blue-seaside-cottage","old-farmhouse","red-wooden-barn","abandoned-cabin","gambrel-barn-shed","mountain-chalet","craftsman-bungalow-house"]
 const IRON=["quonset-hut-garage","aircraft-hangar","abandoned-warehouse-building","abandoned-factory-building"]
 const LATERAL={
+	# Distancias a los dos muros medidas sobre las mallas, como fracción del ancho.
+	"red-brick-cottage":[.479,.471,2],
+	"english-stone-cottage":[.487,.484,1],
+	"brick-apartment-building":[.478,.479,3],
+	"soviet-panel-apartment-block":[.467,.493,4],
 	"cape-cod-house":[0.484,0.494,1],
 	"european-house":[0.449,0.450,2],
 	"blue-seaside-cottage":[0.453,0.453,2],
@@ -33,11 +38,17 @@ func dress(game,obj,key,size,mid):
 	frame.position=mid
 	frame.scale=Vector3.ONE/obj.scale
 	var layout=LATERAL[key]
+	var apartment=layout[2]>2
+	var variation=posmod(roundi(obj.global_position.x*3+obj.global_position.z*7),5)
+	var shutters=["627672","785041","435658","5d6450","80735a"][variation]
 	for side in [-1,1]:
 		var x=side*size.x*layout[0 if side<0 else 1]
 		for row in layout[2]:
 			var y=1.64+row*3.0
 			if y+0.86>size.y*.83: continue
+			if apartment:
+				# Cornisa lateral entre plantas, unida al muro bajo las ventanas.
+				game.panel(frame,Vector3(x,y-.98,0),Vector3(.29,.15,size.z*.78),"a6a49a","concrete_moss")
 			for col in [-1,1]:
 				var z=col*size.z*.185
 				var center=Vector3(x,y,z)
@@ -48,6 +59,11 @@ func dress(game,obj,key,size,mid):
 				game.panel(frame,center+Vector3(side*.21,0,0),Vector3(.06,1.34,.045),"9d9583")
 				game.panel(frame,center+Vector3(side*.21,.24,0),Vector3(.06,.06,1.1),"9d9583")
 				game.panel(frame,center+Vector3(side*.18,-.76,0),Vector3(.36,.11,1.39),"ada48f","concrete_moss")
+				if not key.begins_with("abandoned"):
+					game.panel(frame,center+Vector3(side*.13,.77,0),Vector3(.33,.14,1.48),"b9b2a0","concrete_moss")
+					if not apartment and variation!=0 and size.z>6.1:
+						for hinge in [-1,1]:
+							game.panel(frame,center+Vector3(side*.095,0,hinge*.805),Vector3(.23,1.42,.42),shutters,"weathered_plank_siding")
 
 				if key.begins_with("abandoned") and (row==0 or col==side):
 					for k in [-1,1]:

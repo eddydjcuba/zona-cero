@@ -29,15 +29,21 @@ void fragment(){
 	vec3 plaster = texture(grain,uv/3.8).rgb;
 	vec3 damp = texture(patina,uv*vec2(.37,.095)).rgb;
 	float streak = texture(patina,uv*vec2(1.5,.16)).r;
+	// Escorrentía vertical y musgo en los muros orientados a la sombra.
+	float shaded = smoothstep(-.45,.65,dot(axis.xz,vec2(.47,-.88)));
+	float rain = wall*(1.-smoothstep(.07,.28,streak))*(.23+.65*age);
+	float moss = wall*(1.-smoothstep(.08,.56+shaded*.64,world.y+damp.r*.62));
+	paint *= mix(vec3(1.),vec3(.62,.64,.60),rain);
+	paint *= mix(vec3(1.),vec3(.47,.62,.37),moss);
 	float base = 1.-smoothstep(.03,.68+damp.g*1.1,world.y);
 	float dirt = wall*clamp(base*.52 + (.55-damp.r)*.34 + (.48-streak)*.21,0.,.78);
-	float fade = smoothstep(.26,.86,paint.g)*wall;
-	paint *= mix(vec3(1.),mix(vec3(.82,.88,.9),vec3(1.,.9,.76),age),fade);
+	float fade = smoothstep(.12,.62,paint.g)*wall;
+	paint *= mix(vec3(1.),mix(vec3(.68,.81,.86),vec3(1.03,.89,.71),age),fade);
 	paint *= mix(vec3(1.),clamp(.62+plaster*.85,vec3(.43),vec3(1.33)),wall*.82);
 	ALBEDO = mix(paint,paint*vec3(.46,.49,.39)+damp*.08,dirt);
 	NORMAL_MAP = texture(relief,UV).rgb;
 	NORMAL_MAP_DEPTH = 1.06;
-	ROUGHNESS = clamp(.14+pbr.g*.71+dirt*.2+roof*.13*patina_mask,.29,.96);
+	ROUGHNESS = clamp(.14+pbr.g*.71+dirt*.2+roof*.13*patina_mask-rain*.14,.29,.96);
 	METALLIC = pbr.b*.28;
 	SPECULAR = .29;
 }

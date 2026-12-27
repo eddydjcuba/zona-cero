@@ -33,13 +33,13 @@ func populate(island, mask: Image) -> void:
 	for site in RESERVAS.values():
 		var extent := Vector2(site.z,site.w) + Vector2.ONE*7
 		parcels.append(Rect2(Vector2(site.x,site.y)-extent,extent*2))
-	# Una muestra por celda de 10 m. El ruido crea claros y bosques continuos.
-	for z in range(12,7990,10):
-		for x in range(12,7990,10):
+	# Una muestra por celda de 9 m. El ruido crea claros y bosques continuos.
+	for z in range(12,7990,9):
+		for x in range(12,7990,9):
 			var p := Vector2(x+rng.randf_range(-3.3,3.3),z+rng.randf_range(-3.3,3.3))
 			var density: float = island.noise.get_noise_2dv(p*0.32) + 0.35*island.noise.get_noise_2dv(p)
 			density += 0.32*(1.0-smoothstep(900,3000,p.y))
-			if rng.randf() > 0.07 + 0.89*smoothstep(-0.13,0.36,density):
+			if rng.randf() > 0.19 + 0.79*smoothstep(-0.21,0.29,density):
 				continue
 			if island.shore_distance(p.x,p.y) < 24 or blocked(p,mask,parcels):
 				continue

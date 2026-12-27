@@ -5,13 +5,22 @@ const BARRIER := preload("res://models/bahia/concrete_road_barrier_02/concrete_r
 var steel := StandardMaterial3D.new()
 var concrete := StandardMaterial3D.new()
 var batches := {}
+var spans=[]
+var amber=StandardMaterial3D.new()
 
 func build(island):
 	steel.albedo_texture = preload("res://public/materials/rusty_painted_metal_Diffuse.jpg")
 	steel.albedo_color = Color("b99178")
 	steel.metallic = 0.32
+	steel.normal_texture=preload("res://public/materials/rusty_painted_metal_nor_gl.jpg")
+	concrete.normal_texture=preload("res://public/materials/concrete_moss_nor_gl.jpg")
+	amber.albedo_color=Color("ffa938")
+	amber.emission_enabled=true
+	amber.emission=Color("633205")
 	concrete.albedo_texture = preload("res://public/materials/concrete_moss_Diffuse.jpg")
 	for mat in [steel,concrete]:
+		mat.normal_enabled=true
+		mat.normal_scale=.78
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true
 		mat.uv1_scale = Vector3.ONE * 0.35
@@ -32,7 +41,8 @@ func span(line: Curve2D, start: float, finish: float):
 	var bridge := StaticBody3D.new()
 	bridge.name = "Puente_%02d" % (get_child_count()+1)
 	add_child(bridge)
-	batches = {steel: [], concrete: []}
+	spans.append([line,start,finish])
+	batches = {steel: [], concrete: [], amber: []}
 	var count := ceili((finish-start)/5.0)
 	var high := 4.5 if finish-start > 200 else 2.8
 	for side in [-1,1]:
@@ -67,6 +77,11 @@ func span(line: Curve2D, start: float, finish: float):
 				beam(previous,point,0.85,0.48,concrete)
 				beam(previous+Vector3.UP,point+Vector3.UP,0.16,0.15,steel)
 				beam(previous+up if i%2 else previous,point if i%2 else top,0.18,0.2,steel)
+				for j in range(1,4):
+					var upright=previous.lerp(point,j*.25)
+					beam(upright+Vector3.UP*.22,upright+Vector3.UP*1.04,.074,.074,steel)
+				beam(previous+Vector3.UP*1.23,point+Vector3.UP*1.23,.12,.10,steel)
+				beam(point+Vector3.UP*1.16,point+Vector3.UP*1.42,.32,.32,amber)
 				# El tablero usa la malla y la colisión continuas de Asfalto.
 				var edge := CollisionShape3D.new()
 				var box := BoxShape3D.new()

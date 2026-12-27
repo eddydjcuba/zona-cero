@@ -202,7 +202,14 @@ func ground_cell(key):
 						continue
 					stone.position=game.flat(center)-Vector3.UP*.025-stone.basis*box.get_center()
 					group.add_child(stone)
-			if shore<7: continue
+			if shore<3.5: continue
+			if shore<8 and rng.randf()<.67:
+				var reed="nettle"+str(rng.randi_range(0,5))
+				if not plants.has(reed): plants[reed]=[]
+				for j in 6:
+					var stem=base+Vector3(rng.randf_range(-.66,.66),0,rng.randf_range(-.62,.62))
+					var size=rng.randf_range(1.35,2.17)
+					plants[reed].append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(size,size*1.32,size)),stem))
 		var lush=game.island.noise.get_noise_2dv(p*4.3)
 		if shore>9 and rng.randf()<.19+lush*.34:
 			var species=("fern"+str(rng.randi_range(0,3))) if i%2 else ("nettle"+str(rng.randi_range(0,5)))

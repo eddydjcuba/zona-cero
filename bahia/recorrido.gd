@@ -4,6 +4,8 @@ const Localidad=preload("res://bahia/identidades.gd")
 ## Prueba local de distribución. Sin cambios en el servidor ni en main.tscn.
 const ART := "res://models/bahia/sectores/"
 
+var riberas=preload("res://bahia/riberas.gd").new()
+var bridges_gallery="--puentes" in OS.get_cmdline_user_args()
 var senales=preload("res://bahia/senales.gd").new()
 var sign_gallery="--carteles" in OS.get_cmdline_user_args()
 var arcenes=preload("res://bahia/arcenes.gd").new()
@@ -32,7 +34,7 @@ func _initialize():
 	boot.call_deferred()
 
 func boot():
-	if sign_gallery or road_gallery or barrios or circuit or gallery or OS.get_cmdline_user_args().has("--atlas") or OS.get_cmdline_user_args().has("--vista") or OS.get_cmdline_user_args().has("--foto"):
+	if bridges_gallery or sign_gallery or road_gallery or barrios or circuit or gallery or OS.get_cmdline_user_args().has("--atlas") or OS.get_cmdline_user_args().has("--vista") or OS.get_cmdline_user_args().has("--foto"):
 		root.content_scale_mode=Window.CONTENT_SCALE_MODE_VIEWPORT
 		root.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_KEEP
 		root.content_scale_size=Vector2i(1440,810)
@@ -72,6 +74,9 @@ func _physics_process(dt):
 	var browse=int(Input.is_key_pressed(KEY_K))-int(Input.is_key_pressed(KEY_J))
 	if browse and not regions.held: visit_landmark(regions.selected+browse)
 	regions.held=browse!=0
+	var bridge_key=Input.is_key_pressed(KEY_V)
+	if bridge_key and not riberas.held: visit_bridge()
+	riberas.held=bridge_key
 	var sign_key=Input.is_key_pressed(KEY_T)
 	if sign_key and not senales.held: visit_sign()
 	senales.held=sign_key
@@ -115,7 +120,7 @@ func _physics_process(dt):
 	if tick%12==0:
 		island.vegetation.update_view(island.center,island.camera)
 	tick+=1
-	if tick==4 and (sign_gallery or road_gallery or barrios or circuit or gallery or "--vista" in OS.get_cmdline_user_args()):
+	if tick==4 and (bridges_gallery or sign_gallery or road_gallery or barrios or circuit or gallery or "--vista" in OS.get_cmdline_user_args()):
 		RenderingServer.frame_post_draw.connect(save_sector,CONNECT_ONE_SHOT)
 	if tick>=3 and not RenderingServer.frame_post_draw.is_connected(photo) and "--foto" in OS.get_cmdline_user_args():
 		RenderingServer.frame_post_draw.connect(photo,CONNECT_ONE_SHOT)
@@ -129,7 +134,7 @@ func _physics_process(dt):
 				push_error(str("Visita bloqueada ",start))
 				valid = false
 		var rooms_ok=verify_rooms()
-		var map_ok=verify_map() and patios.verify(body) and arcenes.verify(self) and senales.views.size()==16
+		var map_ok=verify_map() and patios.verify(body) and arcenes.verify(self) and riberas.verify(self) and senales.views.size()==16
 		valid = rooms_ok and map_ok and valid and plots.size()==78+regions.build_count and homes==242 and cache.size()==120+Mercado.MODELS.size()+patios.MODELS.size()
 		print("PASEO ",body.position," contact ",body.get_slide_collision_count())
 		quit(0 if spawns.size()==16 and starts.size()==11 and valid else 1)
@@ -230,6 +235,7 @@ func layout_map():
 				if n==4: break
 	regions.build(self)
 	arcenes.build(self)
+	riberas.build(self)
 	streets.join_tiles()
 	print("SPAWNS ",spawns.size()," LOTS ",plots.size())
 	if test:
@@ -253,7 +259,9 @@ func layout_map():
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--parada="): point=int(arg.get_slice("=",1))-1
 	if circuit: point=maxi(0,point)
-	if sign_gallery or "--cartel" in OS.get_cmdline_user_args():
+	if bridges_gallery or "--puente" in OS.get_cmdline_user_args():
+		visit_bridge()
+	elif sign_gallery or "--cartel" in OS.get_cmdline_user_args():
 		visit_sign()
 	elif road_gallery or "--arcen" in OS.get_cmdline_user_args():
 		visit_road()
@@ -859,6 +867,13 @@ func routes_home(item):
 				return false
 	return true
 
+func visit_bridge():
+	riberas.selected=(riberas.selected+1)%riberas.views.size()
+	body.position=riberas.views[riberas.selected]
+	zoom_out=32.
+	island.camera.size=zoom_out
+	title.text="  Puente %d   ·   V siguiente acceso   ·   Z/X zoom" % (1+riberas.selected/2)
+
 func visit_sign():
 	if senales.views.is_empty(): return
 	senales.selected=(senales.selected+1)%senales.views.size()
@@ -882,6 +897,13 @@ func save_sector():
 	image.resize(1280,720,Image.INTERPOLATE_LANCZOS)
 	if "--atlas" in OS.get_cmdline_user_args():
 		quit(image.save_png("user://IslaGeneral.png"))
+		return
+	if bridges_gallery:
+		var saved_bridge=image.save_png("user://Ribera%d.png"%riberas.selected)
+		if saved_bridge!=OK or riberas.selected+1==riberas.views.size(): quit(saved_bridge)
+		else:
+			visit_bridge()
+			tick=0
 		return
 	if sign_gallery:
 		var result_sign=image.save_png("user://Cruce%d.png"%senales.selected)

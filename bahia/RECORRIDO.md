@@ -43,6 +43,14 @@ Los mapas de normales de pradera, roca y hojarasca modifican la iluminación sin
 
 Para comparar barrios, visita la parada 22 con su paseo ajardinado, la 25 con plataformas de madera y la 28 con espacios de carga. Usa G para comprobar la distribución de las tiendas y Z para examinar las superficies.
 
+## Puentes y riberas
+
+Pulsa **V** para alternar entre los diez extremos de los cinco puentes. Usa `-- --puente` para empezar en el primer acceso o `-- --puentes` para guardar las diez capturas en la carpeta de usuario de Godot.
+
+[Puentes](puentes.gd) mantiene las barandas alineadas con las curvas de asfalto. [Riberas](riberas.gd) coloca las señales de advertencia, los vehículos y la escollera. La prueba `--check` comprueba el paso del personaje por el eje y por dos líneas paralelas a 1,25 m. Las rocas y plantas de las orillas son decorativas.
+
+![Acceso al puente](../capturas/BahiaRibera.png)
+
 ## Señalización de los accesos
 
 Pulsa **T** para recorrer 16 entradas de pueblos y avenidas. Usa `-- --cartel` para comenzar en la primera o `-- --carteles` para guardar las vistas en la carpeta de usuario de Godot. **Z** acerca la cámara.

@@ -113,4 +113,25 @@ func run():
 			card.reload=crowd[i].WEAPONS[card.weapon].reload*(1.-j/30.)
 			crowd[i].pose(card,.033,0.,1.47,0.)
 	await shot("reload")
-	quit()
+	for i in 4:
+		cards[i].reload=0.
+		crowd[i].actions.play(["water","food","med","dress"][i])
+		for frame in 18:crowd[i].pose(cards[i],.03,0.,1.47,0.)
+	await shot("actions")
+	for i in 4:
+		var w=crowd[i].wardrobe
+		if not w.wear("lower",w.body_id,w.denim_sample()):failures+=1
+		for frame in 30:crowd[i].pose(cards[i],.04,0.,1.47,0.)
+	cam.size=2.89
+	cam.look_at(Vector3(0,.96,0))
+	await shot("wardrobe")
+	for unit in crowd:unit.wardrobe.remove("lower")
+	cam.size=3.1
+	cam.position=Vector3(3.8,4,6)
+	cam.look_at(Vector3(0,.8,0))
+	for i in 4:
+		crowd[i].position.x=(i-1.5)*1.4
+		crowd[i].actions.sample(crowd[i],["jab","block","open","crawl"][i],.55,1.5)
+	await shot("preview")
+	print("Fallos vestuario ",failures)
+	quit(1 if failures else 0)

@@ -22,6 +22,7 @@ const VIDEO_ROWS=[
 ]
 var graphics
 var video_focus:=0
+var local_body=-1
 var icons={}
 var options=[]
 var hot=""
@@ -255,7 +256,8 @@ func _draw():
 			_txt(x,y+157,"Bahía del Vigía   ·   8 × 8 km   ·   Con bots",23)
 			_btn("bahia","BAHÍA DEL VIGÍA","play",202,true,420)
 			_btn("offline","ENTRENAMIENTO","crosshair",290)
-			_txt(x,y+395,"Partida sin conexión. Al salir se reinicia.",20)
+			_btn("body","PERSONAJE   /   "+["BRUNO","INÉS","DARÍO","VERA"][maxi(local_body,0)],"chevron-right",350,false,420)
+			_txt(x,y+438,"Partida sin conexión. Al salir se reinicia.",20)
 			_btn("home","VOLVER","arrow-left",469)
 		"loading_bay":
 			_eyebrow("SUPERVIVAL   /   PC")

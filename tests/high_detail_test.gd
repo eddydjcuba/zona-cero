@@ -18,7 +18,7 @@ func run():
 			"reload":0.,"weapon":["rifle","pistol","shotgun","rifle"][i]}
 		unit.setup(p,i==0)
 		check(unit.visual!=null,"Malla de alta resolución "+str(i))
-		check(unit.visual.scene_file_path=="res://models/athlete_"+People.IDS[i]+".glb","Base modular "+str(i))
+		check(unit.visual.scene_file_path=="res://models/civil_"+People.IDS[i]+".glb","Base modular "+str(i))
 		check(unit.find_children("*","Skeleton3D",true,false).size()==1,"Un único esqueleto")
 		var clavicle=unit.rig.sk.find_bone("clavicle_l")
 		check(unit.rig.sk.get_bone_global_pose(clavicle).origin.y>1.25,"Clavícula conserva pose de reposo "+str(i))

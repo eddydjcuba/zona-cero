@@ -12,6 +12,11 @@ const SOLE=.118
 var rig=preload("res://human_pose.gd").new()
 var visual:Node3D
 var appearance=-1
+var wardrobe=preload("res://wardrobe.gd").new()
+var actions=preload("res://player_actions.gd").new()
+var fall_time=0.
+var prop:Node3D
+const ITEMS={"food":preload("res://models/held_food.glb"),"water":preload("res://models/held_water.glb"),"med":preload("res://models/drop_med.glb")}
 var online=false
 var _legs:=Node3D.new()
 var _hips=[Node3D.new(),Node3D.new()]
@@ -70,6 +75,7 @@ func setup(p:Dictionary,local:bool):
 			clip.find_child("KneelRear",true,false).position.z])
 		clip.free()
 	People.dress(visual,_infected)
+	wardrobe.bind(visual,People.IDS[appearance],rig.sk)
 	add_child(_legs)
 	add_child(_arms)
 	for i in 2:
@@ -193,6 +199,7 @@ func _move_feet(delta: float, distance: float, run: float) -> void:
 
 func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> void:
 	if not visible: return
+	_arms.visible=true
 	var here := Vector2(position.x,position.z)
 	var travel := here-_last
 	_last = here
@@ -204,8 +211,12 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 		_reset_gait(aim)
 		distance=0
 		speed=0
+	if not _infected:actions.update(p,delta,flash>0.)
+	var bend=actions.weight if actions.current=="loot" else 0.
+	var flinch=actions.weight if actions.current=="hurt" else 0.
+	var occupied=actions.weight if actions.current in ["food","water","med","dress","loot","equip"] else 0.
 	var moving := distance>0.00045 and speed>0.065
-	_crouch=move_toward(_crouch,1.0 if p.get("stance","standing")=="crouched" else 0.0,delta*4.0)
+	_crouch=move_toward(_crouch,1.0 if p.get("stance","standing")=="crouched" else bend*.76,delta*4.0)
 	var sample=_crouch*CROUCH_STEPS
 	var before=mini(int(sample),CROUCH_STEPS-1)
 	var posture=_crouch_samples[before].lerp(_crouch_samples[before+1],sample-before)
@@ -239,7 +250,8 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var bob=cos(cycle*2.+.45)*_weight
 	var rest=(1.-_weight)*(1.-ready)
 	var breath=sin(_clock*2.05+.21*sin(_clock*.73))*(.33+.67*rest)
-	var balance=sin(_clock*1.09)*rest
+	breath+=actions.fatigue*.85*sin(_clock*4.6)
+	var balance=sin(_clock*1.09)*rest+actions.limp*_weight*maxf(0.,sway)*1.85
 	var phase=0.
 	if p.reload>0. and WEAPONS.has(_gun):
 		phase=clampf(1.-p.reload/WEAPONS[_gun].reload,0.,1.)
@@ -249,6 +261,7 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var lag=clampf(angle_difference(aim,_shoulder),-.41,.41)
 	var facing=Basis(Vector3.UP,-aim)
 	var lean=-.012-.025*_weight-.075*run+.025*_kick-_crouch_pitch
+	lean+=.12*flinch-.21*bend-.035*actions.fatigue
 	if _infected:lean-=.19+.068*sway
 	var pelvis=_legs.position+_legs.basis*Vector3(0,.037,.011*balance)
 	var hips=_legs.basis*Basis(Vector3.UP,.122*sway+.013*balance)*Basis(Vector3.RIGHT,.038*sway)*rig.ADAPT
@@ -256,6 +269,7 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var absorb=power*exp(-age*11.)*sin(age*18.)
 	var chest=facing*Basis(Vector3.UP,-lag-counter+.118+.044*absorb)*Basis(Vector3.BACK,lean+.012*breath+.046*absorb)*Basis(Vector3.RIGHT,.041*sway-.016*balance)
 	var head=facing*Basis(Vector3.UP,-.29*lag+.026*balance)*Basis(Vector3.BACK,-.02-.05*run-.24*_reload+.027*absorb-.012*bob)
+	head*=Basis(Vector3.BACK,-.37*bend+.14*flinch+(.17*occupied if actions.current=="water" else 0.))
 	if _infected:head=chest*Basis(Vector3.RIGHT,.112+.074*sway)
 	rig.legs(self,pelvis,hips)
 	rig.torso(pelvis,hips,chest*rig.ADAPT,head*rig.ADAPT)
@@ -267,13 +281,36 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var base=Vector3(.398 if pistol else .286,shoulder_height-(.085 if pistol else .052),.04 if pistol else .118)
 	base.x+=-.043*_kick-.046*_reload-.043*lowered+.036*ready*float(pistol)
 	base.y+=.004*breath-.013*bob-.077*lowered+.036*ready-.069*_reload
+	base.y-=.17*occupied
+	base.z+=.105*occupied
 	base.z+=.018*sway+.025*lowered-.023*_reload+.007*balance
 	_arms.position=pelvis+facing*base
 	var pitch=-.115*(1.-ready)-.39*lowered+.009*breath-.026*bob
+	pitch-=.65*occupied
 	pitch+=_kick*(.20 if pistol else .103)+_reload*(.29-.07*cos(phase*TAU))
 	var cant=-.58*_reload+.033*sway-.24*lowered-.041*absorb
 	_arms.basis=facing*Basis(Vector3.BACK,pitch)*Basis(Vector3.RIGHT,cant)
 	rig.hands(self,facing*rig.ADAPT,_reload,phase)
+	_update_prop(facing)
+
+func _update_prop(facing:Basis):
+	var key=actions.current
+	if prop and (prop.name!=key or actions.weight<.05):
+		prop.free()
+		prop=null
+	if not ITEMS.has(key) or actions.weight<.05:return
+	if not prop:
+		prop=ITEMS[key].instantiate()
+		prop.name=key
+		add_child(prop)
+	var lift=actions.weight
+	var angle=(1.27 if key=="water" else .62)*lift
+	var held=Basis(Vector3.BACK,angle)
+	var offset=Vector3(.056,.026,.043)
+	if key=="med":
+		held=Basis.IDENTITY.scaled(Vector3.ONE*.26)
+		offset=Vector3(.025,.015,0.)
+	prop.transform=Transform3D(facing*held,rig.left_hand+facing*offset)
 
 func _reset_gait(aim:float):
 	_planted.fill(false)

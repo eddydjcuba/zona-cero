@@ -130,6 +130,8 @@ func _choose(key):
 			menu.set_page("connecting")
 			online=true
 			if net.join_server(address,menu.nickname.text,token)!=OK: _failed("No se pudo abrir la conexión.")
+		"body":
+			menu.local_body=(maxi(menu.local_body,0)+1)%4
 		"local":
 			menu.set_page("local")
 		"bahia":
@@ -211,6 +213,7 @@ func _receive(frame:Dictionary,who:int):
 	if not arena:
 		arena=Arena.new()
 		arena.online=online
+		if not online:arena.local_body=menu.local_body
 		if bay_map:
 			arena.local_bay=game
 			hud.local_bay=game
@@ -267,6 +270,8 @@ func _event(e):
 		"message":
 			if e.id==id:
 				if e.text.contains("+"):sound.play_sfx("loot")
+				if e.text.begins_with("+ ") and arena.actors.has(id):
+					arena.actors[id].actions.play("loot")
 				_notify(e.text)
 		"kill":
 			if e.victimId==id:killer=e.killer

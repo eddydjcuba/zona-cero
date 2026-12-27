@@ -12,9 +12,9 @@ La prioridad es Survival en PC. [Battle Royale](studio/BATTLE-ROYALE.md) y Andro
 
 [Comparar con la versión anterior](capturas/Comparar.html) · [Recorrido en Ultra](capturas/Recorrido.mp4)
 
-Los [cuatro supervivientes](capturas/Supervivientes.png) usan un esqueleto por personaje con 53 huesos y dedos articulados en todos los perfiles. `human_pose.gd` anima directamente el cuerpo y las manos. Vera lleva el pelo recogido. [Origen de los rostros](PC/licencias/PersonajesHD.txt) y [base anatómica](PC/licencias/Personajes.txt).
+Los [cuatro supervivientes](capturas/Supervivientes.png) usan un esqueleto por personaje con 53 huesos y dedos articulados en todos los perfiles. `human_pose.gd` anima directamente el cuerpo y las manos. Vera lleva el pelo recogido. [Origen de los civiles](PC/licencias/PersonajesHD.txt) y [esqueleto auxiliar](PC/licencias/Personajes.txt).
 
-La capa deportiva opaca es fija. Hay superficies distintas para torso, brazos, piernas y pies. El [chaleco](capturas/Chalecos.png) es una pieza independiente que sigue al pecho y aparece según la protección del servidor. El inventario general de ropa queda pendiente.
+En **Jugar local** pulsa **Personaje** para alternar entre los cuatro civiles. Cada uno tiene superficies de cabeza, manos, torso, piernas y calzado. [Prueba de sustitución](capturas/RopaCivil.png) y [chalecos](capturas/Chalecos.png). El inventario de prendas queda pendiente.
 
 ## Desarrollo
 
@@ -27,7 +27,7 @@ Abre `project.godot` en [Godot 4.6.3](https://godotengine.org/download/archive/4
 - `menu.gd`, `hud.gd` y `sound.gd` se ocupan de navegación, mapa, indicadores y síntesis de sonido.
 - `art/ZonaCero.blend` contiene los modelos editables. El script original `art/build.py` regenera la escena y los 25 GLB de `models/` con Blender en modo de fondo. Ejecutarlo sustituye esos modelos.
 - `art/arms13.py` regenera las armas equipadas y `art/Equipment.blend` contiene sus fuentes editables.
-- `art/Athletes.blend` contiene las cuatro bases editables. Para regenerar `models/athlete_*.glb` con Blender 4.5.9 ejecuta `blender -b -P art/athletes.py -- CARPETA` desde la raíz. CARPETA debe contener los dos originales indicados en Personajes.txt. El generador toma los rostros de los GLB de trabajo `models/hd_{bruno,ines,dario}.glb` y `art/vera_source.glb`. Las fuentes anteriores se excluyen del juego.
+- Para regenerar los cuatro modelos con Blender 4.5 y Python, descarga los GLB indicados en [el manifiesto](art/civilians.json) y guárdalos como man.glb, female-mechanic.glb, mechanic.glb y woman-in-sweater.glb. Ejecuta `blender -b -P art/civilians.py -- CARPETA` desde la raíz. `art/handheld.py` genera la lata y botella individuales. El esqueleto auxiliar de agachado está en `art/CrouchRig.blend`.
 - `blender -b -P art/carrier.py` genera `art/Carrier.blend` y `models/carrier.glb`.
 - `art/rover.py` y `art/lodge.py` generan el todoterreno y ocho módulos de arquitectura. Los archivos editables se encuentran en `art/Rover.blend` y `art/Lodge.blend`. En el juego, `vehicle.gd` asigna materiales a las piezas y `lodge.gd` monta el tejado de cada lugar.
 - `art/Field.blend` incluye los modelos de entorno de Poly Haven con las texturas empaquetadas. `art/fieldkit.py` los procesa desde los originales glTF 1K y genera `models/field.glb`. Para regenerarlo, descarga cada glTF de la sección de modelos de PolyHaven.txt con sus dependencias en una carpeta de su mismo nombre y llama a Blender con `-b -P art/fieldkit.py -- CARPETA_PADRE`. `field.gd` distribuye la vegetación y las coberturas de forma independiente.

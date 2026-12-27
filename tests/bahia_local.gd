@@ -23,6 +23,8 @@ func check():
 	root.add_child(main)
 	await process_frame
 	main._choose("local")
+	main._choose("body")
+	expect(main.menu.local_body==1,"Selector local")
 	await capture("Menu")
 	await main._choose("bahia")
 	await physics_frame
@@ -35,6 +37,7 @@ func check():
 	var map=main.bay_map
 	var p=sim._players[main.id]
 	expect(sim._players.size()==23 and not main.online and map.integrated,"Partida local")
+	expect(main.arena.actors[main.id].appearance==1,"Modelo elegido en partida")
 	expect(map.rooms.size()==388 and sim._free(sim._pos(p)),"Aparición libre")
 	await process_frame
 	if main.menu.page=="pause": main._resume()
@@ -65,6 +68,9 @@ func check():
 	await process_frame
 	await capture("Interior")
 	sim._damage(p,null,200)
+	main._receive(sim.snapshot(),p.id)
+	main.arena.render(main.state,main.me,.35,p.angle)
+	expect(main.arena.actors[p.id].fall_time>0,"Caída")
 	sim.input(p.id,{"action":"respawn"})
 	expect(p.alive and sim._free(sim._pos(p)),"Reaparición")
 	main._choose("home")

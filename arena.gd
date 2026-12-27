@@ -25,6 +25,7 @@ const ANGLE = 37.0
 const DIR = Vector3(0.56472,0.601815,0.56472)
 var world = World.new()
 var local_bay
+var local_body=-1
 var camera = Camera3D.new()
 var zoom = 14.8
 var smooth_zoom = 14.8
@@ -386,18 +387,34 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 			add_child(actor)
 			actor.position=pos
 			actor.online=online
+			if not online and id==me.id:actor.appearance=local_body
 			actor.setup(p,id==me.id)
 			actor.footfall.connect(_contact.bind(id))
 			materials.shadow(actor,Vector3.ZERO,1.56,1.33,.69)
 			actors[id]=actor
 		var unit=actors[id]
-		unit.visible=p.alive
+		if p.alive:
+			if unit.fall_time>0.:
+				unit.visual.transform=Transform3D.IDENTITY
+				unit._arms.visible=true
+				unit._reset_gait(p.angle)
+				unit.actions.previous.clear()
+				unit.actions.current=""
+			unit.fall_time=0.
+		elif not p.infected:
+			unit.fall_time+=dt
+			var fall=smoothstep(0.,.78,unit.fall_time)
+			var side=Vector3(-sin(p.angle),0,cos(p.angle))
+			unit.visual.transform=Transform3D(Basis(side,fall*1.55),Vector3.UP*.16*fall)
+			unit._arms.visible=false
+			if unit.prop:unit.prop.visible=false
+		unit.visible=p.alive or (not p.infected and unit.fall_time<1.35)
 		var old:Vector3=unit.position
 		var snap=old.distance_squared_to(pos)>3.2
 		unit.position=pos if snap else old.lerp(pos,1-exp(-18*dt))
 		var disp:Vector3=unit.position-old
 		var speed=Vector2(disp.x,disp.z).length()/maxf(.0001,dt)
-		if unit.visible: unit.pose(p,dt,minf(6.3,speed),aim if id==me.id else p.angle,shots.get(id,0.0))
+		if p.alive: unit.pose(p,dt,minf(6.3,speed),aim if id==me.id else p.angle,shots.get(id,0.0))
 		shots[id]=maxf(0,shots.get(id,0)-dt)
 	for id in remaining:
 		actors[id].queue_free()

@@ -172,4 +172,7 @@ func hands(actor,aim:Basis,reload_weight:float,phase:float):
 		release=reload_weight*4.*transfer*(1.-transfer)*.65
 	_flex((.82 if not pistol else .89)-release,1.-.91*smoothstep(.08,.38,age))
 	_arm(1,right,aim,gun.basis*primary)
+	left=actor.actions.reach(self,aim,left)
+	if actor.actions.current in ["food","water","med","dress","loot"]:
+		secondary=secondary.slerp(_palm("_l",Vector3(.7,.65,.2),Vector3.RIGHT),actor.actions.weight)
 	_arm(0,left,aim,gun.basis*secondary)

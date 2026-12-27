@@ -10,8 +10,8 @@ func setup(island):
 			node.visible=false
 	var camera = island.camera
 	var env = camera.environment
-	env.ambient_light_color=Color("c3d1dc")
-	env.ambient_light_energy=0.52
+	env.ambient_light_color=Color("c3d6ec")
+	env.ambient_light_energy=.59
 	var sky = Sky.new()
 	var panorama = PanoramaSkyMaterial.new()
 	panorama.panorama=preload("res://public/materials/autumn_field.hdr")
@@ -23,7 +23,7 @@ func setup(island):
 	quad.mesh=QuadMesh.new()
 	quad.mesh.size=Vector2(2,2)
 	lens.shader=preload("res://optics.gdshader")
-	lens.set_shader_parameter("level",2)
+	lens.set_shader_parameter("level",3)
 	lens.set_shader_parameter("clip_range",camera.far-camera.near)
 	lens.render_priority=-99
 	quad.material_override=lens
@@ -77,7 +77,7 @@ func dress(lot,key,idx,military):
 func lamp(room):
 	var light = OmniLight3D.new()
 	light.position=Vector3(-1.2,2.65,-1.15)
-	light.light_color=Color("ffbe82")
+	light.light_color=Color("ffd3a2")
 	light.light_energy=1.18
 	light.omni_range=5.4
 	room.add_child(light)

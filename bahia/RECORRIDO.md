@@ -35,6 +35,14 @@ Las 376 entradas incluyen 242 viviendas. Los edificios grandes usan interiores a
 
 ![Cultivos y caserío](../capturas/BahiaCultivos.png)
 
+## Luz y materiales del recorrido
+
+La cámara conserva la proyección ortográfica. El sol lateral, el cielo HDR y las sombras de contacto se configuran en `recorrido.gd` y `arte_alfa.gd`. La lente usa la profundidad de pantalla para oscurecer encuentros entre superficies. Su coste depende de la resolución.
+
+Los mapas de normales de pradera, roca y hojarasca modifican la iluminación sin mover el terreno. Las calzadas y los patios usan variaciones de rugosidad, desgaste y grava. La espuma y los reflejos del mar tampoco cambian la altura del agua. La vista general usa menos detalle para mantener legibles las rutas.
+
+Para comparar barrios, visita la parada 22 con su paseo ajardinado, la 25 con plataformas de madera y la 28 con espacios de carga. Usa G para comprobar la distribución de las tiendas y Z para examinar las superficies.
+
 ## Calles comerciales
 
 Usa `-- --parada=51` para comenzar en Mercado central. Los cuadrados azules del atlas corresponden a las paradas 51 a 56. Las paradas 21 a 29 y 42 conservan veinte edificios cada una. Dos de ellos abren a las vías laterales y un paseo atraviesa la manzana entre las dos calles. En las seis avenidas, una tienda orientada hacia la plaza da paso a una calle que gira hacia el aparcamiento. Cada avenida conserva seis viviendas y cuatro comercios.

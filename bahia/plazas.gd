@@ -74,11 +74,36 @@ func plaza(region,game,lot,index,urban):
 	crossings.append(path)
 	game.roads.append(PackedVector2Array([a,b]))
 	var style=Localidad.SQUARES[index+1]
-	# Losas de la plaza y paseo central con dos bandas de adoquines.
+	var garden=index+1 in [22,29,42,53,55]
+	var quay=index+1 in [25,26,54]
+	var depot=index+1 in [21,27,28,51,52]
+	# Las bandas laterales abren un crucero en el jardín, o bahías alternas
+	# de carga en los mercados. El eje de paso siempre mide al menos 4,8 m.
 	for j in 10:
-		game.finish_mesh(lot,Vector3(x,.046,3.55-2.76*j),Vector3(15.6,.06,2.755),style[0],style[1],3.8)
+		var crosswalk=garden and j in [4,5]
+		var surface=Localidad.PAVING if crosswalk else style[0]
+		var tone="c7bea7" if crosswalk else style[1]
+		game.finish_mesh(lot,Vector3(x,.046,3.55-2.76*j),Vector3(15.6,.06,2.755),surface,tone,3.8)
+	var promenade=Localidad.STONE_ROAD if style[0]==Localidad.PAVING else Localidad.PAVING
+	game.finish_mesh(lot,Vector3(x,.078,-8.9),Vector3(4.86,.012,27.6),promenade,"aba799" if depot else "c1baaa",3.3)
 	for edge in [-1,1]:
-		game.finish_mesh(lot,Vector3(x+edge*2.44,.081,-8.9),Vector3(.34,.016,27.6),"concrete_pavement","948b7f",2.0)
+		var offset=edge*side*(2.5 if depot else (1.65 if quay else 0.0))
+		var focus=Vector3(x+edge*5,.11,-9+offset)
+		game.finish_mesh(lot,Vector3(x+edge*2.44,.087,-8.9),Vector3(.34,.016,27.6),"concrete_pavement","948b7f",2.0)
+		if garden:
+			for sign_z in [-1,1]:
+				var bed=focus+Vector3(1.13*edge,.07,sign_z*4.66)
+				game.panel(lot,bed,Vector3(1.6,.21,2.9),"75604c","wood_planks_dirt")
+				game.block(lot,bed,Vector3(1.6,.55,2.9))
+				for i in [-1,0,1]:
+					game.art.field.verge(lot.to_global(bed+Vector3(0,.11,i*.87)),4)
+		elif quay:
+			game.panel(lot,focus-Vector3.UP*.032,Vector3(4.72,.028,6.6),"ae9b85","wood_planks_dirt")
+		elif depot:
+			for sign_z in [-1,1]:
+				game.panel(lot,focus+Vector3(0,-.03,sign_z*3.1),Vector3(4.8,.015,.12),"c7af77","concrete_moss")
+		else:
+			game.finish_mesh(lot,focus-Vector3.UP*.03,Vector3(4.8,.014,5.8),Localidad.STONE_ROAD,"bca584",3.2)
 		for j in 13:
 			var border=Vector3(x+edge*7.84,.06,3.25-j*2.05)
 			game.panel(lot,border,Vector3(.22,.15,2.02),"948872","concrete_moss")
@@ -95,7 +120,7 @@ func plaza(region,game,lot,index,urban):
 			game.island.vegetation.forest.plant(lot,spot,1,.5+.08*k,index+k)
 			game.art.field.verge(lot.to_global(spot+Vector3.UP*.16),3)
 			game.asset(lot,"wooden-park-bench",spot-Vector3(0,0,k*2.36),1.93,-edge*PI/2)
-		Localidad.landmark(game,lot,style[2 if edge==side else 3],Vector3(x+edge*5,.11,-9),edge)
+		Localidad.landmark(game,lot,style[2 if edge==side else 3],focus,edge)
 
 func verify(actor):
 	var passed=0

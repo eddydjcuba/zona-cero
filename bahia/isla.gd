@@ -86,6 +86,8 @@ func _ready() -> void:
 	mat.set_shader_parameter("coast",coast)
 	for surface in ["aerial_grass_rock", "forest_floor", "mossy_rock", "worn_asphalt"]:
 		mat.set_shader_parameter(surface, load("res://public/materials/%s_Diffuse.jpg" % surface))
+	for surface in ["aerial_grass_rock","forest_floor","mossy_rock"]:
+		mat.set_shader_parameter(surface+"_normal",load("res://public/materials/%s_nor_gl.jpg" % surface))
 	preload("res://bahia/rutas.gd").install(mat)
 	mesh.surface_set_material(0, mat)
 	$Relieve.mesh = mesh

@@ -257,10 +257,12 @@ func layout_map():
 	else:
 		visit(0)
 	var sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-37,-52,0)
-	sun.light_energy = 1.14
-	sun.light_color=Color("ffe0bf")
-	sun.shadow_bias=0.025
+	sun.rotation_degrees = Vector3(-33,-28,0)
+	sun.light_energy = 1.32
+	sun.light_color=Color("ffe6cd")
+	sun.shadow_bias=.018
+	sun.shadow_normal_bias=.62
+	sun.light_angular_distance=.52
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 115
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -268,8 +270,9 @@ func layout_map():
 	var env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("d7e4f5")
-	env.ambient_light_energy = 0.46
+	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure=1.08
+	env.tonemap_white=4.0
 	island.camera.environment = env
 
 func prop(parent,key,pos,yaw=0.0):
@@ -386,7 +389,7 @@ func house(v,face,idx,military,count,sector,custom="",paired=false,turn=0):
 		yard(lot,Vector3(0,0,8),Vector2(20,5),true)
 	else:
 		if not turn: streets.pavement(lot,count,paired)
-		if custom.is_empty() and sector<4: regions.avenues.frontage(self,lot,count)
+		if custom.is_empty() and sector<4: regions.avenues.frontage(self,lot,count,sector)
 		if key=="beta":
 			prop(lot,"cone",Vector3(3.8,0,3.47))
 			prop(lot,"cone",Vector3(4.58,0,3.62))
@@ -481,18 +484,36 @@ func yard(lot,pos,size,military):
 		mat.shader = Shader.new()
 		mat.shader.code = """
 shader_type spatial;
-uniform sampler2D grain:source_color,repeat_enable;
+uniform sampler2D grain:source_color,repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D aggregate:source_color,repeat_enable,filter_linear_mipmap;
+uniform bool asphalt;
 varying vec2 coord;
-void vertex(){coord=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;}
+varying vec2 half_size;
+void vertex(){
+	coord=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+	half_size=abs(VERTEX.xz);
+}
 void fragment(){
+	vec2 local=(UV*2.-1.)*half_size;
+	vec2 edge=half_size-abs(local);
 	vec3 c=texture(grain,coord/5.).rgb;
-	vec2 edge=min(UV,1.-UV);
-	ALPHA=smoothstep(0.,0.13,min(edge.x,edge.y)+0.16*(texture(grain,coord/1.5).r-0.36));
-	ALBEDO=c*vec3(0.48,0.53,0.58);
-	ROUGHNESS=0.93;
+	vec3 gravel=texture(aggregate,coord.yx/3.2).rgb;
+	float patch=texture(aggregate,coord/14.).g;
+	float erosion=clamp((patch-.28)*1.6+(gravel.r-.3)*.82,-.32,.5);
+	float margin=min(edge.x,edge.y);
+	ALPHA=smoothstep(-.06,.83,margin+erosion);
+	float wheels=abs(abs(local.y+.08*sin(local.x*.54)+.17*erosion)-.86);
+	float tracks=(1.-smoothstep(.10,.47,wheels))*(1.-smoothstep(3.4,4.6,half_size.y));
+	vec3 base=mix(c*vec3(.62,.68,.72),gravel*.78,asphalt ? .08 : .42);
+	float verge=1.-smoothstep(.1,1.14,margin+erosion);
+	ALBEDO=mix(base,gravel*vec3(.44,.53,.29),verge*.55)*(1.+erosion*.48-tracks*.29);
+	ROUGHNESS=clamp(.87+erosion*.19-tracks*.23,.48,.98);
+	SPECULAR=.19;
 }
 """
 		mat.set_shader_parameter("grain",load("res://bahia/asphalt_02.jpg" if military else "res://bahia/gravel_road.jpg"))
+		mat.set_shader_parameter("aggregate",preload("res://public/materials/mossy_rock_Diffuse.jpg"))
+		mat.set_shader_parameter("asphalt",military)
 		ground_materials[military]=mat
 	ground.material_override=ground_materials[military]
 	ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -665,7 +686,7 @@ func finish_mesh(parent,at,dimensions,style,tint,scale_m=2.4):
 		mat.orm_texture = maps[style].arm
 		mat.normal_enabled = true
 		mat.normal_texture = maps[style].nor_gl
-		mat.normal_scale = 0.6
+		mat.normal_scale = .86
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true
 		mat.uv1_scale = Vector3.ONE/scale_m

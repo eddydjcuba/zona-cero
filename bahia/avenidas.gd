@@ -23,6 +23,13 @@ func avenue(region,game,lot,index,urban):
 	var z=11 if urban else -29
 	var keys=SHOPS.keys()
 	var homes=Localidad.HOMES[index+1]
+	# Mercado continuo, tiendas de esquina o dos grupos separados por viviendas.
+	# La tienda central de cada avenida mantiene la salida a la plaza.
+	var retail_lots=[0,2,4]
+	match index+1:
+		51,55,29,42: retail_lots=[1,2,3]
+		21,26,27,52,54: retail_lots=[0,1,2]
+		22,23,25,56: retail_lots=[2,3,4]
 	var shops=0
 	var dwellings=0
 	for side in [-1,1]:
@@ -31,7 +38,7 @@ func avenue(region,game,lot,index,urban):
 			var key
 			# Las tiendas miran a la cámara desde la acera norte. Los edificios
 			# altos quedan al fondo y la fila sur conserva una silueta baja.
-			var retail=(j in [0,2,4]) if side<0 else (j==index%5)
+			var retail=(j in retail_lots) if side<0 else (j==index%5)
 			if retail:
 				key=keys[(index+shops)%keys.size()]
 				shops+=1
@@ -66,6 +73,8 @@ func avenue(region,game,lot,index,urban):
 
 func streetscape(game,lot,z,index,commercial):
 	var style=Localidad.SQUARES[index+1]
+	var boulevard=index+1 in [22,29,42,53,55]
+	var loading=index+1 in [21,27,28,51,54,56]
 	# Cada acera queda entre el borde del asfalto y la línea de accesos.
 	for side in [-1,1]:
 		var curb=z+side*3.47
@@ -84,7 +93,14 @@ func streetscape(game,lot,z,index,commercial):
 				game.asset(lot,"wooden-park-bench",at,1.85,PI if side>0 else 0)
 			else:
 				game.asset(lot,"red-fire-hydrant",at,.51)
-			if commercial and (j+index)%2==0:
+			if loading and commercial and (j+index)%2==0:
+				# Reservas de descarga junto a la acera. Se respeta el centro de cada portal.
+				for stripe in 5:
+					var mark=Vector3(x+1.35+stripe*.78,.079,z+side*4.56)
+					game.panel(lot,mark,Vector3(.14,.012,1.34),"c7aa65","concrete_moss")
+					lot.get_child(-1).rotation.y=side*.52
+				game.asset(lot,"worn-cardboard-box",at+Vector3(2.5,0,side*.54),.62,.23,false)
+			elif boulevard or (commercial and (j+index)%2==0):
 				var tree=Vector3(x+2.5,.09,z+side*4.4)
 				game.panel(lot,tree,Vector3(1.38,.19,1.23),"78614c","wood_planks_dirt")
 				game.block(lot,tree,Vector3(1.38,1.1,1.23))
@@ -114,12 +130,27 @@ func verify(actor):
 	print("Enlaces entre calles ",connected," / ",links.size())
 	return passed==fronts.size() and connected==20
 
-func frontage(game,lot,index):
+func frontage(game,lot,index,sector):
 	life.frontage(game,lot,index)
-	# Acera modular en los núcleos originales de ciudad y costa.
+	# El paseo de cada núcleo continúa el pavimento de su distrito comercial.
+	var style=Localidad.SQUARES[[54,55,53,56][sector]]
+	var rim=["8e9999","cdbba2","989993","a8977a"][sector]
 	for half in [-1,1]:
-		game.finish_mesh(lot,Vector3(half*4.5,.042,4.22),Vector3(8.96,.06,1.36),"concrete_pavement","b7b0a4",3.6)
-		game.panel(lot,Vector3(half*4.5,.074,4.9),Vector3(8.95,.088,.13),"aaa899")
+		game.finish_mesh(lot,Vector3(half*4.5,.042,4.22),Vector3(8.96,.06,1.36),style[0],style[1],3.6)
+		game.panel(lot,Vector3(half*4.5,.074,4.9),Vector3(8.95,.088,.13),rim,"concrete_moss")
+	var detail=Vector3(-7.1,.106,4.21)
+	match sector:
+		0:
+			game.asset(lot,"wicker-laundry-basket",detail,.74,index*.72,false)
+			game.asset(lot,"worn-cardboard-box",detail+Vector3(.84,0,.14),.51,.15,false)
+		1:
+			game.asset(lot,"potted-snake-plant",detail,.85,index*.49,false)
+		2:
+			if index%3==0:
+				game.asset(lot,"double-arm-street-lamp",detail,3.24,0,false)
+				game.block(lot,detail,Vector3(.25,3,.25))
+		3:
+			game.art.field.verge(lot.to_global(detail),5)
 	if index%2:
 		game.asset(lot,"wooden-park-bench",Vector3(-4.4,.106,4.26),1.72)
 	else:

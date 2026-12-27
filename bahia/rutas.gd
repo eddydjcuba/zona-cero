@@ -117,6 +117,7 @@ static func build(parent: Node3D) -> void:
 		mat.set_shader_parameter("paved",paved)
 		mat.set_shader_parameter("asphalt",preload("res://bahia/asphalt_02.jpg"))
 		mat.set_shader_parameter("gravel",preload("res://bahia/gravel_road.jpg"))
+		mat.set_shader_parameter("relief",preload("res://public/materials/worn_asphalt_nor_gl.jpg") if paved else preload("res://public/materials/mossy_rock_nor_gl.jpg"))
 		road.material_override = mat
 		parent.add_child(road)
 		road.create_trimesh_collision()

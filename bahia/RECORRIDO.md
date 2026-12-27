@@ -43,6 +43,14 @@ Los mapas de normales de pradera, roca y hojarasca modifican la iluminación sin
 
 Para comparar barrios, visita la parada 22 con su paseo ajardinado, la 25 con plataformas de madera y la 28 con espacios de carga. Usa G para comprobar la distribución de las tiendas y Z para examinar las superficies.
 
+## Señalización de los accesos
+
+Pulsa **T** para recorrer 16 entradas de pueblos y avenidas. Usa `-- --cartel` para comenzar en la primera o `-- --carteles` para guardar las vistas en la carpeta de usuario de Godot. **Z** acerca la cámara.
+
+[Señales](senales.gd) calcula los metros desde el eje de la vía a la altura del cartel hasta la parada de visita. Suma los segmentos restantes del ramal y redondea al metro. La flecha indica el sentido de avance en la proyección isométrica. Los carteles verdes corresponden a pueblos y los azules a avenidas. Los límites de 30 en tierra y 60 en asfalto son ambientales.
+
+![Cruce señalizado](../capturas/BahiaCruce.png)
+
 ## Carreteras y caminos rurales
 
 Pulsa **R** para alternar entre cuatro ejemplos de carretera y cuatro de camino rural. Usa `-- --arcen` para empezar en la primera carretera o `-- --arcenes` para guardar ocho vistas en la carpeta de usuario de Godot.

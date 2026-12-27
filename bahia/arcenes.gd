@@ -75,7 +75,10 @@ func build(game):
 					var pole=StaticBody3D.new()
 					game.island.add_child(pole)
 					pole.position=game.flat(sign)
-					game.asset(pole,Street.WARNING,Vector3.UP*.04,.89,atan2(-side*tangent.x,-side*tangent.y),false)
+					if not wreck and signs%3!=0:
+						game.senales.limit(game,pole,60 if paved else 30)
+					else:
+						game.asset(pole,Street.WARNING,Vector3.UP*.04,.89,atan2(-side*tangent.x,-side*tangent.y),false)
 					game.block(pole,Vector3.ZERO,Vector3(.19,2.2,.19))
 					game.art.field.verge(pole.position,2)
 					signs+=1
@@ -93,6 +96,7 @@ func build(game):
 		if j<main.size(): views.append(main[j])
 		if j<rural.size(): views.append(rural[j])
 	blocked.clear()
+	print("Límites de velocidad ",game.senales.limits)
 	print("Arcenes: ",vehicles," vehículos, ",signs," señales, ",patches," grupos de vegetación")
 
 func detail(game,key,batches,layer):

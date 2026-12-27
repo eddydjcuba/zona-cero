@@ -131,6 +131,7 @@ func build(scene):
 		if kind not in ["camp","estacion"] and game.spawns.all(func(a):return a.distance_to(p)>=minf(half.x,55)+45):
 			game.zones.append({"name":entry[0],"x":p.x,"z":p.y,"radius_m":minf(half.x,55),"buildings":game.rooms.size()-before})
 	restore_woods()
+	game.senales.build(game)
 	print("Comarcas ",stops.size()," · edificios nuevos ",build_count)
 	game=null
 

@@ -116,6 +116,7 @@ func _spawn(p,first:bool):
 		super(p,first)
 		return
 	human=p.id
+	p.aiming=false
 	super(p,true)
 	focus=_pos(p)
 
@@ -146,6 +147,38 @@ func _path(origin,goal):
 	var end=Vector2i(origin.move_toward(goal,16.))
 	if not _nav.is_in_boundsv(end) or _nav.is_point_solid(end): return PackedVector2Array()
 	return _nav.get_point_path(Vector2i(origin),end,true)
+
+# Las posturas extendidas solo se envían al visor local. Sin cambios de protocolo.
+func input(id,data:Dictionary):
+	super(id,data)
+	if id==human and _players.has(id) and _players[id].alive:
+		_players[id].intent["aim"]=is_same(data.get("aim"),true)
+
+func _perform(p,action):
+	if p.id==human and action=="prone":
+		p.stance="standing" if p.stance=="prone" else "prone"
+		return
+	super(p,action)
+
+func _move(p,intent,dt):
+	if p.id==human:
+		var aim=intent.get("aim",false)
+		p.aiming=aim
+		if aim or p.stance=="prone":
+			intent=intent.duplicate()
+			intent.sprint=false
+			var speed=3.8 if p.stance!="crouched" else 2.
+			var target=(.57 if aim else .97) if p.stance=="prone" else speed*.65
+			var axis=Vector2(intent.get("dx",0.),intent.get("dy",0.)).limit_length()*target/speed
+			intent.dx=axis.x
+			intent.dy=axis.y
+	super(p,intent,dt)
+
+func snapshot() -> Dictionary:
+	var state=super()
+	for row in state.players:
+		if row.id==human:row.aiming=_players[human].get("aiming",false)
+	return state
 
 func step(dt:float):
 	if _players.has(human): focus=_pos(_players[human])

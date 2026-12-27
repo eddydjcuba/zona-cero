@@ -23,6 +23,7 @@ var pending=""
 var online=false
 var dedicated=false
 var firing=false
+var aiming=false
 var tap=false
 var timer=0.0
 var last_seq=-1
@@ -167,6 +168,7 @@ func _resume():
 func _reset_input():
 	tap=false
 	firing=false
+	aiming=false
 	sticks.clear()
 	touch_move=Vector2.ZERO
 	touch_aim=Vector2.ZERO
@@ -315,9 +317,11 @@ func _unhandled_input(event):
 			if event.keycode==KEY_M:
 				hud.show_map=not hud.show_map
 				_reset_input()
+			elif bay_map and not hud.show_map and event.keycode==KEY_Z:pending="prone"
 			elif not hud.show_map and ACTIONS.has(event.keycode):pending=ACTIONS[event.keycode]
 	if not arena or menu.visible or hud.show_map:return
 	if event is InputEventMouseButton:
+		if bay_map and event.button_index==MOUSE_BUTTON_RIGHT:aiming=event.pressed
 		if event.button_index==MOUSE_BUTTON_LEFT:
 			firing=event.pressed
 			tap=tap or firing
@@ -356,6 +360,7 @@ func _physics_process(dt):
 	if online:
 		net.send_input(cmd)
 	else:
+		if bay_map:cmd["aim"]=control and aiming
 		game.input(id,cmd)
 		game.step(1.0/30)
 		_receive(game.snapshot(),id)

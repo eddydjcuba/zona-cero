@@ -364,7 +364,8 @@ func tracer(e):
 func aim_at(cursor:Vector2,me:Dictionary)->float:
 	var origin=camera.project_ray_origin(cursor)
 	var ray=camera.project_ray_normal(cursor)
-	var dest=origin+ray*((1.16-origin.y)/ray.y)
+	var height=.37 if me.get("stance")=="prone" else (.84 if me.get("stance")=="crouched" else 1.16)
+	var dest=origin+ray*((height-origin.y)/ray.y)
 	var pos=actors[player_id].position if actors.has(player_id) else Vector3(me.x,0,me.y)
 	return atan2(dest.z-pos.z,dest.x-pos.x)
 
@@ -375,6 +376,7 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 	growl_time-=dt
 	var closest=Vector3.ONE*100
 	var remaining=actors.keys()
+	for event in pending_fire:shots[event.id]=.12
 	for p in state.players:
 		var id=p.id
 		var pos=Vector3(p.x,0,p.y)
@@ -421,8 +423,7 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 	# The flash belongs to this rendered pose, after interpolation and recoil.
 	for event in pending_fire:
 		var shooter=actors.get(event.id)
-		if shooter and shooter.visible:
-			shots[event.id]=.12
+		if not shooter:shots.erase(event.id)
 		effects.fire(event,shooter.muzzle() if shooter and shooter.visible else null)
 	pending_fire.clear()
 	var here=actors[me.id].position

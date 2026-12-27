@@ -40,16 +40,31 @@ static func dress(root:Node3D,infected:bool):
 				var idx=IDS.find(root.scene_file_path.get_file().get_basename().trim_prefix("adult_"))
 				if idx>=0:
 					if region in ["head","upper","lower","hands","boots"]:
-						mat.albedo_color=SKIN[idx]
-						mat.normal_scale=.48
-						mat.roughness=.66
-						mat.metallic_specular=.23
+						mat=ShaderMaterial.new()
+						mat.shader=preload("res://dermis.gdshader")
+						mat.set_shader_parameter("complexion",src.albedo_texture)
+						mat.set_shader_parameter("relief",src.normal_texture)
+						mat.set_shader_parameter("tint",SKIN[idx])
+					elif region=="Hair":
+						mat=ShaderMaterial.new()
+						mat.shader=preload("res://strands.gdshader")
+						mat.set_shader_parameter("shade",HAIR[idx])
+						mat.set_shader_parameter("strands",src.albedo_texture)
+					elif region=="Iris":
+						mat.albedo_color=[Color("667353"),Color("553b2d"),Color("463426"),Color("637f79")][idx]
+						mat.roughness=.26
+					elif region=="Cornea":
+						mat.roughness=.095
+						mat.metallic_specular=.64
+					elif region=="Eye":
+						mat.roughness=.32
+						mat.albedo_color=Color("ece6da")
 					elif region in ["Briefs","Binding","Stitch"]:
 						mat.normal_enabled=true
 						mat.normal_texture=preload("res://public/materials/cloth_nor_gl.jpg")
 						mat.normal_scale=.27
 						mat.uv1_scale=Vector3(6,6,1)
-					elif region in ["Hair","Eyebrow","Eyelash"]:
+					elif region in ["Eyebrow","Eyelash"]:
 						mat.albedo_color=HAIR[idx]
 						mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 						mat.alpha_scissor_threshold=.26

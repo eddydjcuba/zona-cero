@@ -55,7 +55,7 @@ func _along(key:String,child:String,p:Vector3,end:Vector3,turn:Basis):
 	var axis=p.direction_to(end)
 	_put(key,p,Basis(Quaternion(rest,axis))*turn)
 
-func legs(actor,pelvis:Vector3,twist:Basis):
+func legs(actor,pelvis:Vector3,twist:Basis,flat:float,crawl:float,facing:Basis):
 	_put("pelvis",pelvis,twist)
 	for i in 2:
 		var side="_l" if i==0 else "_r"
@@ -73,9 +73,20 @@ func legs(actor,pelvis:Vector3,twist:Basis):
 		# En reposo agachado, conservar la rodilla flexionada del IK.
 		var lower=upright.lerp(knee.origin,maxf(actor._weight,actor._crouch))
 		var yaw=actor._legs.basis*ADAPT
+		var foot_turn=ankle.basis*ADAPT
+		if flat>0.:
+			var sign_side=-1. if i==0 else 1.
+			var draw=maxf(0.,crawl*sign_side)
+			var low=pelvis+facing*Vector3(-.81+.23*draw,0.,sign_side*(.144+.102*draw))
+			low.y=.105+.044*draw
+			shoe=shoe.lerp(low,flat)
+			var bent=hip.lerp(shoe,.52)+facing*Vector3(.067*draw,-.043,sign_side*(.051+.24*draw))
+			lower=lower.lerp(bent,flat)
+			yaw=yaw.slerp(twist,flat)
+			foot_turn=foot_turn.slerp(facing*Basis(Vector3.BACK,-1.24+.27*draw)*ADAPT,flat)
 		_along("thigh"+side,"calf"+side,hip,lower,yaw)
 		_along("calf"+side,"foot"+side,lower,shoe,yaw)
-		_put("foot"+side,shoe,ankle.basis*ADAPT)
+		_put("foot"+side,shoe,foot_turn)
 
 func torso(pelvis:Vector3,hips:Basis,chest:Basis,head:Basis):
 	var prev="pelvis"
@@ -115,6 +126,8 @@ func _arm(i:int,wrist:Vector3,forward:Basis,hand_basis:Basis):
 	var d=clampf(length-reach,.045,upper+lower-.002)
 	var line=(upper*upper-lower*lower+d*d)/(2.*d)
 	var pole=forward*Vector3(.55 if i==0 else -.65,-1.,-.23)
+	var brace=1.-smoothstep(.24,.64,shoulder.y)
+	pole=pole.lerp(forward*Vector3(.86 if i==0 else -.86,-.57,-.26),brace)
 	var bend=pole.slide(axis).normalized()
 	var elbow=shoulder+axis*line+bend*sqrt(maxf(.0,upper*upper-line*line))
 	_along(a,b,shoulder,elbow,forward)
@@ -146,6 +159,7 @@ func hands(actor,aim:Basis,reload_weight:float,phase:float):
 		return
 	var pump=actor._gun=="shotgun"
 	var support=(.265 if pump else .235)
+	support-=.062*(1.-actor.aim_mix)*actor._weight
 	if pistol:support=.02
 	var age=actor._since_shot
 	if pump:
@@ -167,7 +181,7 @@ func hands(actor,aim:Basis,reload_weight:float,phase:float):
 		if pump:
 			# Trace the loading port instead of grabbing a rifle magazine.
 			mag=gun*Vector3(.103,-.075+.024*seat,-.033)
-			belt+=aim*Vector3(-.05,.02,.06)
+			belt+=aim*Vector3(-.05,-.012,.06)
 		# Follow the forearm on the way down, then rotate towards the magazine well.
 		var path=Vector3(.65,.60,.55).lerp(Vector3(.15,-.94,.29),reach)
 		var loading=_palm("_l",path,Vector3.RIGHT)
@@ -177,6 +191,10 @@ func hands(actor,aim:Basis,reload_weight:float,phase:float):
 		release=reload_weight*4.*transfer*(1.-transfer)*.65
 	_flex((.82 if not pistol else .89)-release,1.-.91*smoothstep(.08,.38,age))
 	_arm(1,right,aim,gun.basis*primary)
+	if actor.prone_mix>.01:
+		var plant=actor._crawl_drive*(1.-actor.aim_mix)*(1.-reload_weight)*smoothstep(.12,.35,age)
+		var support_point=shoulders[0]+aim*Vector3(.14,-.207,.29+.14*sin(actor._crawl_cycle))
+		left=left.lerp(support_point,plant)
 	left=actor.actions.reach(self,aim,left)
 	if actor.actions.current in ["food","water","med","dress","loot"]:
 		secondary=secondary.slerp(_palm("_l",Vector3(.7,.65,.2),Vector3.RIGHT),actor.actions.weight)

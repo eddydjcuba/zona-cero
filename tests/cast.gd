@@ -84,6 +84,25 @@ func run():
 		tag(["BRUNO","INÉS","DARÍO","VERA"][i],x+55,752,56,"efe6d2")
 	await shot("lineup")
 	labels.visible=false
+	for state in ["aim","crouch","prone","crawl","rise"]:
+		for frame in 24:
+			for i in 4:
+				var a=crowd[i]
+				var p=cards[i]
+				p.aiming=state in ["aim","prone"]
+				p.stance="prone" if state in ["prone","crawl"] else ("crouched" if state=="crouch" else "standing")
+				var speed=.9 if state=="crawl" else 0.
+				a.position.z+=speed/30.
+				a.pose(p,1./30.,speed,1.15,0.)
+		if state in ["prone","crawl"]:
+			cam.position=Vector3(2.7,5.,6.)
+			cam.look_at(Vector3(0,.19,.18))
+			cam.size=3.55
+		await shot(state)
+	cam.position=Vector3(0,1.58,9)
+	cam.look_at(Vector3(0,.97,0))
+	cam.size=2.92
+	for a in crowd:a.position.z=0.
 	for i in 4:
 		cards[i].armor=100
 		crowd[i].pose(cards[i],.033,0.,1.13,0.)
@@ -107,6 +126,18 @@ func run():
 	cam.look_at(Vector3(0,1.36,0))
 	cam.size=1.48
 	await shot("faces")
+	for i in 4:
+		crowd[i].position.x=(i-1.5)*.39
+		crowd[i].actions.sample(crowd[i],"unarmed",.5,1.47)
+		crowd[i]._arms.visible=false
+	cam.size=.89
+	cam.look_at(Vector3(0,1.63,0))
+	await shot("portraits")
+	cam.size=1.48
+	cam.look_at(Vector3(0,1.36,0))
+	for i in 4:
+		crowd[i].position.x=(i-1.5)*.67
+		crowd[i]._arms.visible=true
 	for j in 16:
 		for i in 4:
 			var card=cards[i]

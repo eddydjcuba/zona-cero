@@ -33,6 +33,28 @@ func run():
 			actor.pose(p,1./30.,0.,PI*.5,0.)
 			for foot in actor._feet:highest=maxf(highest,foot.global_position.y)
 		verify(highest>.15 and absf(angle_difference(actor._leg_dir,PI*.5))<.15,"Giro con paso")
+		for gun in ["rifle","pistol","shotgun"]:
+			p.weapon=gun
+			p.aiming=false
+			for frame in 30:actor.pose(p,.033,0.,0.,0.)
+			var low=actor._arms.position.y
+			p.aiming=true
+			for frame in 15:actor.pose(p,.033,0.,0.,0.)
+			verify(actor._arms.position.y>low+.1,"Elevar arma")
+			p.stance="prone"
+			for frame in 30:actor.pose(p,.033,0.,0.,0.)
+			verify(actor.prone_mix==1. and actor.muzzle().y>.18,"Apuntar tumbado")
+			p.aiming=false
+			var hand=actor.rig.left_hand
+			for frame in 16:
+				actor.position.x+=.032
+				actor.pose(p,.033,.97,0.,0.)
+			verify(actor.rig.left_hand.distance_to(hand)>.06,"Brazada")
+			p.stance="standing"
+			for frame in 32:actor.pose(p,.033,0.,0.,0.)
+			verify(actor.prone_mix==0.,"Incorporarse")
+		p.weapon="pistol"
+		actor.pose(p,0.,0.,0.,0.)
 		var trousers=w.denim_sample()
 		verify(not w.wear("lower","otro",trousers),"Rechaza talla incorrecta")
 		verify(not w.wear("lower",w.body_id,ArrayMesh.new()),"Rechaza malla vacía")

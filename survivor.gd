@@ -45,6 +45,11 @@ var _last_aim:=0.
 var _face_channels=[]
 var _blink_time=0.
 var _gaze=0.
+var prone_mix:=0.
+var aim_mix:=0.
+var _crawl_cycle:=0.
+var _crawl_drive:=0.
+var _recoil_side:=0.
 var _last:=Vector2.ZERO
 var _last_armor=false
 var _carrier:Node3D
@@ -217,7 +222,7 @@ func _move_feet(delta: float, distance: float, run: float) -> void:
 		local.x=joint.x+horizontal.x
 		local.z=joint.z+horizontal.y
 		_solve_leg(i,local,roll)
-		if contact:
+		if contact and prone_mix<.15:
 			var point: Vector3 = _feet[i].global_position
 			point.y=global_position.y
 			footfall.emit(point,run>0.45)
@@ -234,6 +239,8 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	if delta<=0 or delta>0.46 or distance>maxf(0.58,delta*10.5):
 		# Una reaparición no es un paso.
 		_reset_gait(aim)
+		prone_mix=1. if p.get("stance")=="prone" else 0.
+		aim_mix=0.
 		distance=0
 		speed=0
 	if not _infected:actions.update(p,delta,flash>0.)
@@ -242,6 +249,13 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var occupied=actions.weight if actions.current in ["food","water","med","dress","loot","equip"] else 0.
 	var moving := distance>0.00045 and speed>0.065
 	_crouch=move_toward(_crouch,1.0 if p.get("stance","standing")=="crouched" else bend*.76,delta*4.0)
+	var prone=p.get("stance")=="prone"
+	prone_mix=move_toward(prone_mix,1. if prone else 0.,delta*(1.56 if prone else 1.31))
+	var flat=smoothstep(0.,1.,prone_mix)
+	var drop=sin(PI*flat)
+	_crawl_cycle=fposmod(_crawl_cycle+distance*flat*TAU/.96,TAU)
+	_crawl_drive=lerpf(_crawl_drive,clampf(speed/.8,0.,1.)*flat,1.-exp(-12.*delta))
+	var crawl=sin(_crawl_cycle)*_crawl_drive
 	var sample=_crouch*CROUCH_STEPS
 	var before=mini(int(sample),CROUCH_STEPS-1)
 	var posture=_crouch_samples[before].lerp(_crouch_samples[before+1],sample-before)
@@ -284,15 +298,23 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	_last_flash=flash
 	var power=1.46 if _gun=="shotgun" else (.91 if _gun=="pistol" else 1.)
 	# Short impulse, followed by the return spring and a small downward overshoot.
+	power*=1.-.13*_crouch-.24*flat
 	var age=_since_shot
 	_kick=power*exp(-age*15.)*(.81*cos(age*25.)+.87*sin(age*25.))
-	var ready=1.-smoothstep(.14,.51,age)
+	var ready=1.-smoothstep(.17,.52,age)
+	var aim_target=1. if p.get("aiming",false) else 0.
+	aim_mix=move_toward(aim_mix,aim_target,delta*(6.2 if aim_target>aim_mix else 3.7))
+	var sight=maxf(smoothstep(0.,1.,aim_mix),ready)
+	var relaxed=(1.-sight)*(1.-occupied)*(1.-flat)*(1.-.8*run)
+	_recoil_side=power*.027*exp(-age*10.)*sin(age*34.)
 	var cycle=_stride*TAU
-	var sway=sin(cycle)*_weight
-	var bob=cos(cycle*2.+.45)*_weight
+	var sway=sin(cycle)*_weight*(1.-flat)
+	var bob=cos(cycle*2.+.45)*_weight*(1.-flat)*(1.-.56*sight)
+	sway*=1.-.52*sight
 	var rest=(1.-_weight)*(1.-ready)
 	var breath=sin(_clock*2.05+.21*sin(_clock*.73))*(.33+.67*rest)
 	breath+=actions.fatigue*.85*sin(_clock*4.6)
+	breath*=1.-.62*sight
 	var balance=sin(_clock*1.09)*rest+actions.limp*_weight*maxf(0.,sway)*1.85
 	var phase=0.
 	if p.reload>0. and WEAPONS.has(_gun):
@@ -312,7 +334,7 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 			var strength=blink if c[2]=="Blink" else maxf(0.,_gaze if c[2]=="LookL" else -_gaze)
 			c[0].set_blend_shape_value(c[1],strength)
 	var facing=Basis(Vector3.UP,-aim)
-	var lean=-.012-.025*_weight-.075*run+.025*_kick-_crouch_pitch
+	var lean=-.012-.032*_weight-.105*run+.025*_kick-_crouch_pitch
 	lean-=_drive+.032*actions.limp*absf(sway)
 	lean+=.12*flinch-.21*bend-.035*actions.fatigue
 	if _infected:lean-=.19+.068*sway
@@ -327,7 +349,17 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var head=facing*Basis(Vector3.UP,-.29*lag+.026*balance)*Basis(Vector3.BACK,-.02-.05*run-.24*_reload+.027*absorb-.012*bob)
 	head*=Basis(Vector3.BACK,-.37*bend+.14*flinch+(.17*occupied if actions.current=="water" else 0.))
 	if _infected:head=chest*Basis(Vector3.RIGHT,.112+.074*sway)
-	rig.legs(self,pelvis,hips)
+	chest*=Basis(Vector3.UP,-.12*sight+.055*relaxed)
+	head*=Basis(Vector3.BACK,-.085*relaxed-.033*sight)
+	head*=Basis(Vector3.RIGHT,-.082*sight)
+	if flat>0.:
+		var low=facing*Basis(Vector3.BACK,-PI*.5)
+		pelvis=pelvis.lerp(facing*Vector3(-.22,.158+.012*absf(crawl),.038*crawl),flat)
+		pelvis.y-=drop*.096
+		hips=hips.slerp(low*Basis(Vector3.UP,.119*crawl)*rig.ADAPT,flat)
+		chest=chest.slerp(low*Basis(Vector3.BACK,.225+.06*sight+.027*breath)*Basis(Vector3.UP,-.125*crawl),flat)
+		head=head.slerp(facing*Basis(Vector3.BACK,-.29-.165*absf(crawl)+.05*sight),flat)
+	rig.legs(self,pelvis,hips,flat,crawl,facing)
 	rig.torso(pelvis,hips,chest*rig.ADAPT,head*rig.ADAPT)
 	if _carrier:
 		_carrier.transform=rig.sk.get_bone_global_pose(rig.bone.spine_03)*rig.bind.spine_03.affine_inverse()
@@ -342,11 +374,20 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	base.z+=.019*sway*run+.055*_turn_bank
 	base.z+=.105*occupied
 	base.z+=.018*sway+.025*lowered-.023*_reload+.007*balance
+	base+=Vector3((.018 if not pistol else -.046)*relaxed,.076*sight-.124*relaxed,-.028*sight+.043*relaxed)
+	base.z+=_recoil_side
+	base.x-=.02*power*exp(-age*20.)
 	_arms.position=pelvis+facing*base
+	if flat>0.:
+		var support=Vector3(.725+.046*crawl-.04*_kick,.265+.062*sight-.03*absf(crawl),.159+.024*crawl)
+		_arms.position=_arms.position.lerp(pelvis+facing*support,flat)
 	var pitch=-.115*(1.-ready)-.39*lowered+.009*breath-.026*bob
-	pitch-=.65*occupied
+	pitch-=.65*occupied+.39*relaxed
+	pitch+=.12*aim_mix*(1.-ready)
+	pitch=lerpf(pitch,-.075*(1.-sight)+.014*crawl,flat)
 	pitch+=_kick*(.20 if pistol else .103)+_reload*(.29-.07*cos(phase*TAU))
-	var cant=(-.38 if _gun=="shotgun" else -.58)*_reload+.033*sway-.24*lowered-.041*absorb
+	var cant=-.21*relaxed+_recoil_side+(-.38 if _gun=="shotgun" else -.58)*_reload+.033*sway-.24*lowered-.041*absorb
+	cant=lerpf(cant,-.14+.09*sight,flat)
 	_arms.basis=facing*Basis(Vector3.BACK,pitch)*Basis(Vector3.RIGHT,cant)
 	rig.hands(self,facing*rig.ADAPT,_reload,phase)
 	_update_prop(facing)
@@ -377,6 +418,8 @@ func _reset_gait(aim:float):
 	_weight=0.
 	_leg_dir=aim
 	_pivot_phase=1.
+	_crawl_drive=0.
+	_crawl_cycle=0.
 	_turn_bank=0.
 	_drive=0.
 	_last_aim=aim

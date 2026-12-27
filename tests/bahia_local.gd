@@ -63,6 +63,36 @@ func check():
 	expect(p.water==water+1,"Recogida")
 	expect(p.guns.pistol.mag==11,"Disparo")
 	expect(p.x>start.x and p.thirst<100,"Movimiento y desgaste")
+	var z=InputEventKey.new()
+	z.keycode=KEY_Z
+	z.pressed=true
+	main._unhandled_input(z)
+	expect(main.pending=="prone","Tecla Z")
+	var right=InputEventMouseButton.new()
+	right.button_index=MOUSE_BUTTON_RIGHT
+	right.pressed=true
+	main._unhandled_input(right)
+	expect(main.aiming,"Apuntado sostenido")
+	sim.input(p.id,{"action":main.pending,"aim":main.aiming})
+	main._reset_input()
+	sim.step(1./30.)
+	expect(not main.aiming and p.stance=="prone" and p.aiming,"Tumbarse y cancelar entrada")
+	var begin=p.x
+	for tick in 15:
+		sim.input(p.id,{"dx":1,"sprint":true})
+		sim.step(1./30.)
+	expect(absf(p.x-begin-.485)<.002 and not p.aiming,"Arrastre sin sprint")
+	sim.input(p.id,{"aim":true,"fire":true})
+	sim.step(1./30.)
+	expect(p.guns.pistol.mag==10 and p.aiming,"Disparo tumbado")
+	main._receive(sim.snapshot(),p.id)
+	for frame in 24:actor.pose(main.me,.033,0.,.25,0.)
+	expect(actor.prone_mix>.99 and actor.aim_mix>.99,"Postura y arma")
+	await capture("Tumbado")
+	for key in ["crouch","crouch","prone","prone"]:
+		sim.input(p.id,{"action":key})
+		sim.step(1./30.)
+	expect(p.stance=="standing","Volver a pie")
 	var room=map.rooms[0]
 	var dir=-room.room.global_basis.z
 	var inside=room.door+dir*(room.z+1.55)

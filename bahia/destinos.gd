@@ -27,7 +27,7 @@ func dock(game,shore,direction):
 			var pos=Vector3(x,-0.35,side*3.82)
 			game.panel(deck,pos,Vector3(0.38,2.15,0.38),"755d47","weathered_plank_siding")
 			game.block(deck,Vector3(x,0,side*3.82),Vector3(0.4,1.5,0.4))
-	game.asset(deck,"fishing-trawler",Vector3(22,-1.08,-7.8),14,PI/2,false)
+	game.ports.pier(game,deck,direction<0)
 	game.art.field.luggage(deck.to_global(Vector3(8,0,2.1)),2)
 	game.block(deck,Vector3(8,0,2.1),Vector3(2.2,2,1.4))
 	game.roads.append(PackedVector2Array([shore,shore+Vector2(direction*34,0)]))
@@ -76,6 +76,7 @@ func build(game):
 	game.asset(yard,"forklift",Vector3(16,0,6),4.1,0.7)
 	for i in 4:
 		game.asset(yard,"shipping-container",Vector3(28+i*5,0,11),4.3)
+	game.ports.freight(game,yard)
 	building(game,port+Vector2(58,-15),9)
 	game.starts.append(yard.to_global(Vector3(7,0,0)))
 	game.starts.append(Vector3(4100,0,5850))

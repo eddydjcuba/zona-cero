@@ -130,6 +130,12 @@ func build(scene):
 		clear_link(elbow,access)
 		if kind not in ["camp","estacion"] and game.spawns.all(func(a):return a.distance_to(p)>=minf(half.x,55)+45):
 			game.zones.append({"name":entry[0],"x":p.x,"z":p.y,"radius_m":minf(half.x,55),"buildings":game.rooms.size()-before})
+	# Los patios portuarios deben quedar libres incluso tras regenerar las arboledas.
+	for deck in game.docks:
+		var west=deck.global_basis.x.x>0
+		var center=deck.to_global(Vector3(-21,0,12) if west else Vector3(-26,0,0))
+		var half=Vector2(13,11) if west else Vector2(27,27)
+		clear_trees(reserve(Vector2(center.x,center.z),half))
 	restore_woods()
 	game.senales.build(game)
 	print("Comarcas ",stops.size()," · edificios nuevos ",build_count)

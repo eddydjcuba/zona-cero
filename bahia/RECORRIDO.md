@@ -43,6 +43,16 @@ Los mapas de normales de pradera, roca y hojarasca modifican la iluminación sin
 
 Para comparar barrios, visita la parada 22 con su paseo ajardinado, la 25 con plataformas de madera y la 28 con espacios de carga. Usa G para comprobar la distribución de las tiendas y Z para examinar las superficies.
 
+## Puerto Viejo y astillero
+
+Pulsa **N** para alternar entre cuatro vistas del astillero y tres de Puerto Viejo. Usa `-- --puerto` para empezar en el muelle del astillero o `-- --puertos` para guardar las siete capturas en la carpeta de usuario de Godot.
+
+[Puertos](puertos.gd) distribuye embarcaciones, marcas de seguridad, defensas y carga. Las embarcaciones y las grúas son ambientales. La prueba `--check` comprueba que el centro de cada casco esté sobre agua y verifica el paso del personaje por el centro y los dos laterales de cada muelle.
+
+![Puerto Viejo](../capturas/BahiaPuertoViejo.png)
+
+![Astillero](../capturas/BahiaAstillero.png)
+
 ## Puentes y riberas
 
 Pulsa **V** para alternar entre los diez extremos de los cinco puentes. Usa `-- --puente` para empezar en el primer acceso o `-- --puentes` para guardar las diez capturas en la carpeta de usuario de Godot.
@@ -169,7 +179,7 @@ godot --headless --path . --script res://tests/isla_test.gd
 godot --path . --script res://bahia/recorrido.gd -- --foto
 ```
 
-El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 132 modelos, los accesos y el retorno de cada exterior. En 242 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera dieciocho vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior17.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
+El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 141 modelos, los accesos y el retorno de cada exterior. En 242 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera dieciocho vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior17.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
 
 Los argumentos opcionales `-- --galeria` y `-- --atlas` guardan las once vistas de los destinos y la carta general en el directorio de usuario de Godot. Para visitar el puente se usa `-- --sector=11`.
 

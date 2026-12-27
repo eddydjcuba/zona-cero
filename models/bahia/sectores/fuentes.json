@@ -1,5 +1,11 @@
 [
   {
+    "model": "40-foot-shipping-container",
+    "source": "https://mint.gg/free-3d-models/40-foot-shipping-container",
+    "license": "CC0",
+    "sha256": "5f3d9789e8fc834825e17ec91823960900bb7ea1c3dcb37517fa234ecd7ebf9e"
+  },
+  {
     "model": "abandoned-brick-house",
     "source": "https://mint.gg/free-3d-models/abandoned-brick-house",
     "license": "CC0",
@@ -294,6 +300,18 @@
     "sha256": "200dafa04ebeae340a0533c9ee15c466f161d39ca782c3c0a670b93d599ec459"
   },
   {
+    "model": "harbor-mooring-bollard",
+    "source": "https://mint.gg/free-3d-models/harbor-mooring-bollard",
+    "license": "CC0",
+    "sha256": "c8241f5963a6b8a4c25088fbae35fe19623a99c63a8c6ff24e70bff8341dc442"
+  },
+  {
+    "model": "harbor-tugboat",
+    "source": "https://mint.gg/free-3d-models/harbor-tugboat",
+    "license": "CC0",
+    "sha256": "b22c6bcbd3a606fe7310549e0ead97e25647707e0e6462946009761f3a9f8c56"
+  },
+  {
     "model": "hardware-store-building",
     "source": "https://mint.gg/free-3d-models/hardware-store-building",
     "license": "CC0",
@@ -366,6 +384,12 @@
     "sha256": "78de04abb51ede3190f6fd49f04da1f8e118238ac1a73e7c391a27fa5d16ef4f"
   },
   {
+    "model": "mobile-crane",
+    "source": "https://mint.gg/free-3d-models/mobile-crane",
+    "license": "CC0",
+    "sha256": "caea53362e8c81db7233c40ac75a51a4a0811a4e2b984d02735ca735915eacc4"
+  },
+  {
     "model": "mountain-chalet",
     "source": "https://mint.gg/free-3d-models/mountain-chalet",
     "license": "CC0",
@@ -382,6 +406,12 @@
     "source": "https://mint.gg/free-3d-models/old-stone-church",
     "license": "CC0",
     "sha256": "846805fae46f1da98141c6cc8d2b61a2154d83b776dc30c7c8da850c952536c2"
+  },
+  {
+    "model": "open-shipping-container",
+    "source": "https://mint.gg/free-3d-models/open-shipping-container",
+    "license": "CC0",
+    "sha256": "c7e1af1d9e9ded1c79b2d1aace63d3484f8ae713aefc67bb54453cdfafed15e0"
   },
   {
     "model": "orange-traffic-cone",
@@ -480,6 +510,12 @@
     "sha256": "687c8e2186f79bab511f8a619eaaa721d8fa9e67cae2868e60040cba6afa325c"
   },
   {
+    "model": "red-navigation-buoy",
+    "source": "https://mint.gg/free-3d-models/red-navigation-buoy",
+    "license": "CC0",
+    "sha256": "87e9e21b730c7b414a6ee6a8c4c55eca9f753bd4c32ac7fab87a768e557426f2"
+  },
+  {
     "model": "red-octagonal-stop-sign",
     "source": "https://mint.gg/free-3d-models/red-octagonal-stop-sign",
     "license": "CC0",
@@ -496,6 +532,12 @@
     "source": "https://mint.gg/free-3d-models/red-wooden-barn",
     "license": "CC0",
     "sha256": "476dfbd7da1c00eaf25854f1f6c9c791364b8ebbad245cad344bd8116345dc4e"
+  },
+  {
+    "model": "rigid-inflatable-boat",
+    "source": "https://mint.gg/free-3d-models/rigid-inflatable-boat",
+    "license": "CC0",
+    "sha256": "2f7f2a98cc7701052366f90b08996367b3382b164d82ddec2c3fb0457ad5b848"
   },
   {
     "model": "round-coffee-table",
@@ -538,6 +580,12 @@
     "source": "https://mint.gg/free-3d-models/shipping-container",
     "license": "CC0",
     "sha256": "d294f1631e839043ae8269a1a5f020c302c2e9a296f76483193d22e54837f580"
+  },
+  {
+    "model": "small-motor-boat",
+    "source": "https://mint.gg/free-3d-models/small-motor-boat",
+    "license": "CC0",
+    "sha256": "f00bf4c652e5fe6d1fc83f07a23fac12b6299610066f0bc4446562b27b03a192"
   },
   {
     "model": "soccer-goal-net",
@@ -652,6 +700,12 @@
     "source": "https://mint.gg/free-3d-models/weathered-metal-watering-can",
     "license": "CC0",
     "sha256": "40a3336cf55bd701420baa70cf3bedc756af9ef70c7651f8292a8ffb5dae3a59"
+  },
+  {
+    "model": "weathered-red-lifebuoy",
+    "source": "https://mint.gg/free-3d-models/weathered-red-lifebuoy",
+    "license": "CC0",
+    "sha256": "17fa7b089ceb8ddc83c59ac4231f4adc0c9431c087451c759cc2a2ac8bcbb4c5"
   },
   {
     "model": "white-ambulance",

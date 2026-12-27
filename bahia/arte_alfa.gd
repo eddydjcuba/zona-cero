@@ -217,6 +217,7 @@ func ground_cell(key):
 			var q=base+Vector3(rng.randfn()*0.45,0.012,rng.randfn()*0.38)
 			layer._tuft(q,rng.randf_range(.15,.51),tone)
 		if i%3==0: layer._fallen(base+Vector3.UP*0.018,7)
+	game.arcenes.detail(game,key,plants,layer)
 	for species in plants:
 		game.island.vegetation.add_batch(group,field.meshes[species],plants[species])
 	layer._commit()

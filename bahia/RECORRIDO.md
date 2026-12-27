@@ -43,6 +43,15 @@ Los mapas de normales de pradera, roca y hojarasca modifican la iluminación sin
 
 Para comparar barrios, visita la parada 22 con su paseo ajardinado, la 25 con plataformas de madera y la 28 con espacios de carga. Usa G para comprobar la distribución de las tiendas y Z para examinar las superficies.
 
+## Carreteras y caminos rurales
+
+Pulsa **R** para alternar entre cuatro ejemplos de carretera y cuatro de camino rural. Usa `-- --arcen` para empezar en la primera carretera o `-- --arcenes` para guardar ocho vistas en la carpeta de usuario de Godot.
+
+[Arcenes](arcenes.gd) sitúa restos de vehículos y señales de advertencia en los márgenes. Los coches y postes tienen colisión. Las piedras, helechos y ortigas son decorativos y se cargan en grupos cerca del personaje. La prueba `--check` comprueba el paso por el centro de la vía en cada emplazamiento.
+
+![Carretera](../capturas/BahiaCarretera.png)
+![Camino rural](../capturas/BahiaCaminoRural.png)
+
 ## Calles comerciales
 
 Usa `-- --parada=51` para comenzar en Mercado central. Los cuadrados azules del atlas corresponden a las paradas 51 a 56. Las paradas 21 a 29 y 42 conservan veinte edificios cada una. Dos de ellos abren a las vías laterales y un paseo atraviesa la manzana entre las dos calles. En las seis avenidas, una tienda orientada hacia la plaza da paso a una calle que gira hacia el aparcamiento. Cada avenida conserva seis viviendas y cuatro comercios.

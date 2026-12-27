@@ -4,6 +4,8 @@ const Localidad=preload("res://bahia/identidades.gd")
 ## Prueba local de distribución. Sin cambios en el servidor ni en main.tscn.
 const ART := "res://models/bahia/sectores/"
 
+var arcenes=preload("res://bahia/arcenes.gd").new()
+var road_gallery="--arcenes" in OS.get_cmdline_user_args()
 var regions=preload("res://bahia/comarcas.gd").new()
 var streets=preload("res://bahia/calles.gd").new()
 var art=preload("res://bahia/arte_alfa.gd").new()
@@ -28,7 +30,7 @@ func _initialize():
 	boot.call_deferred()
 
 func boot():
-	if barrios or circuit or gallery or OS.get_cmdline_user_args().has("--atlas") or OS.get_cmdline_user_args().has("--vista") or OS.get_cmdline_user_args().has("--foto"):
+	if road_gallery or barrios or circuit or gallery or OS.get_cmdline_user_args().has("--atlas") or OS.get_cmdline_user_args().has("--vista") or OS.get_cmdline_user_args().has("--foto"):
 		root.content_scale_mode=Window.CONTENT_SCALE_MODE_VIEWPORT
 		root.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_KEEP
 		root.content_scale_size=Vector2i(1440,810)
@@ -68,6 +70,9 @@ func _physics_process(dt):
 	var browse=int(Input.is_key_pressed(KEY_K))-int(Input.is_key_pressed(KEY_J))
 	if browse and not regions.held: visit_landmark(regions.selected+browse)
 	regions.held=browse!=0
+	var road_key=Input.is_key_pressed(KEY_R)
+	if road_key and not arcenes.held: visit_road()
+	arcenes.held=road_key
 	var jump = Input.is_key_pressed(KEY_H)
 	if jump and not key_held: inspect_room((room_index+1)%rooms.size())
 	key_held = jump
@@ -105,7 +110,7 @@ func _physics_process(dt):
 	if tick%12==0:
 		island.vegetation.update_view(island.center,island.camera)
 	tick+=1
-	if tick==4 and (barrios or circuit or gallery or "--vista" in OS.get_cmdline_user_args()):
+	if tick==4 and (road_gallery or barrios or circuit or gallery or "--vista" in OS.get_cmdline_user_args()):
 		RenderingServer.frame_post_draw.connect(save_sector,CONNECT_ONE_SHOT)
 	if tick>=3 and not RenderingServer.frame_post_draw.is_connected(photo) and "--foto" in OS.get_cmdline_user_args():
 		RenderingServer.frame_post_draw.connect(photo,CONNECT_ONE_SHOT)
@@ -119,7 +124,7 @@ func _physics_process(dt):
 				push_error(str("Visita bloqueada ",start))
 				valid = false
 		var rooms_ok=verify_rooms()
-		var map_ok=verify_map() and patios.verify(body)
+		var map_ok=verify_map() and patios.verify(body) and arcenes.verify(self)
 		valid = rooms_ok and map_ok and valid and plots.size()==78+regions.build_count and homes==242 and cache.size()==120+Mercado.MODELS.size()+patios.MODELS.size()
 		print("PASEO ",body.position," contact ",body.get_slide_collision_count())
 		quit(0 if spawns.size()==16 and starts.size()==11 and valid else 1)
@@ -219,6 +224,7 @@ func layout_map():
 					n+=1
 				if n==4: break
 	regions.build(self)
+	arcenes.build(self)
 	streets.join_tiles()
 	print("SPAWNS ",spawns.size()," LOTS ",plots.size())
 	if test:
@@ -242,7 +248,9 @@ func layout_map():
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--parada="): point=int(arg.get_slice("=",1))-1
 	if circuit: point=maxi(0,point)
-	if barrios:
+	if road_gallery or "--arcen" in OS.get_cmdline_user_args():
+		visit_road()
+	elif barrios:
 		street_camera()
 	elif point>=0:
 		visit_landmark(point)
@@ -844,11 +852,27 @@ func routes_home(item):
 				return false
 	return true
 
+func visit_road():
+	if arcenes.views.is_empty(): return
+	arcenes.selected=(arcenes.selected+1)%arcenes.views.size()
+	var item=arcenes.views[arcenes.selected]
+	body.position=flat(item[0])
+	zoom_out=26. if item[1] else 21.
+	island.camera.size=zoom_out
+	title.text="  %s   ·   R siguiente tramo   ·   Z/X zoom" % ("Carretera" if item[1] else "Camino rural")
+
 func save_sector():
 	var image=root.get_texture().get_image()
 	image.resize(1280,720,Image.INTERPOLATE_LANCZOS)
 	if "--atlas" in OS.get_cmdline_user_args():
 		quit(image.save_png("user://IslaGeneral.png"))
+		return
+	if road_gallery:
+		var saved=image.save_png("user://Arcen%d.png"%arcenes.selected)
+		if saved!=OK or arcenes.selected+1==arcenes.views.size(): quit(saved)
+		else:
+			visit_road()
+			tick=0
 		return
 	if barrios:
 		var error=image.save_png("user://Barrio%d.png"%TOUR[streets_view])

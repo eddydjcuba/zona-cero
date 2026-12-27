@@ -42,12 +42,12 @@ func reach(armature,forward:Basis,hand:Vector3)->Vector3:
 	match current:
 		"water","food":
 			var mouth=armature.sk.get_bone_global_pose(armature.bone.head).origin*armature.scale_factor
-			var tilt=.04*sin(phase*TAU*2.) if current=="food" else .08*phase
-			target=mouth+forward*Vector3(.055,-.085+tilt,.205)
+			var tilt=.016*sin(phase*TAU*2.) if current=="food" else .048*phase
+			target=mouth+forward*Vector3(.055,-.071+tilt,.19)
 		"med":
 			target=armature.right_hand+forward*Vector3(.014,.055+.018*sin(phase*TAU*4.),-.13)
 		"loot":
-			target=chest+forward*Vector3(.04,-.45,.27)
+			target=chest+forward*Vector3(.04,-.455+.11*smoothstep(.43,.77,phase),.26+.08*sin(phase*PI))
 		"dress":
 			target=chest+forward*Vector3(-.14,-.17+.11*cos(phase*TAU),.21)
 	return hand.lerp(target,weight)
@@ -55,7 +55,7 @@ func reach(armature,forward:Basis,hand:Vector3)->Vector3:
 ## Sample optional full-body clips on a live rig after its regular pose.
 ## The future simulation supplies normalized time. No hit or inventory event here.
 const CLIPS=["guard","jab","heavy","push","block","open","bandage","change","unarmed",
-	"hit_front","hit_side","hit_back","prone","crawl","rise","unconscious","wake"]
+	"hit_front","hit_side","hit_back","prone","crawl","rise","unconscious","wake","fall"]
 
 func sample(actor,key:String,t:float,yaw:float):
 	if key not in CLIPS:return false
@@ -71,7 +71,7 @@ func sample(actor,key:String,t:float,yaw:float):
 	var tilt=0.
 	var flat=0.
 	var crawl=0.
-	var back=key in ["unconscious","wake"]
+	var back=key in ["unconscious","wake","fall"]
 	match key:
 		"jab":
 			reach=impact
@@ -89,6 +89,11 @@ func sample(actor,key:String,t:float,yaw:float):
 		"hit_front":tilt=.26*impact
 		"hit_back":tilt=-.34*impact
 		"hit_side":twist=-.62*impact
+		"fall":
+			flat=smoothstep(.12,.89,t)
+			down=.18*sin(PI*smoothstep(0.,.69,t))
+			tilt=-.23*sin(PI*smoothstep(0.,.62,t))+.085*sin(PI*smoothstep(.74,1.,t))
+			twist=.18*sin(PI*t)
 		"prone","unconscious":flat=smoothstep(.04,.94,t)
 		"crawl":
 			flat=1.
@@ -104,7 +109,10 @@ func sample(actor,key:String,t:float,yaw:float):
 	var head=hips*Basis(Vector3.BACK,.42*flat if not back else -.07*flat)
 	rig._put("pelvis",pelvis,hips*rig.ADAPT)
 	rig.torso(pelvis,hips*rig.ADAPT,chest*rig.ADAPT,head*rig.ADAPT)
-	rig._flex(.86,.85)
+	if actor._carrier:
+		actor._carrier.transform=rig.sk.get_bone_global_pose(rig.bone.spine_03)*rig.bind.spine_03.affine_inverse()
+	var grip=lerpf(.86,.25,flat) if back else .86
+	rig._flex(grip,grip)
 	for i in 2:
 		var suffix="_l" if i==0 else "_r"
 		var side=-1. if i==0 else 1.
@@ -113,6 +121,8 @@ func sample(actor,key:String,t:float,yaw:float):
 		foot.y=lerpf(rig._rest("foot"+suffix).y,.126,flat)
 		foot+=facing*Vector3(.12*maxf(0.,side*crawl),.046*absf(crawl),.045*side*flat)
 		var knee=hip.lerp(foot,.5)+facing*Vector3(.035+down*.84,.035*flat,side*(.035*flat+.14*maxf(0.,side*crawl)))
+		if key=="fall":
+			knee+=facing*Vector3(.08*down,.16*sin(PI*flat)+.039*flat,side*.053*flat)
 		rig._along("thigh"+suffix,"calf"+suffix,hip,knee,hips*rig.ADAPT)
 		rig._along("calf"+suffix,"foot"+suffix,knee,foot,hips*rig.ADAPT)
 		rig._put("foot"+suffix,foot,facing*Basis(Vector3.BACK,pitch*.76)*rig.ADAPT)
@@ -124,9 +134,15 @@ func sample(actor,key:String,t:float,yaw:float):
 		if key=="open":offset=Vector3(.23,-.38+.13*smoothstep(.4,.75,t),side*.028)
 		if key=="change":offset=Vector3(.13,-.18+.22*cycle,-side*.16)
 		if key=="bandage":offset=Vector3(.23,-.15+.035*cycle,-side*.18)
+		if key=="guard":offset+=Vector3(.02*cycle,.023*cos(TAU*t),0.)
+		if key=="block":offset=Vector3(.2,.04,0.).lerp(offset,impact)
+		if key=="jab" and i==1:offset.z-=.04*impact
+		if key=="push":offset.y-=.055*impact
 		if flat>0.:
 			var ground=Vector3(.25+.16*crawl*side,-.075,side*.14)
-			if back:ground=Vector3(.32,-.065,side*.22)
+			if back:
+				ground=Vector3(.32,-.065,side*.22)
+				if key=="fall":ground+=Vector3(-.075*side,.23*sin(PI*flat),side*.12)
 			offset=offset.lerp(ground,flat)
 		var target=rig.shoulders[i]+facing*offset
 		rig._arm(i,target,facing*rig.ADAPT,facing*rig._palm(suffix,Vector3(1,.1,0),Vector3.UP))

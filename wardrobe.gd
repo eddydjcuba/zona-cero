@@ -5,6 +5,7 @@ var body_id:String
 var skeleton:Skeleton3D
 var regions={}
 var worn={}
+var fitted={}
 var hidden=StandardMaterial3D.new()
 
 func bind(model:Node3D,body:String,sk:Skeleton3D):
@@ -14,6 +15,11 @@ func bind(model:Node3D,body:String,sk:Skeleton3D):
 	hidden.albedo_color=Color.TRANSPARENT
 	hidden.alpha_scissor_threshold=.5
 	for part in model.find_children("*","MeshInstance3D",true,false):
+		if part.name.begins_with("Cloth_"):
+			var slot="lower" if "jeans" in part.name else "upper"
+			fitted[slot]=part.mesh
+			part.hide()
+			continue
 		for i in part.mesh.get_surface_count():
 			var mat=part.get_active_material(i)
 			var region=part.mesh.surface_get_material(i).resource_name.get_slice("_",0)
@@ -44,19 +50,39 @@ func wear(slot:String,body:String,garment:ArrayMesh)->bool:
 	source.add_sibling(piece)
 	piece.transform=source.transform
 	piece.skeleton=piece.get_path_to(skeleton)
-	region[0].set_surface_override_material(region[1],hidden)
+	if slot!="upper":
+		region[0].set_surface_override_material(region[1],hidden)
 	worn[slot]=piece
 	return true
 
+func equip_fitted(slot:String)->bool:
+	if not fitted.has(slot):return false
+	var mesh=fitted[slot]
+	if slot=="lower":
+		mesh=denim_sample()
+	else:
+		mesh=mesh.duplicate()
+		var fabric=mesh.surface_get_material(0).duplicate()
+		fabric.normal_enabled=true
+		fabric.normal_texture=preload("res://public/materials/cloth_nor_gl.jpg")
+		fabric.normal_scale=.44
+		fabric.roughness=.92
+		fabric.metallic_specular=.18
+		fabric.uv1_scale=Vector3(5,5,1)
+		fabric.cull_mode=BaseMaterial3D.CULL_DISABLED
+		fabric.albedo_color={"bruno":Color("586052"),"ines":Color("76483a"),"dario":Color("414d58"),"vera":Color("665744")}[body_id]
+		mesh.surface_set_material(0,fabric)
+	return wear(slot,body_id,mesh)
+
 func denim_sample()->ArrayMesh:
-	var r=regions.lower
-	var mesh=ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,r[0].mesh.surface_get_arrays(r[1]))
+	if not fitted.has("lower"):return null
+	var mesh=fitted.lower.duplicate()
 	var cloth=StandardMaterial3D.new()
 	cloth.albedo_texture=preload("res://public/materials/denim_diff.jpg")
 	cloth.normal_enabled=true
 	cloth.normal_texture=preload("res://public/materials/denim_nor_gl.jpg")
 	cloth.normal_scale=.36
-	cloth.uv1_scale=Vector3(8,8,1)
+	cloth.uv1_scale=Vector3(4,4,1)
+	cloth.albedo_color=Color("8494a6")
 	mesh.surface_set_material(0,cloth)
 	return mesh

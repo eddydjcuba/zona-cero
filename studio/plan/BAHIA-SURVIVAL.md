@@ -1,6 +1,6 @@
 # Bahía del Vigía · personajes, criaturas y cajas
 
-Propuesta de dirección para Survival. El mapa integrado usa cuatro civiles nuevos. Mantiene infectados y suministros sueltos. Este documento define la siguiente producción. Los valores de equilibrio son iniciales. No cierra tareas de la [cola](PLAN.md).
+Propuesta de dirección para Survival. Los jugadores usan cuatro bases adultas. Los bots siguen con sus apariencias anteriores. Mantiene infectados y suministros sueltos. Este documento define la siguiente producción. Los valores de equilibrio son iniciales. No cierra tareas de la [cola](PLAN.md).
 
 ## 1 · Jugadores
 
@@ -19,7 +19,8 @@ Revisar cada cuerpo de frente, perfil y espalda y en cámara isométrica a ambos
 ### Estado del primer pase en PC
 
 - [Vídeo de movimiento](../../capturas/Civiles.mp4) y [elenco](../../capturas/Supervivientes.png). La elección de personaje es local. El esqueleto de 53 huesos usa las poses procedurales de Zona Cero y el clip de agachado. La simulación conserva el control del inventario y del daño.
-- Las mallas se distribuyen vestidas. El vestuario admite sustituir torso, piernas, manos, cabeza y calzado por piezas de la misma talla con el mismo orden de huesos. La prueba de tejido reutiliza la geometría del pantalón. No hay todavía catálogo de prendas, base en ropa interior ni pelo independiente.
+- Los jugadores empiezan con ropa interior opaca integrada en la malla y pelo independiente. Chaqueta y vaqueros tienen geometría propia ajustada a cada cuerpo. El banco de pruebas usa `equip_fitted("upper")` y `equip_fitted("lower")`. Retirar una prenda devuelve el aspecto anterior. El inventario y las cajas de botín todavía no conceden estas prendas.
+- Las pruebas de animación verifican el giro con pasos, la mirada y el parpadeo, las acciones con prendas y su retirada. La caída usa el esqueleto articulado y conserva la simulación de muerte vigente.
 - En partida se ven desplazamiento, postura agachada, fatiga, reacción a heridas, caída, recogida, consumo, uso de botiquín, cambio de arma, fuego y recarga. Las poses de guardia, contacto, vendaje, apertura, cambio de prenda, reptación y pérdida de conciencia solo se muestrean en el banco de animaciones. No activan acciones nuevas en la simulación.
 - Ejecutar `godot --headless --path . --script res://tests/civilians.gd` y `godot --path . --script res://tests/cast.gd`. Repetir las pruebas de marcha, detalle, agachado, gráficos y partida local antes de promover un cambio.
 - Etapa abierta. Revisar agarres y recortes de ropa en primer plano, transiciones de los prototipos, proporciones y realismo facial. No avanzar a criaturas sin revisión integrada.

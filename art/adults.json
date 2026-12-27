@@ -1,0 +1,19 @@
+{
+  "base": "https://raw.githubusercontent.com/kblood/CharacterCreator/e41b9b4368fe923ea2d83e4e635b898ce233d815/output/",
+  "license": "CC0-1.0",
+  "skin_packs": "https://files.makehumancommunity.org/asset_packs/{pack}/{pack}_cc0.zip",
+  "sha256": {
+    "base_body.glb": "78ea83dad424174bff8ea9fc58e860cdc386e97e7b3e92adcf603794f4e1e7c2",
+    "hair_short02.glb": "eb341c197acf3948dac1f41f7722e9dad31018149541504a13ebcc8b6aa9d5aa",
+    "clothing_jeans.glb": "dac0e90aba219415e895eed0e471c0a9aab6b53f8870be1f8dfd41cd89c25d11",
+    "clothing_jacket.glb": "22c489abb90fa3af3381948a91016ae2fa5dc5ab1c1152721527ac74c70e9dbd",
+    "skins02/skins/toigo_light_skin_male_freckles/young_lightskinned_male_diffuse_Freckles.png": "32d33fab52bda1b6bc8cd134bb34f2980a77d2b51c9f048e8ea00c861b4da604",
+    "hair_ponytail01.glb": "944efb6fb4bc223017697d4838ba27ec95c58866f2c98eac661e32f50467ebed",
+    "skins01/skins/onlytheghosts_young_eurasian_female/young_eurasian_female_diffuse.png": "e4547a04bab2244d8ec6bcb1d239f4cddb83f145d4ce2a5c7734ec514c8bebcf",
+    "hair_short04.glb": "ee2b27b2a004297ed5150edb7f6dc321e22cb87a30b5b7dcea582e1cf4789598",
+    "skins02/skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png": "5130c59aa53fa92044030c6b1c94d8627cddc4fc2512608cbe0bc4380f5198b9",
+    "hair_braid01.glb": "ff1bb5c33a0ae9f172a2fa44b9dab8ea4c48760ad41d744ad09732814bf370eb",
+    "skins01/skins/callharvey3d_midtoned_female/harvey_midtoned_female_diffuse.png": "dd0e953bb1ec3eee3d4956853599372c8faf5ba69982f0b4c3cc220b70cb0be0",
+    "base_body.joints.json": "47c40fcaeb9f089f0f32ba781e2a0ac7d7a925a47b6db3c46102f0091a53a839"
+  }
+}

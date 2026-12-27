@@ -164,10 +164,15 @@ func hands(actor,aim:Basis,reload_weight:float,phase:float):
 		var seat=smoothstep(.63,.71,phase)-smoothstep(.71,.77,phase)
 		var mag=gun*Vector3(-.052 if pistol else .047,(-.112 if pistol else -.149)+.026*seat,-.049)
 		var belt=actor._legs.position+aim*Vector3(.21,.048,.14)
+		if pump:
+			# Trace the loading port instead of grabbing a rifle magazine.
+			mag=gun*Vector3(.103,-.075+.024*seat,-.033)
+			belt+=aim*Vector3(-.05,.02,.06)
 		# Follow the forearm on the way down, then rotate towards the magazine well.
 		var path=Vector3(.65,.60,.55).lerp(Vector3(.15,-.94,.29),reach)
 		var loading=_palm("_l",path,Vector3.RIGHT)
-		left=left.lerp(mag.lerp(belt,reach),transfer*reload_weight)
+		var arc=mag.lerp(belt,reach)+aim*Vector3(.071,.026,.051)*sin(reach*PI)
+		left=left.lerp(arc,transfer*reload_weight)
 		secondary=secondary.slerp(loading,transfer*reload_weight)
 		release=reload_weight*4.*transfer*(1.-transfer)*.65
 	_flex((.82 if not pistol else .89)-release,1.-.91*smoothstep(.08,.38,age))

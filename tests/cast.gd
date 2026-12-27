@@ -120,12 +120,21 @@ func run():
 	await shot("actions")
 	for i in 4:
 		var w=crowd[i].wardrobe
-		if not w.wear("lower",w.body_id,w.denim_sample()):failures+=1
+		if not w.equip_fitted("lower") or not w.equip_fitted("upper"):failures+=1
 		for frame in 30:crowd[i].pose(cards[i],.04,0.,1.47,0.)
 	cam.size=2.89
 	cam.look_at(Vector3(0,.96,0))
 	await shot("wardrobe")
-	for unit in crowd:unit.wardrobe.remove("lower")
+	for i in 4:
+		cards[i].stance="crouched"
+		for j in 12:crowd[i].pose(cards[i],.033,0.,1.17,0.)
+	await shot("outfit_crouch")
+	for i in 4:
+		cards[i].stance="standing"
+		for j in 15:crowd[i].pose(cards[i],.033,0.,1.17,0.)
+	for unit in crowd:
+		unit.wardrobe.remove("lower")
+		unit.wardrobe.remove("upper")
 	cam.size=3.1
 	cam.position=Vector3(3.8,4,6)
 	cam.look_at(Vector3(0,.8,0))
@@ -133,5 +142,9 @@ func run():
 		crowd[i].position.x=(i-1.5)*1.4
 		crowd[i].actions.sample(crowd[i],["jab","block","open","crawl"][i],.55,1.5)
 	await shot("preview")
+	for i in 4:
+		var actor=crowd[i]
+		actor.actions.sample(actor,"fall",.15+i*.28,1.5)
+	await shot("fall")
 	print("Fallos vestuario ",failures)
 	quit(1 if failures else 0)

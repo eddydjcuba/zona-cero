@@ -2,7 +2,11 @@ extends RefCounted
 ## A roster of interchangeable appearances. Network identity, hit boxes and inventory
 ## stay entirely in the simulation. Explicit previews are local to training.
 const IDS=["bruno","ines","dario","vera"]
-const HEIGHT=[1.,1.,1.,1.]
+const HEIGHT=[1.093,1.04,1.074,1.053]
+const PLAYERS=[preload("res://models/adult_bruno.glb"),preload("res://models/adult_ines.glb"),
+	preload("res://models/adult_dario.glb"),preload("res://models/adult_vera.glb")]
+const SKIN=[Color("fff8f1"),Color("fff7ee"),Color("fff9ee"),Color("fff6ec")]
+const HAIR=[Color("392b24"),Color("312423"),Color("534b43"),Color("653d2c")]
 const HIGH_DETAIL=[preload("res://models/civil_bruno.glb"),preload("res://models/civil_ines.glb"),
 	preload("res://models/civil_dario.glb"),preload("res://models/civil_vera.glb")]
 const PROPS={"pistol":preload("res://models/held_pistol.glb"),
@@ -32,6 +36,25 @@ static func dress(root:Node3D,infected:bool):
 				mat.metallic_specular=.27
 				mat.roughness=.88
 				mat.normal_scale=.9
+				var region=src.resource_name.get_slice("_",0)
+				var idx=IDS.find(root.scene_file_path.get_file().get_basename().trim_prefix("adult_"))
+				if idx>=0:
+					if region in ["head","upper","lower","hands","boots"]:
+						mat.albedo_color=SKIN[idx]
+						mat.normal_scale=.48
+						mat.roughness=.66
+						mat.metallic_specular=.23
+					elif region in ["Briefs","Binding","Stitch"]:
+						mat.normal_enabled=true
+						mat.normal_texture=preload("res://public/materials/cloth_nor_gl.jpg")
+						mat.normal_scale=.27
+						mat.uv1_scale=Vector3(6,6,1)
+					elif region in ["Hair","Eyebrow","Eyelash"]:
+						mat.albedo_color=HAIR[idx]
+						mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+						mat.alpha_scissor_threshold=.26
+					elif region=="Cloth":
+						mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 				if infected:mat.albedo_color*=Color("9ea68c")
 				materials[key]=mat
 			node.set_surface_override_material(i,materials[key])

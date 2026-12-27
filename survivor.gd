@@ -36,6 +36,15 @@ var _gun:=""
 var _clock:=0.
 var _stride:=0.
 var _leg_dir:=0.
+var _pivot_phase:=1.
+var _pivot_delta:=0.
+var _pivot_start:=0.
+var _drive:=0.
+var _turn_bank:=0.
+var _last_aim:=0.
+var _face_channels=[]
+var _blink_time=0.
+var _gaze=0.
 var _last:=Vector2.ZERO
 var _last_armor=false
 var _carrier:Node3D
@@ -52,9 +61,16 @@ func setup(p:Dictionary,local:bool):
 	_last=Vector2(position.x,position.z)
 	_motion=Vector2.from_angle(p.angle)
 	if appearance<0:appearance=People.index_for(p,local,online)
-	visual=People.HIGH_DETAIL[appearance].instantiate()
+	var player_body=not p.bot and not _infected
+	visual=(People.PLAYERS if player_body else People.HIGH_DETAIL)[appearance].instantiate()
 	add_child(visual)
-	rig.attach(visual,People.HEIGHT[appearance])
+	rig.attach(visual,People.HEIGHT[appearance] if player_body else 1.)
+	if player_body:
+		_blink_time=1.2+appearance*.67
+		for mesh in visual.find_children("*","MeshInstance3D",true,false):
+			for index in mesh.get_blend_shape_count():
+				var channel=mesh.mesh.get_blend_shape_name(index)
+				if channel in ["Blink","LookL","LookR"]:_face_channels.append([mesh,index,channel])
 	if _crouch_samples.is_empty():
 		# Muestrear una vez el clip de Blender y liberar su rig auxiliar.
 		var clip:Node3D=CROUCH_CLIP.instantiate()
@@ -156,6 +172,14 @@ func _move_feet(delta: float, distance: float, run: float) -> void:
 		var direction := -1.0 if i==0 else 1.0
 		var neutral := position+_legs.basis*Vector3(-0.031*direction,0,0.117*direction)
 		var target := neutral
+		var turn_lift:=0.
+		if _pivot_phase<1.:
+			# The leading foot pivots first, then the trailing one catches up.
+			var lead=(i==1)==(_pivot_delta>0.)
+			var u=clampf(_pivot_phase*2.-(0. if lead else 1.),0.,1.)
+			var turn=_pivot_start+_pivot_delta*smoothstep(0.,1.,u)
+			neutral=position+Basis(Vector3.UP,-turn)*Vector3(-.031*direction,0,.117*direction)
+			turn_lift=.054*sin(PI*u)*(1.-_crouch*.62)
 		var roll := 0.0
 		var swing := 0.0
 		var contact := phase<advance and _weight>0.28 and _pace>0.45
@@ -184,7 +208,8 @@ func _move_feet(delta: float, distance: float, run: float) -> void:
 		local.z=direction*maxf(0.092,local.z*direction)
 		# Al retroceder la punta llega primero. En lateral la suela cae plana.
 		roll *= axis.dot(_legs.basis.x)
-		var lift := swing*(0.109+run*0.147)
+		var lift := swing*(.108+run*.136)*(1.-.38*_crouch)+turn_lift
+		if i==1:lift*=1.-actions.limp*.27
 		local.y=SOLE*cos(roll)+absf(sin(roll))*(0.107 if roll>0 else 0.232)+lift-up
 		var horizontal := Vector2(local.x-joint.x,local.z-joint.z)
 		var radius := sqrt(maxf(0.001,pow(THIGH+SHIN-0.002,2)-local.y*local.y))
@@ -220,10 +245,12 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var sample=_crouch*CROUCH_STEPS
 	var before=mini(int(sample),CROUCH_STEPS-1)
 	var posture=_crouch_samples[before].lerp(_crouch_samples[before+1],sample-before)
-	_crouch_drop=posture.x
+	var ease=smoothstep(0.,1.,_crouch)
+	_crouch_drop=lerpf(posture.x,_crouch_samples[-1].x*ease,.34)
 	_crouch_pitch=posture.y
 	if moving:
 		_motion=travel.normalized()
+	var prior_speed=_pace
 	_pace=lerpf(_pace,clampf(speed,0,6.3) if moving else 0.0,1-exp(-delta*15.0))
 	var run := smoothstep(4.05,5.65,_pace)
 	_weight=lerpf(_weight,smoothstep(0.15,1.65,_pace),1-exp(-delta*20.0))
@@ -231,7 +258,22 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	# Mezclar hacia atrás sin dar media vuelta al cambiar de dirección.
 	var split := relative * (1.0-smoothstep(1.05,PI,absf(relative)))
 	var yaw := aim+split*_weight
-	_leg_dir=lerp_angle(_leg_dir,yaw,1-exp(-delta*16.0))
+	var angular=clampf(angle_difference(_last_aim,aim)/maxf(delta,.001),-4.,4.)
+	_last_aim=aim
+	_turn_bank=lerpf(_turn_bank,angular*.019*_weight,1.-exp(-delta*10.))
+	_drive=lerpf(_drive,clampf((_pace-prior_speed)/maxf(delta,.001),-12.,12.)*.007,1.-exp(-delta*8.))
+	if moving or _weight>.06 or _infected:
+		_pivot_phase=1.
+		_leg_dir=lerp_angle(_leg_dir,yaw,1-exp(-delta*16.0))
+	else:
+		var error=angle_difference(_leg_dir,aim)
+		if _pivot_phase>=1. and absf(error)>.51:
+			_pivot_start=_leg_dir
+			_pivot_delta=clampf(error,-1.48,1.48)
+			_pivot_phase=0.
+		if _pivot_phase<1.:
+			_pivot_phase=minf(1.,_pivot_phase+delta/(.29+.11*_crouch))
+			_leg_dir=_pivot_start+_pivot_delta*smoothstep(0.,1.,_pivot_phase)
 	_legs.rotation.y=-_leg_dir
 	_move_feet(delta,distance if moving else 0.0,run)
 	_clock+=delta
@@ -259,15 +301,29 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	_reload=lerpf(_reload,reload_target,1.-exp(-26.*delta))
 	_shoulder=lerp_angle(_shoulder,aim,1.-exp(-delta*24.))
 	var lag=clampf(angle_difference(aim,_shoulder),-.41,.41)
+	if not _face_channels.is_empty():
+		_blink_time-=delta
+		if _blink_time<-.19:_blink_time=3.45+sin(_clock*1.35)*1.17
+		var blink=smoothstep(0.,.067,-_blink_time)-smoothstep(.072,.185,-_blink_time)
+		blink=maxf(blink,.65*flinch)
+		var gaze_target=clampf(lag*1.4+.12*balance,-.52,.52)*(1.-_reload)
+		_gaze=lerpf(_gaze,gaze_target,1.-exp(-delta*24.))
+		for c in _face_channels:
+			var strength=blink if c[2]=="Blink" else maxf(0.,_gaze if c[2]=="LookL" else -_gaze)
+			c[0].set_blend_shape_value(c[1],strength)
 	var facing=Basis(Vector3.UP,-aim)
 	var lean=-.012-.025*_weight-.075*run+.025*_kick-_crouch_pitch
+	lean-=_drive+.032*actions.limp*absf(sway)
 	lean+=.12*flinch-.21*bend-.035*actions.fatigue
 	if _infected:lean-=.19+.068*sway
 	var pelvis=_legs.position+_legs.basis*Vector3(0,.037,.011*balance)
 	var hips=_legs.basis*Basis(Vector3.UP,.122*sway+.013*balance)*Basis(Vector3.RIGHT,.038*sway)*rig.ADAPT
 	var counter=(.079+.054*run)*sway
 	var absorb=power*exp(-age*11.)*sin(age*18.)
-	var chest=facing*Basis(Vector3.UP,-lag-counter+.118+.044*absorb)*Basis(Vector3.BACK,lean+.012*breath+.046*absorb)*Basis(Vector3.RIGHT,.041*sway-.016*balance)
+	var feed=sin(phase*PI)*_reload
+	counter+=.13*feed-.048*occupied
+	lean-=.055*feed+.027*occupied
+	var chest=facing*Basis(Vector3.UP,-lag-counter+.118+.044*absorb)*Basis(Vector3.BACK,lean+.012*breath+.046*absorb)*Basis(Vector3.RIGHT,.041*sway-.016*balance+_turn_bank)
 	var head=facing*Basis(Vector3.UP,-.29*lag+.026*balance)*Basis(Vector3.BACK,-.02-.05*run-.24*_reload+.027*absorb-.012*bob)
 	head*=Basis(Vector3.BACK,-.37*bend+.14*flinch+(.17*occupied if actions.current=="water" else 0.))
 	if _infected:head=chest*Basis(Vector3.RIGHT,.112+.074*sway)
@@ -281,14 +337,16 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var base=Vector3(.398 if pistol else .286,shoulder_height-(.085 if pistol else .052),.04 if pistol else .118)
 	base.x+=-.043*_kick-.046*_reload-.043*lowered+.036*ready*float(pistol)
 	base.y+=.004*breath-.013*bob-.077*lowered+.036*ready-.069*_reload
-	base.y-=.17*occupied
+	base.y-=.17*occupied+.012*actions.fatigue
+	base.y+=.009*sin(_clock*4.6)*actions.fatigue
+	base.z+=.019*sway*run+.055*_turn_bank
 	base.z+=.105*occupied
 	base.z+=.018*sway+.025*lowered-.023*_reload+.007*balance
 	_arms.position=pelvis+facing*base
 	var pitch=-.115*(1.-ready)-.39*lowered+.009*breath-.026*bob
 	pitch-=.65*occupied
 	pitch+=_kick*(.20 if pistol else .103)+_reload*(.29-.07*cos(phase*TAU))
-	var cant=-.58*_reload+.033*sway-.24*lowered-.041*absorb
+	var cant=(-.38 if _gun=="shotgun" else -.58)*_reload+.033*sway-.24*lowered-.041*absorb
 	_arms.basis=facing*Basis(Vector3.BACK,pitch)*Basis(Vector3.RIGHT,cant)
 	rig.hands(self,facing*rig.ADAPT,_reload,phase)
 	_update_prop(facing)
@@ -304,7 +362,7 @@ func _update_prop(facing:Basis):
 		prop.name=key
 		add_child(prop)
 	var lift=actions.weight
-	var angle=(1.27 if key=="water" else .62)*lift
+	var angle=(1.18+.14*sin(actions.phase*PI) if key=="water" else .52)*lift
 	var held=Basis(Vector3.BACK,angle)
 	var offset=Vector3(.056,.026,.043)
 	if key=="med":
@@ -318,6 +376,10 @@ func _reset_gait(aim:float):
 	_pace=0.
 	_weight=0.
 	_leg_dir=aim
+	_pivot_phase=1.
+	_turn_bank=0.
+	_drive=0.
+	_last_aim=aim
 	_shoulder=aim
 	_reload=0.
 	_since_shot=10.

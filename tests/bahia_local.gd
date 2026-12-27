@@ -42,7 +42,15 @@ func check():
 	await process_frame
 	if main.menu.page=="pause": main._resume()
 	expect(main.hud.visible and not main.menu.visible,"HUD activo")
+	var actor=main.arena.actors[main.id]
+	var outfit=actor.wardrobe
+	expect(actor.visual.scene_file_path.ends_with("adult_ines.glb") and outfit.worn.is_empty(),"Base adulta sin equipo")
 	await capture("Inicio")
+	expect(outfit.equip_fitted("upper") and outfit.equip_fitted("lower"),"Dos prendas en partida")
+	await capture("Prendas")
+	outfit.remove("lower")
+	outfit.remove("upper")
+	expect(outfit.worn.is_empty(),"Retorno a ropa interior")
 	main.hud.show_map=true
 	main.hud.queue_redraw()
 	await process_frame

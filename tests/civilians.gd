@@ -20,12 +20,26 @@ func run():
 		actor.setup(p,true)
 		var w=actor.wardrobe
 		verify(w.regions.size()==5,"Cinco regiones")
+		verify(w.worn.is_empty() and w.fitted.size()==2,"Inicio en ropa interior")
+		verify(actor._face_channels.size()>=3,"Expresiones faciales")
+		actor._blink_time=.01
+		actor.pose(p,.08,0.,0.,0.)
+		var closed=false
+		for c in actor._face_channels:
+			if c[2]=="Blink" and c[0].get_blend_shape_value(c[1])>.8:closed=true
+		verify(closed,"Parpadeo")
+		var highest=0.
+		for tick in 35:
+			actor.pose(p,1./30.,0.,PI*.5,0.)
+			for foot in actor._feet:highest=maxf(highest,foot.global_position.y)
+		verify(highest>.15 and absf(angle_difference(actor._leg_dir,PI*.5))<.15,"Giro con paso")
 		var trousers=w.denim_sample()
 		verify(not w.wear("lower","otro",trousers),"Rechaza talla incorrecta")
 		verify(not w.wear("lower",w.body_id,ArrayMesh.new()),"Rechaza malla vacía")
 		var r=w.regions.lower
 		for cycle in 20:
 			verify(w.wear("lower",w.body_id,trousers),"Equipar")
+			verify(w.equip_fitted("upper"),"Equipar chaqueta")
 			var garment=w.worn.lower
 			verify(garment.get_node(garment.skeleton)==actor.rig.sk and garment.skin==r[0].skin,"Usa los mismos huesos")
 			p.stance="crouched" if cycle%2 else "standing"
@@ -44,7 +58,9 @@ func run():
 						verify(actor.rig.left_hand.is_finite() and actor.rig.right_hand.is_finite(),"Manos")
 						if key in ["food","water","med"]:verify(is_instance_valid(actor.prop),"Objeto visible")
 				verify(actor.actions.current=="" and not actor.prop,"Finaliza sin objeto")
+			w.remove("upper")
 			w.remove("lower")
+			verify(w.worn.is_empty(),"Retirar las dos prendas")
 			verify(not is_instance_valid(garment) and r[0].get_active_material(r[1])==r[2],"Restaura material")
 			for item in ["food","water","med"]:p[item]=2
 			actor.pose(p,.03,0.,0.,0.)

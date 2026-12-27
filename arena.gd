@@ -403,10 +403,8 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 			unit.fall_time=0.
 		elif not p.infected:
 			unit.fall_time+=dt
-			var fall=smoothstep(0.,.78,unit.fall_time)
-			var side=Vector3(-sin(p.angle),0,cos(p.angle))
-			unit.visual.transform=Transform3D(Basis(side,fall*1.55),Vector3.UP*.16*fall)
-			unit._arms.visible=false
+			if unit.fall_time<1.35:
+				unit.actions.sample(unit,"fall",unit.fall_time/.86,p.angle)
 			if unit.prop:unit.prop.visible=false
 		unit.visible=p.alive or (not p.infected and unit.fall_time<1.35)
 		var old:Vector3=unit.position

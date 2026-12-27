@@ -14,6 +14,8 @@ const SHOPS={
 }
 const FLATS=["brick-apartment-building","soviet-panel-apartment-block"]
 const HOUSES=["blue-seaside-cottage","old-farmhouse","abandoned-house","brick-bungalow-house","cape-cod-house","european-house"]
+var life=preload("res://bahia/abandono.gd").new()
+var plazas=preload("res://bahia/plazas.gd").new()
 var fronts=[]
 var links=[]
 
@@ -38,13 +40,19 @@ func avenue(region,game,lot,index,urban):
 				else:
 					key=HOUSES[(index+dwellings)%HOUSES.size()]
 				dwellings+=1
+			if (urban and side<0 and x==0) or (not urban and side>0 and x==plazas.gap(index)):
+				var entry=plazas.move_front(region,game,lot,key,index,urban,urban)
+				fronts.append([entry,game.rooms.back().door])
+				continue
 			region.building(lot,key,Vector2(x,z+side*11),-side,true)
 			var item=game.rooms.back()
 			fronts.append([lot.to_global(Vector3(x,0,z)),item.door])
 			var length=11-item.z-5.45
 			if length>.1:
-				game.panel(lot,Vector3(x,.054,z+side*(5.45+length*.5)),Vector3(2.25,.05,length),"bab3a0","concrete_moss")
+				game.finish_mesh(lot,Vector3(x,.054,z+side*(5.45+length*.5)),Vector3(2.25,.05,length),"concrete_pavement","c4bdb1",3.6)
 	streetscape(game,lot,z,index,true)
+	life.street(game,lot,z,index,true,0 if urban else plazas.gap(index))
+	plazas.plaza(region,game,lot,index,urban)
 	var p=Vector2(lot.position.x,lot.position.z+z)
 	game.roads.append(PackedVector2Array([p-Vector2(45,0),p+Vector2(45,0)]))
 	if not urban:
@@ -61,7 +69,7 @@ func streetscape(game,lot,z,index,commercial):
 		var curb=z+side*3.47
 		for j in 10:
 			var x=-40.5+9*j
-			game.panel(lot,Vector3(x,.042,z+side*4.53),Vector3(8.975,.06,2.18),"aaa79b" if commercial else "938c7b","concrete_moss")
+			game.finish_mesh(lot,Vector3(x,.042,z+side*4.53),Vector3(8.975,.06,2.18),"concrete_pavement","d6d3cb" if commercial else "bcb4a7",3.6)
 			game.panel(lot,Vector3(x,.085,curb),Vector3(8.96,.12,.19),"aba798")
 		for j in 4:
 			var x=-27+j*18
@@ -105,9 +113,10 @@ func verify(actor):
 	return passed==fronts.size() and connected==20
 
 func frontage(game,lot,index):
+	life.frontage(game,lot,index)
 	# Acera modular en los núcleos originales de ciudad y costa.
 	for half in [-1,1]:
-		game.panel(lot,Vector3(half*4.5,.042,4.22),Vector3(8.96,.06,1.36),"a69e8b","concrete_moss")
+		game.finish_mesh(lot,Vector3(half*4.5,.042,4.22),Vector3(8.96,.06,1.36),"concrete_pavement","b7b0a4",3.6)
 		game.panel(lot,Vector3(half*4.5,.074,4.9),Vector3(8.95,.088,.13),"aaa899")
 	if index%2:
 		game.asset(lot,"wooden-park-bench",Vector3(-4.4,.106,4.26),1.72)

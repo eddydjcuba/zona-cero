@@ -360,6 +360,12 @@
     "sha256": "846805fae46f1da98141c6cc8d2b61a2154d83b776dc30c7c8da850c952536c2"
   },
   {
+    "model": "orange-traffic-cone",
+    "source": "https://mint.gg/free-3d-models/orange-traffic-cone",
+    "license": "CC0",
+    "sha256": "fde633ee2d3307dc1d2a6da5cd2e0f02d63861e59adf6eededd1ae85d5882188"
+  },
+  {
     "model": "pedestal-bathroom-sink",
     "source": "https://mint.gg/free-3d-models/pedestal-bathroom-sink",
     "license": "CC0",
@@ -426,6 +432,12 @@
     "sha256": "687c8e2186f79bab511f8a619eaaa721d8fa9e67cae2868e60040cba6afa325c"
   },
   {
+    "model": "red-octagonal-stop-sign",
+    "source": "https://mint.gg/free-3d-models/red-octagonal-stop-sign",
+    "license": "CC0",
+    "sha256": "acfcef596211798b327396c17cba3429075f1c696678ace732e473e08644d1e7"
+  },
+  {
     "model": "red-propeller-airplane",
     "source": "https://mint.gg/free-3d-models/red-propeller-airplane",
     "license": "CC0",
@@ -442,6 +454,24 @@
     "source": "https://mint.gg/free-3d-models/round-coffee-table",
     "license": "CC0",
     "sha256": "8ec96a47a9e94ded38a56f463660321963245f03b397b79758ccbef8cdfaa675"
+  },
+  {
+    "model": "rusty-abandoned-bus",
+    "source": "https://mint.gg/free-3d-models/rusty-abandoned-bus",
+    "license": "CC0",
+    "sha256": "46d9d7e07ac513a94c5a75204122d9cbb6835a151ff0fc281bfea507ceb6958d"
+  },
+  {
+    "model": "rusty-abandoned-car",
+    "source": "https://mint.gg/free-3d-models/rusty-abandoned-car",
+    "license": "CC0",
+    "sha256": "68c9b527de396fb1eb608e2a2c8db8a816d71053fa74bb90777ed932d4f94e53"
+  },
+  {
+    "model": "rusty-old-pickup-truck",
+    "source": "https://mint.gg/free-3d-models/rusty-old-pickup-truck",
+    "license": "CC0",
+    "sha256": "3ec7f7cdd90655cbedb450379e35f8e665020d11fdffe6881da89f3eb81f23b6"
   },
   {
     "model": "sandbag-wall-barricade",
@@ -486,10 +516,22 @@
     "sha256": "1331c9527b1c6af63c79b224d30bfc3de5ecfb27f7aeb4a9940bae798ff48312"
   },
   {
+    "model": "stone-garden-fountain",
+    "source": "https://mint.gg/free-3d-models/stone-garden-fountain",
+    "license": "CC0",
+    "sha256": "d350c2c3190c6df1b45917c62aa26b5447210390d3d278973c801f850b3d656d"
+  },
+  {
     "model": "stovetop-tea-kettle",
     "source": "https://mint.gg/free-3d-models/stovetop-tea-kettle",
     "license": "CC0",
     "sha256": "6e091af907d193b5989c7c71e029707094ba818f33ad9b7b4af7041d86f635d5"
+  },
+  {
+    "model": "street-traffic-light",
+    "source": "https://mint.gg/free-3d-models/street-traffic-light",
+    "license": "CC0",
+    "sha256": "40235392e3f23ec29257a77d03009bd96fd4521e19ba9e95d39b3d4c505782a8"
   },
   {
     "model": "supermarket-shelf-unit",
@@ -502,6 +544,12 @@
     "source": "https://mint.gg/free-3d-models/survival-camping-tent",
     "license": "CC0",
     "sha256": "61725dd4b9c1362b35c534ae41712f24031d750aa7b30ad473a80ebfba24e63d"
+  },
+  {
+    "model": "trash-bag",
+    "source": "https://mint.gg/free-3d-models/trash-bag",
+    "license": "CC0",
+    "sha256": "9b964ed3432214f0150d192a01f2d9c044f703a80ee8e00c44d704f98e0b1f41"
   },
   {
     "model": "unlit-campfire-log-pile",
@@ -526,6 +574,12 @@
     "source": "https://mint.gg/free-3d-models/vintage-wooden-radio",
     "license": "CC0",
     "sha256": "9ad5c9537a3a82b8b1d3583a56039bf1b3ce14b4cf4cfe1f9668cd36e1a0774b"
+  },
+  {
+    "model": "warning-road-sign",
+    "source": "https://mint.gg/free-3d-models/warning-road-sign",
+    "license": "CC0",
+    "sha256": "5e75bfeb300b149481018176617263f0df32bfdd5a502224c612bced081062dc"
   },
   {
     "model": "white-ambulance",
@@ -576,6 +630,12 @@
     "sha256": "96ad14c129a8585b2013998c02d638632a1fafe2f7b4074b3d4c7c917a00cb80"
   },
   {
+    "model": "wooden-garden-gazebo",
+    "source": "https://mint.gg/free-3d-models/wooden-garden-gazebo",
+    "license": "CC0",
+    "sha256": "51009087d639ed9de4e943438782c2dd16b00df4990df20d4a5acaf1aa572e58"
+  },
+  {
     "model": "wooden-nightstand",
     "source": "https://mint.gg/free-3d-models/wooden-nightstand",
     "license": "CC0",
@@ -600,6 +660,12 @@
     "sha256": "5e51adf7ae41f9bfbae77de8db98e517064713b6699dbe497bfd827026b12719"
   },
   {
+    "model": "worn-cardboard-box",
+    "source": "https://mint.gg/free-3d-models/worn-cardboard-box",
+    "license": "CC0",
+    "sha256": "f5311ef35f1846e7c8991beb7b61b66f8ef20576b968d503281035319280cace"
+  },
+  {
     "model": "yellow-excavator",
     "source": "https://mint.gg/free-3d-models/yellow-excavator",
     "license": "CC0",
@@ -622,6 +688,42 @@
     "license": "CC0",
     "source": "https://polyhaven.com/a/blue_floor_tiles_01",
     "sha256": "f8c7e639189bb69e0c0a99eeac462753d80a8b76243bf3a78982ccf204bf62c9"
+  },
+  {
+    "texture": "cobblestone_floor_08_arm.jpg",
+    "license": "CC0",
+    "source": "https://polyhaven.com/a/cobblestone_floor_08",
+    "sha256": "4b2548135784852f07befc3bb0abb7c83738a3c022997c30527a15d5caa7a389"
+  },
+  {
+    "texture": "cobblestone_floor_08_Diffuse.jpg",
+    "license": "CC0",
+    "source": "https://polyhaven.com/a/cobblestone_floor_08",
+    "sha256": "ec131f7a99a1e7f9df25d4725609c55a6dad1df487630685e9a66ecbf41ec33a"
+  },
+  {
+    "texture": "cobblestone_floor_08_nor_gl.jpg",
+    "license": "CC0",
+    "source": "https://polyhaven.com/a/cobblestone_floor_08",
+    "sha256": "26bfff70b266a4e86983814c7e56a9b48daf93cd34dcdc16a5db13e4fabcfbb6"
+  },
+  {
+    "texture": "concrete_pavement_arm.jpg",
+    "license": "CC0",
+    "source": "https://polyhaven.com/a/concrete_pavement",
+    "sha256": "2895506708adad25d64c3d7c3d0f922a6df0468af4a9afe3d5d3a0fb35bb3afd"
+  },
+  {
+    "texture": "concrete_pavement_Diffuse.jpg",
+    "license": "CC0",
+    "source": "https://polyhaven.com/a/concrete_pavement",
+    "sha256": "70d3ff969a7421c7ae057b5d16386d11f5e59c6740db643352e1039413f419c4"
+  },
+  {
+    "texture": "concrete_pavement_nor_gl.jpg",
+    "license": "CC0",
+    "source": "https://polyhaven.com/a/concrete_pavement",
+    "sha256": "a5009e409ff0f7b2d19e1316fe5e2b2b4f28e4a6b79990a664be69d4e8a0e690"
   },
   {
     "texture": "herringbone_parquet_Diffuse.jpg",

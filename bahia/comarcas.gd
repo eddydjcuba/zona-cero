@@ -85,8 +85,8 @@ func build(scene):
 			"guarnicion": half=Vector2(52,38)
 			"campo": half=Vector2(66,55)
 			"granja": half=Vector2(91,71)
-			"pueblo": half=Vector2(58,53)
-			"avenida": half=Vector2(58,33)
+			"pueblo": half=Vector2(76,53)
+			"avenida": half=Vector2(58,46)
 			"camp": half=Vector2(14,13)
 			"estacion": half=Vector2(15,13)
 		var chosen=choose(target,half,kind)
@@ -223,17 +223,17 @@ func clear_link(a,b):
 		var v=a.move_toward(b,j)
 		clear_trees(Rect2(v-Vector2.ONE*6,Vector2.ONE*12))
 
-func building(lot,key,offset,face=1,paired=false):
+func building(lot,key,offset,face=1,paired=false,turn=0):
 	var p=lot.position+game.flat(offset)
 	game.plots.append(Vector2(p.x,p.z))
 	build_count+=1
 	if not BUILDINGS.has(key) and not Avenues.SHOPS.has(key):
-		game.house(Vector2(p.x,p.z),face,build_count%9,false,build_count,0,key,paired)
+		game.house(Vector2(p.x,p.z),face,build_count%9,false,build_count,0,key,paired,turn)
 		return
 	var site=roads.site(game,Vector2(p.x,p.z))
-	site.rotation.y=PI if face<0 else 0.0
+	site.rotation.y=turn*PI*.5 if turn else (PI if face<0 else 0.0)
 	game.placed.append({"model":key,"x":p.x,"z":p.z,"yaw":site.rotation.y})
-	game.streets.pavement(site,build_count,paired)
+	if not turn: game.streets.pavement(site,build_count,paired)
 	game.art.dress(site,key,build_count,false)
 	game.asset(site,key,Vector3.ZERO,BUILDINGS.get(key,Avenues.SHOPS.get(key)))
 
@@ -254,12 +254,17 @@ func populate(lot,kind,index,access):
 		"pueblo":
 			var houses=["abandoned-brick-house","beta","brick-bungalow-house","cape-cod-house","european-house","abandoned-house","old-farmhouse","blue-seaside-cottage"]
 			for i in 5:
-				building(lot,houses[(i+index)%houses.size()],Vector2(i*18-36,0),1,true)
+				var key=houses[(i+index)%houses.size()]
+				if i*18-36==avenues.plazas.gap(index):
+					avenues.plazas.move_front(self,game,lot,key,index,true,false)
+				else:
+					building(lot,key,Vector2(i*18-36,0),1,true)
 				building(lot,houses[(i+index+4)%houses.size()],Vector2(i*18-36,22),-1,true)
 			# Arbolado y maleza al fondo de los patios, lejos de los umbrales.
 			for side in [-1,1]:
 				for j in 19:
 					var backyard=Vector3(-41+4.5*j,0,11+side*(19.5+1.3*sin(j*2.7+index)))
+					if side<0 and abs(backyard.x-avenues.plazas.gap(index))<10: continue
 					var world=lot.to_global(backyard)
 					game.art.field.woods(world)
 					if (j+index)%3!=1:
@@ -267,6 +272,7 @@ func populate(lot,kind,index,access):
 						game.art.materials.shadow(lot,backyard,5,5,0.7)
 			game.asset(lot,"bus-stop-shelter",Vector3(46,0,3),3.8)
 			avenues.streetscape(game,lot,11,index,false)
+			avenues.life.street(game,lot,11,index,false,avenues.plazas.gap(index))
 			avenues.avenue(self,game,lot,index,false)
 			front=Vector3(0,0,11)
 			game.roads.append(PackedVector2Array([Vector2(lot.position.x-43,lot.position.z+11),Vector2(lot.position.x+43,lot.position.z+11)]))

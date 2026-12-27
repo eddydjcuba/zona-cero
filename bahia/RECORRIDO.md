@@ -22,6 +22,7 @@ El recorrido arranca en Puerto Viejo. Camina hacia el umbral de madera. Al acerc
 | P | Recorrer los 16 puntos de aparición propuestos |
 | M pulsada | Consultar las rutas y las zonas de infectados |
 | Z y X | Acercar y alejar la cámara exterior |
+| G | Alejar la cámara para ver la forma del barrio |
 | Esc | Salir |
 
 La vista mantiene el plano isométrico de la isla de 8 × 8 km. Los sectores se montan en memoria para inspección. El archivo generado `user://Bahia.json` contiene parcelas, entradas, distribución, zonas y puntos propuestos. Los vehículos son decorativos. Las zonas y los puntos no generan infectados ni jugadores en red. El recorrido no usa el servidor, no cambia los datos de las partidas y no sustituye la escena principal.
@@ -36,7 +37,15 @@ Las 376 entradas incluyen 242 viviendas. Los edificios grandes usan interiores a
 
 ## Calles comerciales
 
-Usa `-- --parada=51` para comenzar en Mercado central. Los cuadrados azules del atlas corresponden a las paradas 51 a 56. Las diez poblaciones de las paradas 21 a 29 y 42 tienen una segunda calle al norte con dos conexiones laterales. Cada una de las 16 calles nuevas tiene seis viviendas y cuatro comercios.
+Usa `-- --parada=51` para comenzar en Mercado central. Los cuadrados azules del atlas corresponden a las paradas 51 a 56. Las paradas 21 a 29 y 42 conservan veinte edificios cada una. Dos de ellos abren a las vías laterales y un paseo atraviesa la manzana entre las dos calles. En las seis avenidas, una tienda orientada hacia la plaza da paso a una calle que gira hacia el aparcamiento. Cada avenida conserva seis viviendas y cuatro comercios.
+
+![Plaza y calles laterales](../capturas/BahiaPlaza.png)
+
+Pulsa G para ver el trazado, X para volver a la calle y Z para examinar los detalles. Los quioscos de madera se ocultan cuando se interponen entre el personaje y la cámara. Los vehículos abandonados tienen colisión. Las bolsas, cajas pequeñas y conos son decoración y no se recogen.
+
+![Vehículos junto a la acera](../capturas/BahiaAbandono.png)
+
+La opción `-- --barrios` guarda dieciséis vistas isométricas a distintas distancias en la carpeta de usuario de Godot, con nombres como `Barrio21.png` y `Barrio52.png`. La prueba `--check` recorre también los dieciséis paseos, los veintiséis accesos reorientados y los veinte enlaces entre calles. Comprueba el recorte y la reaparición de los quioscos.
 
 ![Mercado central](../capturas/BahiaMercado.png)
 
@@ -88,7 +97,7 @@ godot --headless --path . --script res://tests/isla_test.gd
 godot --path . --script res://bahia/recorrido.gd -- --foto
 ```
 
-El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 101 modelos, los accesos y el retorno de cada exterior. En 242 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera dieciocho vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior17.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
+El primer comando comprueba las once posiciones de visita, el circuito ferroviario y los dos muelles, la carga de 112 modelos, los accesos y el retorno de cada exterior. En 242 viviendas recorre desde el pasillo las cuatro estancias y regresa. El segundo comprueba la isla y los puentes. El tercero genera dieciocho vistas de referencia en `user://BahiaInterior0.png` a `user://BahiaInterior17.png`. Para entrar directamente en la base, añade `-- --sector=6` al comando de recorrido normal.
 
 Los argumentos opcionales `-- --galeria` y `-- --atlas` guardan las once vistas de los destinos y la carta general en el directorio de usuario de Godot. Para visitar el puente se usa `-- --sector=11`.
 

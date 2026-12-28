@@ -145,6 +145,10 @@ func _palm(side:String,line:Vector3,edge:Vector3)->Basis:
 	var y=edge.slide(x).normalized()
 	return Basis(x,y,x.cross(y))*rest.transposed()
 
+func forearm_axis()->Vector3:
+	var elbow=sk.get_bone_global_pose(bone.lowerarm_r).origin*scale_factor
+	return right_hand.direction_to(elbow)
+
 func hands(actor,aim:Basis,reload_weight:float,phase:float):
 	grip_error=0.
 	var gun=actor._arms.transform
@@ -184,12 +188,24 @@ func hands(actor,aim:Basis,reload_weight:float,phase:float):
 			belt+=aim*Vector3(-.05,-.012,.06)
 		# Follow the forearm on the way down, then rotate towards the magazine well.
 		var path=Vector3(.65,.60,.55).lerp(Vector3(.15,-.94,.29),reach)
+		# A short push seats the magazine before the wrist returns.
+		var lock=smoothstep(.68,.735,phase)-smoothstep(.735,.83,phase)
+		mag+=gun.basis*Vector3(.012*lock,.022*lock,.0)
+		path.z+=.23*lock
 		var loading=_palm("_l",path,Vector3.RIGHT)
 		var arc=mag.lerp(belt,reach)+aim*Vector3(.071,.026,.051)*sin(reach*PI)
+		if pump:arc+=gun.basis*Vector3(.035*seat,.012*seat,0.)
 		left=left.lerp(arc,transfer*reload_weight)
 		secondary=secondary.slerp(loading,transfer*reload_weight)
 		release=reload_weight*4.*transfer*(1.-transfer)*.65
-	_flex((.82 if not pistol else .89)-release,1.-.91*smoothstep(.08,.38,age))
+	var wrap_weight=actor.actions.weight if actor.actions.current=="med" else 0.
+	if wrap_weight>0.:
+		var middle=shoulders[0].lerp(shoulders[1],.5)
+		var wrist=middle+aim*Vector3(.073,-.215,.32)
+		wrist.y=maxf(.18,wrist.y)
+		right=right.lerp(wrist,wrap_weight)
+		primary=primary.slerp(gun.basis.inverse()*aim*_palm("_r",Vector3(.84,.08,.44),Vector3.UP),wrap_weight)
+	_flex((.82 if not pistol else .89)-release-.39*wrap_weight,lerpf(1.-.91*smoothstep(.08,.38,age),.94,wrap_weight))
 	_arm(1,right,aim,gun.basis*primary)
 	if actor.prone_mix>.01:
 		var plant=actor._crawl_drive*(1.-actor.aim_mix)*(1.-reload_weight)*smoothstep(.12,.35,age)
@@ -201,6 +217,10 @@ func hands(actor,aim:Basis,reload_weight:float,phase:float):
 			support_point+=aim*Vector3(.046*reach,0.,.035*sin(actor._crawl_cycle))
 		left=left.lerp(support_point,plant)
 	left=actor.actions.reach(self,aim,left)
-	if actor.actions.current in ["food","water","med","dress","loot"]:
+	if wrap_weight>0.:
+		var to_wrap=(right_hand+.10*forearm_axis()-left).normalized()
+		var edge=Vector3.UP if absf(to_wrap.y)<.94 else Vector3.RIGHT
+		secondary=secondary.slerp(gun.basis.inverse()*_palm("_l",to_wrap,edge),wrap_weight)
+	elif actor.actions.current in ["food","water","dress","loot"]:
 		secondary=secondary.slerp(_palm("_l",Vector3(.7,.65,.2),Vector3.RIGHT),actor.actions.weight)
 	_arm(0,left,aim,gun.basis*secondary)

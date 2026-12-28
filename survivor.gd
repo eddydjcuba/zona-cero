@@ -17,7 +17,11 @@ var wardrobe=preload("res://wardrobe.gd").new()
 var actions=preload("res://player_actions.gd").new()
 var fall_time=0.
 var prop:Node3D
-const ITEMS={"food":preload("res://models/held_food.glb"),"water":preload("res://models/held_water.glb"),"med":preload("res://models/drop_med.glb")}
+var wrap:MeshInstance3D
+var drops:Array[MeshInstance3D]=[]
+var _fall_start=[Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
+var _fall_age=[1.,1.,1.]
+const ITEMS={"food":preload("res://models/held_food.glb"),"water":preload("res://models/held_water.glb")}
 var online=false
 var _legs:=Node3D.new()
 var _hips=[Node3D.new(),Node3D.new()]
@@ -177,6 +181,9 @@ func _move_feet(delta: float, distance: float, run: float) -> void:
 	# Transfer weight over the planted foot, easing lateral motion at speed.
 	var lean := -sway*lerpf(.025,.014,run)*_weight
 	_legs.position = _legs.basis*Vector3(0,up,lean)
+	if _human_player:
+		var painful=actions.limp*_weight*(1.-prone_mix)*maxf(0.,-sway)
+		_legs.position+=_legs.basis*Vector3(0.,-.024*painful,-.022*painful)
 	var axis := Vector3(_motion.x,0,_motion.y)
 	for i in 2:
 		var phase := fposmod(_stride+0.5*i,1.0)
@@ -355,8 +362,10 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var feed=sin(phase*PI)*_reload
 	counter+=.13*feed-.048*occupied
 	lean-=.055*feed+.027*occupied
+	var dressing=actions.weight if actions.current=="med" else 0.
+	lean-=.08*dressing
 	var chest=facing*Basis(Vector3.UP,-lag-counter+.118+.044*absorb)*Basis(Vector3.BACK,lean+.012*breath+.046*absorb)*Basis(Vector3.RIGHT,.041*sway-.016*balance+_turn_bank)
-	var head=facing*Basis(Vector3.UP,-.29*lag+.026*balance)*Basis(Vector3.BACK,-.02-.05*run-.24*_reload+.027*absorb-.012*bob)
+	var head=facing*Basis(Vector3.UP,-.29*lag+.026*balance)*Basis(Vector3.BACK,-.02-.05*run-.24*_reload-.38*dressing+.027*absorb-.012*bob)
 	head*=Basis(Vector3.BACK,-.37*bend+.14*flinch+(.17*occupied if actions.current=="water" else 0.))
 	if _infected:head=chest*Basis(Vector3.RIGHT,.112+.074*sway)
 	chest*=Basis(Vector3.UP,-.12*sight+.055*relaxed)
@@ -383,6 +392,9 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	base.y+=.009*sin(_clock*4.6)*actions.fatigue
 	base.z+=.019*sway*run+.055*_turn_bank
 	base.z+=.105*occupied
+	base+=Vector3(.035,.104,-.128)*dressing
+	base.y-=.022*actions.limp*maxf(0.,-sway)
+	base.y+=.021*(smoothstep(.67,.72,phase)-smoothstep(.72,.8,phase))*_reload
 	base.z+=.018*sway+.025*lowered-.023*_reload+.007*balance
 	base+=Vector3((.018 if not pistol else -.046)*relaxed,.076*sight-.124*relaxed,-.028*sight+.043*relaxed)
 	if _human_player:
@@ -405,8 +417,75 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var cant=-.21*relaxed+_recoil_side+(-.38 if _gun=="shotgun" else -.58)*_reload+.033*sway-.24*lowered-.041*absorb
 	cant=lerpf(cant,-.14+.09*sight,flat)
 	_arms.basis=facing*Basis(Vector3.BACK,pitch)*Basis(Vector3.RIGHT,cant)
+	if _held:
+		# Keep the equipped weapon on the body while both hands are busy.
+		var stow=0.
+		if actions.current=="med":
+			stow=smoothstep(0.,.17,actions.phase)-smoothstep(.84,1.,actions.phase)
+		if stow>0.:
+			var holster=Transform3D(facing*Basis(Vector3.BACK,-1.42),pelvis+facing*Vector3(.04,-.055,.205))
+			if not pistol:
+				var back=chest*Basis(Vector3.UP,PI*.5)*Basis(Vector3.BACK,.89)
+				holster=Transform3D(back,pelvis+chest*Vector3(-.18,.31,.025))
+			_held.transform=_arms.transform.affine_inverse()*_arms.transform.interpolate_with(holster,stow)
+		else:_held.transform=Transform3D.IDENTITY
 	rig.hands(self,facing*rig.ADAPT,_reload,phase)
 	_update_prop(facing)
+	if _human_player:_medical_visuals()
+
+func _medical_visuals():
+	var applying=actions.current=="med" and actions.phase>.18
+	if applying or actions.wrapped>0.:
+		if not wrap:
+			wrap=MeshInstance3D.new()
+			var cloth=CylinderMesh.new()
+			cloth.top_radius=.043
+			cloth.bottom_radius=.034
+			cloth.height=.09
+			cloth.radial_segments=20
+			var fabric=StandardMaterial3D.new()
+			fabric.albedo_color=Color("ded8c5")
+			fabric.normal_enabled=true
+			fabric.normal_texture=preload("res://public/materials/cloth_nor_gl.jpg")
+			fabric.uv1_scale=Vector3(3,1,1)
+			cloth.material=fabric
+			wrap.mesh=cloth
+			add_child(wrap)
+		var axis=rig.forearm_axis()
+		var amount=smoothstep(.18,.68,actions.phase) if applying else 1.
+		wrap.visible=true
+		wrap.transform=Transform3D(Basis(Quaternion(Vector3.UP,axis)).scaled_local(Vector3(1,maxf(.01,amount),1)),rig.right_hand+axis*(.066+.045*amount))
+	elif wrap:wrap.visible=false
+	if actions.bleeding>0. and drops.is_empty():
+		var bead=SphereMesh.new()
+		bead.radius=.013
+		bead.height=.043
+		bead.radial_segments=8
+		bead.rings=4
+		var blood=StandardMaterial3D.new()
+		blood.albedo_color=Color("87171b")
+		bead.material=blood
+		for i in 3:
+			var drop=MeshInstance3D.new()
+			drop.mesh=bead
+			add_child(drop)
+			drops.append(drop)
+	for i in drops.size():
+		var drop=drops[i]
+		drop.visible=actions.bleeding>0.
+		if not drop.visible:
+			_fall_age[i]=1.
+			continue
+		var elapsed=3.2-actions.bleeding-i*.14
+		var t=fposmod(elapsed,.78)
+		if elapsed<0.:
+			_fall_age[i]=1.
+			drop.visible=false
+			continue
+		if t<_fall_age[i]:_fall_start[i]=position+rig.shoulders[1]
+		_fall_age[i]=t
+		drop.position=_fall_start[i]-position+Vector3(.08*t,-.085-4.9*t*t,.05*i*t)
+		drop.visible=drop.position.y>.022
 
 func _update_prop(facing:Basis):
 	var key=actions.current
@@ -422,12 +501,12 @@ func _update_prop(facing:Basis):
 	var angle=(1.18+.14*sin(actions.phase*PI) if key=="water" else .52)*lift
 	var held=Basis(Vector3.BACK,angle)
 	var offset=Vector3(.056,.026,.043)
-	if key=="med":
-		held=Basis.IDENTITY.scaled(Vector3.ONE*.26)
-		offset=Vector3(.025,.015,0.)
 	prop.transform=Transform3D(facing*held,rig.left_hand+facing*offset)
 
 func _reset_gait(aim:float):
+	actions.bleeding=0.
+	actions.wrapped=0.
+	actions.limp=0.
 	_planted.fill(false)
 	_stride=0.
 	_pace=0.

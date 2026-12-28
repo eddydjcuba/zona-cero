@@ -408,6 +408,8 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 			if unit.fall_time<1.35:
 				unit.actions.sample(unit,"fall",unit.fall_time/.86,p.angle)
 			if unit.prop:unit.prop.visible=false
+			if unit.wrap:unit.wrap.visible=false
+			for drop in unit.drops:drop.visible=false
 		unit.visible=p.alive or (not p.infected and unit.fall_time<1.35)
 		var old:Vector3=unit.position
 		var snap=old.distance_squared_to(pos)>3.2

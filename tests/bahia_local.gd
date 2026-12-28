@@ -93,6 +93,33 @@ func check():
 		sim.input(p.id,{"action":key})
 		sim.step(1./30.)
 	expect(p.stance=="standing","Volver a pie")
+	sim.input(p.id,{"action":"reload"})
+	for tick in 16:
+		sim.step(1./30.)
+		main._receive(sim.snapshot(),p.id)
+		actor.pose(main.me,1./30.,0.,p.angle,0.)
+	main.hud.refresh(main.me,main.state)
+	expect(main.hud._p.reload>0. and is_equal_approx(main.hud._p.reload,p.reload) and actor._reload>.8,"Recarga en HUD y manos")
+	await capture("Recarga")
+	for tick in 27:sim.step(1./30.)
+	main._receive(sim.snapshot(),p.id)
+	main.hud.refresh(main.me,main.state)
+	expect(main.hud._p.reload==0. and p.guns.pistol.mag==12,"Contador y cargador al terminar")
+	p.shield=0.
+	sim._damage(p,null,70)
+	main._receive(sim.snapshot(),p.id)
+	for frame in 14:actor.pose(main.me,.033,0.,p.angle,0.)
+	expect(actor.actions.bleeding>0. and actor.actions.limp>0.,"Herida y cojera")
+	sim.input(p.id,{"action":"med"})
+	sim.step(1./30.)
+	main._receive(sim.snapshot(),p.id)
+	for frame in 23:
+		sim.step(1./30.)
+		main._receive(sim.snapshot(),p.id)
+		actor.pose(main.me,.033,0.,p.angle,0.)
+	expect(not actor._held.transform.is_equal_approx(Transform3D.IDENTITY),"Arma guardada durante la cura")
+	expect(actor.wrap!=null and actor.wrap.visible and actor.actions.bleeding==0.,"Venda tras consumir botiquin")
+	await capture("Vendaje")
 	var room=map.rooms[0]
 	var dir=-room.room.global_basis.z
 	var inside=room.door+dir*(room.z+1.55)

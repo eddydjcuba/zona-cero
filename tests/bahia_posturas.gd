@@ -43,6 +43,23 @@ func run():
 	sim._players.clear()
 	var human=sim.add("Control")
 	var p=sim._players[human]
+	p.hp=50.
+	p.guns.pistol.mag=6
+	sim._perform(p,"reload")
+	sim._perform(p,"med")
+	check(sim._hands_busy(p) and p.reload==0. and p.med==0,"Botiquin guarda el arma y corta la recarga")
+	sim.input(human,{"aim":true,"fire":true,"action":"reload"})
+	sim.step(1./30.)
+	check(not p.aiming and p.guns.pistol.mag==6 and p.reload==0.,"Sin apuntar, disparar ni recargar durante la cura")
+	check(sim.snapshot().players[0].treatment>0.,"Cura visible en la partida")
+	for tick in 46:
+		sim.input(human,{})
+		sim.step(1./30.)
+	check(not sim._hands_busy(p) and p.guns.pistol.mag==6,"Recupera el arma y conserva las balas")
+	p.hp=100.
+	p.med=1
+	sim._perform(p,"med")
+	check(not sim._hands_busy(p) and p.med==1,"No guarda el arma si la cura se rechaza")
 	var q=sim._players[sim._add("Tirador",true,false)]
 	p.shield=0.
 	q.shield=0.

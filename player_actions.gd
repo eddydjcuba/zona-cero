@@ -1,6 +1,6 @@
 extends RefCounted
 ## Animation envelope in seconds. The simulation has already accepted the action.
-const LENGTH={"loot":.78,"food":1.4,"water":1.48,"med":1.48,"equip":.48,"hurt":.38,"dress":.84}
+const LENGTH={"loot":.78,"food":1.4,"water":1.48,"med":1.5,"equip":.48,"hurt":.38,"dress":.84}
 var current=""
 var time=0.
 var phase=0.
@@ -8,6 +8,8 @@ var weight=0.
 var previous={}
 var fatigue=0.
 var limp=0.
+var bleeding=0.
+var wrapped=0.
 
 func play(key:String):
 	if not LENGTH.has(key):return
@@ -17,14 +19,31 @@ func play(key:String):
 	weight=0.
 
 func update(p:Dictionary,dt:float,fire:bool):
-	if not previous.is_empty() and dt>0. and p.get("alive",true):
+	var reset=previous.is_empty() or dt<=0. or not p.get("alive",true) or not previous.get("alive",true)
+	if reset:
+		bleeding=0.
+		wrapped=0.
+		limp=0.
+		current=""
+	bleeding=maxf(0.,bleeding-maxf(dt,0.))
+	wrapped=maxf(0.,wrapped-maxf(dt,0.))
+	if not reset:
 		if p.weapon!=previous.weapon:play("equip")
 		if p.armor>previous.armor:play("dress")
 		for item in ["water","food","med"]:
 			if p.get(item,0)<previous.get(item,0):play(item)
-		if p.get("hp",100)<previous.get("hp",100)-1.:play("hurt")
+		if current=="med":bleeding=0.
+		if p.get("hp",100)<previous.get("hp",100)-3.:
+			play("hurt")
+			bleeding=3.2
+			wrapped=0.
 	previous=p.duplicate()
-	if dt<=0. or fire or p.reload>0. or not p.get("alive",true):
+	if p.has("treatment") and p.get("alive",true):
+		if p.treatment>0.:
+			current="med"
+			time=LENGTH.med-p.treatment-dt
+		elif current=="med":current=""
+	elif dt<=0. or fire or p.reload>0. or not p.get("alive",true):
 		current=""
 	fatigue=move_toward(fatigue,1.-smoothstep(0.,42.,float(p.get("stamina",100))),dt*2.)
 	limp=move_toward(limp,1.-smoothstep(15.,46.,float(p.get("hp",100))),dt*3.)
@@ -33,6 +52,7 @@ func update(p:Dictionary,dt:float,fire:bool):
 	time+=dt
 	phase=clampf(time/LENGTH[current],0.,1.)
 	weight=smoothstep(0.,.28,phase)*(1.-smoothstep(.69,1.,phase))
+	if current=="med" and phase>.68:wrapped=7.
 	if phase>=1.:current=""
 
 func reach(armature,forward:Basis,hand:Vector3)->Vector3:
@@ -45,7 +65,11 @@ func reach(armature,forward:Basis,hand:Vector3)->Vector3:
 			var tilt=.016*sin(phase*TAU*2.) if current=="food" else .048*phase
 			target=mouth+forward*Vector3(.055,-.071+tilt,.19)
 		"med":
-			target=armature.right_hand+forward*Vector3(.014,.055+.018*sin(phase*TAU*4.),-.13)
+			var axis=armature.forearm_axis()
+			var radial=axis.cross(forward.z).normalized()
+			var turn=TAU*2.*smoothstep(.18,.78,phase)
+			target=armature.right_hand+axis*(.07+.062*phase)
+			target+=radial.rotated(axis,turn)*(.101-.018*smoothstep(.73,.9,phase))
 		"loot":
 			target=chest+forward*Vector3(.04,-.455+.11*smoothstep(.43,.77,phase),.26+.08*sin(phase*PI))
 		"dress":

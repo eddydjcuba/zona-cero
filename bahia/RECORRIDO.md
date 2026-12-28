@@ -209,6 +209,16 @@ Los argumentos opcionales `-- --galeria` y `-- --atlas` guardan las once vistas 
 
 Para recorrer los 56 puntos y guardar capturas en la carpeta de usuario, añade `-- --comarcas`. Los archivos se numeran de `Destino11.png` a `Destino66.png`. Usa `-- --parada=10` para ir directamente al caserío del valle.
 
+## Recarga y heridas en Survival local
+
+Dispara y pulsa **R** con munición de reserva. El panel del arma muestra el tiempo restante en décimas de segundo y una barra de progreso. Cambiar de arma cancela la recarga. La munición se transfiere al terminar.
+
+Con menos de 46 puntos de salud aparece una cojera gradual. Una pérdida de más de 3 puntos entre actualizaciones activa gotas durante 3,2 segundos. Son efectos visuales. No reducen la velocidad ni descuentan salud adicional.
+
+Con salud incompleta y un botiquín, pulsa **3**. El juego aplica la cura al consumirlo. El gesto dura 1,5 segundos y deja una venda temporal en el antebrazo. El personaje guarda el arma automáticamente. Mientras se venda no puede disparar, apuntar, recargar, saquear ni cambiar de arma. Al terminar recupera el arma con la misma munición. La venda no ocupa una ranura de ropa.
+
+El banco de poses de Godot en `tests/cast.gd` genera las vistas de [los cuatro rostros](../capturas/Players-portraits.png), [la recarga con el HUD de la pistola](../capturas/Players-reload_hud.png) y [la herida y el vendaje](../capturas/Players-treatment.png). En la última, Bruno recibe el impacto y los otros tres muestran diferentes fases del vendaje.
+
 ## Recursos
 
 El [inventario de fuentes](../models/bahia/sectores/fuentes.json) registra origen, licencia CC0 y SHA-256 de cada GLB de Mint y cada JPG de Poly Haven. Los nombres del campo model corresponden al archivo con extensión .glb. Godot extrae sus mapas de textura durante la importación. Los mapas PBR independientes incluyen color, normal OpenGL y oclusión, rugosidad y metalicidad. Mantén los originales al actualizar el inventario.

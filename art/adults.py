@@ -147,7 +147,14 @@ cast=[
  ('ines','ponytail01',dict(gender_female=1.,muscle_max=.36,weight_max=.18,age_old=.13,face_cheekbones_incr=.3,face_eye_size_decr=.16)),
  ('dario','short04',dict(gender_male=1.,muscle_max=.38,weight_max=.42,age_old=.53,face_nose_width_incr=.36,face_chin_incr=.23)),
  ('vera','braid01',dict(gender_female=1.,muscle_max=.26,weight_max=.28,age_old=.26,face_jaw_width_decr=.21,face_nose_length_incr=.23))]
+# Keep eyes, brows and the hairline on the same morph as the skull.
+portraits={
+ 'bruno':dict(face_cheekbones_incr=.32,face_mouth_width_incr=.24,face_chin_incr=.31,face_eye_tilt_decr=.12,face_nose_height_incr=.21),
+ 'ines':dict(face_lips_incr=.34,face_nose_width_incr=.19,face_eye_tilt_incr=.24,face_chin_decr=.14,face_forehead_incr=.16),
+ 'dario':dict(face_lips_incr=.39,face_mouth_width_incr=.32,face_cheekbones_incr=.39,face_ear_size_incr=.18,face_eye_spacing_incr=.15),
+ 'vera':dict(face_eye_size_decr=.18,face_chin_incr=.19,face_nose_width_decr=.15,face_eye_tilt_decr=.14,face_lips_incr=.21)}
 for i,(name,hair,morph) in enumerate(cast):
+    morph.update(portraits[name])
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts=load('base_body')
     body=next(o for o in parts if o.name=='Body')
@@ -158,16 +165,34 @@ for i,(name,hair,morph) in enumerate(cast):
         if key.name.startswith('corr_'):
             a,b=key.name[5:].split('__')
             if a in morph and b in morph:morph[key.name]=morph[a]*morph[b]
-    for key in ['hair_'+hair,'clothing_jeans','clothing_jacket']:parts+=load(key)
+    locks=load('hair_'+hair)
+    parts+=locks
+    for key in ['clothing_jeans','clothing_jacket']:parts+=load(key)
     for o in sorted(parts,key=lambda item:item.name):
         facial=fit(o,morph)
+        if o in locks:
+            # Weld position duplicates at UV seams before Catmull-Clark.
+            hair_mesh=bmesh.new()
+            hair_mesh.from_mesh(o.data)
+            bmesh.ops.remove_doubles(hair_mesh,verts=list(hair_mesh.verts),dist=.000005)
+            hair_mesh.to_mesh(o.data)
+            hair_mesh.free()
+            refine(o)
+            # Cache undeformed normals before displacing the strands.
+            normals=[v.normal.copy() for v in o.data.vertices]
+            for v,normal in zip(o.data.vertices,normals):
+                x,y,z=v.co
+                crown=max(0.,min(1.,(z-1.52)/.12))
+                v.co+=normal*(crown*(.0018+.0011*sin(85*x+23*z+i)*sin(55*y+17*z)))
+            o.data.update()
         if o==body:
             skin(o)
             base(o,i%2)
         add_face(o,facial)
         if o.name.startswith('Cloth_'):
             o.data.update()
-            for v in o.data.vertices:v.co+=v.normal*.009
+            normals=[v.normal.copy() for v in o.data.vertices]
+            for v,normal in zip(o.data.vertices,normals):v.co+=normal*.009
             o.data.materials.clear()
             o.data.materials.append(surface(o.name,(.084,.102,.067,1)))
             refine(o)

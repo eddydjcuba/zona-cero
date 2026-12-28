@@ -144,11 +144,32 @@ func run():
 			card.reload=crowd[i].WEAPONS[card.weapon].reload*(1.-j/30.)
 			crowd[i].pose(card,.033,0.,1.47,0.)
 	await shot("reload")
+	var sim=preload("res://sim.gd").new(0,0)
+	var id=sim.add("Retrato")
+	var user=sim._players[id]
+	user.guns.pistol.mag=3
+	sim._perform(user,"reload")
+	sim.step(.45)
+	var state=sim.snapshot()
+	var panel=preload("res://hud.gd").new()
+	root.add_child(panel)
+	panel.refresh(state.players[0],state)
+	await shot("reload_hud")
+	panel.free()
 	for i in 4:
 		cards[i].reload=0.
 		crowd[i].actions.play(["water","food","med","dress"][i])
 		for frame in 18:crowd[i].pose(cards[i],.03,0.,1.47,0.)
 	await shot("actions")
+	for i in 4:
+		cards[i].hp=32.
+		cards[i].med=1
+		crowd[i].pose(cards[i],.03,0.,1.47,0.)
+		if i>0:
+			cards[i].med=0
+			cards[i].hp=68.
+		for frame in [6,17,26,37][i]:crowd[i].pose(cards[i],.03,0.,1.47,0.)
+	await shot("treatment")
 	for i in 4:
 		var w=crowd[i].wardrobe
 		if not w.equip_fitted("lower") or not w.equip_fitted("upper"):failures+=1

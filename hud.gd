@@ -308,7 +308,14 @@ func _player_panel():
 	_held_item_panel(origin)
 	_stamina_bar(origin + Vector2(19, 70))
 
+static func reload_tenths(remaining:float)->int:
+	return maxi(1,ceili(remaining*10.-.00001)) if remaining>0. else 0
+
 func _held_item_panel(origin: Vector2):
+	if _p.get("treatment",0.)>0.:
+		_box(origin+Vector2(0,31),210,26,PANEL)
+		_text(origin+Vector2(9,50),"APLICANDO VENDA",16,IVORY)
+		return
 	var raw = _p.get("held_item", _p.get("weapon", ""))
 	if raw == null or not raw is String:
 		return
@@ -335,6 +342,14 @@ func _held_item_panel(origin: Vector2):
 	var loaded: int = maxi(0, int(_p.get("mag", 0)))
 	var chamber := clampi(_p.get("chamber", 1), 0, mini(1, loaded))
 	var rounds := "%d (%d)" % [chamber, loaded - chamber]
+	var remaining=float(_p.get("reload",0.))
+	if remaining>0. and _p.get("alive",true) and kind==_p.get("weapon",""):
+		var progress=clampf(1.-remaining/maxf(.001,weapon.reload),0.,1.)
+		_text(panel+Vector2(7,35),rounds,13,WHITE,font)
+		_text(panel+Vector2(134,35),"RECARGA  %.1f s" % (reload_tenths(remaining)*.1),13,GOLD,font)
+		_box(panel+Vector2(7,39),width-14.,2.,Color.BLACK)
+		_box(panel+Vector2(7,39),(width-14.)*progress,2.,GOLD)
+		return
 	var mode: String = FIRE_MODES.get(_p.get("fire_mode", "auto"), "—")
 	var metres: int = _p.get("zeroing_m", weapon.get("range", 0))
 	_text(panel + Vector2(7, 35), rounds, 13, WHITE, font)

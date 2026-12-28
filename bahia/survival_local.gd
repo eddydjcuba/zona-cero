@@ -187,6 +187,8 @@ func _spawn(p,first:bool):
 		return
 	human=p.id
 	p.aiming=false
+	p.bandaging=false
+	p.use_delay=0.
 	super(p,true)
 	focus=_pos(p)
 
@@ -224,7 +226,23 @@ func input(id,data:Dictionary):
 	if id==human and _players.has(id) and _players[id].alive:
 		_players[id].intent["aim"]=is_same(data.get("aim"),true)
 
+func _hands_busy(p)->bool:
+	return p.id==human and p.get("bandaging",false) and p.use_delay>0. and p.alive
+
+func _fire(p):
+	if not _hands_busy(p):super(p)
+
 func _perform(p,action):
+	if _hands_busy(p) and action in ["1","2","reload","loot"]:return
+	if p.id==human and action in ["food","water"] and p.use_delay<=0.:p.bandaging=false
+	if p.id==human and action=="med":
+		var before=p.med
+		super(p,action)
+		if p.med<before:
+			p.bandaging=true
+			p.aiming=false
+			p.reload=0.
+		return
 	if p.id==human and action=="prone":
 		if p.stance=="prone":
 			p.stance="standing"
@@ -243,7 +261,7 @@ func _move(p,intent,dt):
 		p.angle=_turn(before,p.get("ground_angle",p.angle),p.angle)
 		p.ground_angle=p.angle
 	if p.id==human:
-		var aim=intent.get("aim",false)
+		var aim=intent.get("aim",false) and not _hands_busy(p)
 		p.aiming=aim
 		if aim or p.stance=="prone":
 			intent=intent.duplicate()
@@ -264,9 +282,14 @@ func _move(p,intent,dt):
 func snapshot() -> Dictionary:
 	var state=super()
 	for row in state.players:
-		if row.id==human:row.aiming=_players[human].get("aiming",false)
+		if row.id==human:
+			var p=_players[human]
+			row.aiming=p.get("aiming",false)
+			row.treatment=p.use_delay if _hands_busy(p) else 0.
 	return state
 
 func step(dt:float):
-	if _players.has(human): focus=_pos(_players[human])
+	if _players.has(human):focus=_pos(_players[human])
 	super(dt)
+	if _players.has(human) and not _hands_busy(_players[human]):
+		_players[human].bandaging=false

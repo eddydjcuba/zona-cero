@@ -57,7 +57,30 @@ func run():
 		p.armor=0
 		unit.pose(p,.033,0.,1.4,0.)
 		check(unit._carrier==null and carrier.is_queued_for_deletion(),"Se retira al agotarse la protección")
+		p.hp=24.
+		p.med=1
+		for j in 14:unit.pose(p,.033,0.,1.4,0.)
+		check(unit.actions.limp>.6 and unit.drops.size()==3,"Cojera y gotas tras perder salud")
+		p.med=0
+		p.hp=62.
+		for j in 25:unit.pose(p,.033,0.,1.4,0.)
+		check(unit.actions.current=="med" and unit.wrap.visible,"Vendaje en el antebrazo")
+		check(unit.drops.all(func(d):return not d.visible),"El botiquin detiene las gotas")
+		check(not unit._held.transform.is_equal_approx(Transform3D.IDENTITY),"Sale de las manos mientras se venda")
+		check(unit.wrap.transform.is_finite() and unit.wrap.position.distance_to(unit.rig.right_hand)<.14,"Venda alineada")
+		for j in 28:unit.pose(p,.033,0.,1.4,0.)
+		check(unit.actions.current=="" and unit.wrap.visible and unit.actions.limp==0.,"Fin de la cura")
+		check(unit._held.transform.is_equal_approx(Transform3D.IDENTITY),"Vuelve a empunar el arma")
+		unit.actions.previous.clear()
+		unit.pose(p,.033,0.,1.4,0.)
+		check(not unit.wrap.visible and unit.actions.bleeding==0.,"Reaparicion limpia")
+		unit.actions.play("med")
+		p.reload=1.
+		unit.pose(p,.033,0.,1.4,0.)
+		check(unit.actions.current=="" and not unit.wrap.visible,"Recarga interrumpe el gesto")
 		unit.free()
+	var hud=preload("res://hud.gd")
+	check(hud.reload_tenths(.900000001)==9 and hud.reload_tenths(.01)==1 and hud.reload_tenths(0.)==0 and hud.reload_tenths(1.35)==14,"Decimas de recarga")
 	var infected=Survivor.new()
 	root.add_child(infected)
 	infected.setup({"id":99,"bot":true,"infected":true,"angle":0.,"armor":0,

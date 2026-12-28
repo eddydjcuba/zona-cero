@@ -143,6 +143,7 @@ func check():
 	expect(not main.arena and not main.game and not main.bay_map and not main.hud.local_bay,"Salida")
 	main._choose("offline")
 	expect(main.game.world.size==128 and not main.arena.local_bay,"Entrenamiento original")
+	expect(main.arena.camera.environment.sky==null,"Sin panorama antes de dibujar el entrenamiento")
 	main._leave()
 	main.queue_free()
 	await process_frame

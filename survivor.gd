@@ -50,6 +50,10 @@ var _last_aim:=0.
 var _face_channels=[]
 var _blink_time=0.
 var _gaze=0.
+var _vertical_gaze=0.
+var _focus=0.
+var _step_load=0.
+var _head_load=0.
 var prone_mix:=0.
 var aim_mix:=0.
 var _crawl_cycle:=0.
@@ -81,7 +85,7 @@ func setup(p:Dictionary,local:bool):
 		for mesh in visual.find_children("*","MeshInstance3D",true,false):
 			for index in mesh.get_blend_shape_count():
 				var channel=mesh.mesh.get_blend_shape_name(index)
-				if channel in ["Blink","LookL","LookR"]:_face_channels.append([mesh,index,channel])
+				if channel in ["Blink","LookL","LookR","LookUp","LookDown","Focus"]:_face_channels.append([mesh,index,channel])
 	if _crouch_samples.is_empty():
 		# Muestrear una vez el clip de Blender y liberar su rig auxiliar.
 		var clip:Node3D=CROUCH_CLIP.instantiate()
@@ -342,10 +346,25 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 		if _blink_time<-.19:_blink_time=3.45+sin(_clock*1.35)*1.17
 		var blink=smoothstep(0.,.067,-_blink_time)-smoothstep(.072,.185,-_blink_time)
 		blink=maxf(blink,.65*flinch)
-		var gaze_target=clampf(lag*1.4+.12*balance,-.52,.52)*(1.-_reload)
+		# Eyes lead the head to the magazine or dressing, then return to the horizon.
+		var task=maxf(_reload,occupied)
+		var scan=sin(_clock*1.65+appearance)*.12+sin(_clock*.83)*.07
+		var gaze_target=clampf(lag*1.4+scan*rest*(1.-sight),-.52,.52)*(1.-task)
+		var down=.53*task+.08*run-.095*flat+.035*sin(_clock*.96)*rest
+		_vertical_gaze=lerpf(_vertical_gaze,down,1.-exp(-delta*19.))
+		var effort=clampf(.58*sight+.35*run+.75*flinch+.32*actions.limp+.28*task,0.,1.)
+		_focus=lerpf(_focus,effort,1.-exp(-delta*9.))
+		blink=maxf(blink,.075*_focus+.11*exp(-age*17.))
 		_gaze=lerpf(_gaze,gaze_target,1.-exp(-delta*24.))
 		for c in _face_channels:
-			var strength=blink if c[2]=="Blink" else maxf(0.,_gaze if c[2]=="LookL" else -_gaze)
+			var strength=0.
+			match c[2]:
+				"Blink":strength=blink
+				"LookL":strength=maxf(0.,_gaze)
+				"LookR":strength=maxf(0.,-_gaze)
+				"LookDown":strength=maxf(0.,_vertical_gaze)
+				"LookUp":strength=maxf(0.,-_vertical_gaze)
+				"Focus":strength=_focus
 			c[0].set_blend_shape_value(c[1],strength)
 	var facing=Basis(Vector3.UP,-aim)
 	var lean=-.012-.032*_weight-.105*run+.025*_kick-_crouch_pitch
@@ -357,7 +376,12 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var counter=(.079+.054*run)*sway
 	if _human_player:
 		counter+=.035*cos(cycle)*_weight*(1.-flat)*(1.-.75*sight)
-		lean-=.018*run*bob
+		# Absorb each footfall at the shoulders before the head reacts.
+		var contact=pow(maxf(0.,cos(2.*cycle-.58)),2.)*_weight*(1.-flat)
+		_step_load=lerpf(_step_load,contact,1.-exp(-delta*27.))
+		_head_load=lerpf(_head_load,_step_load,1.-exp(-delta*14.))
+		lean-=.018*run*bob+(.014+.028*run)*_step_load
+		counter+=.011*breath*(1.-sight)
 	var absorb=power*exp(-age*11.)*sin(age*18.)
 	var feed=sin(phase*PI)*_reload
 	counter+=.13*feed-.048*occupied
@@ -371,6 +395,9 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	chest*=Basis(Vector3.UP,-.12*sight+.055*relaxed)
 	head*=Basis(Vector3.BACK,-.085*relaxed-.033*sight)
 	head*=Basis(Vector3.RIGHT,-.082*sight)
+	if _human_player:
+		head*=Basis(Vector3.BACK,(_step_load-_head_load)*.036-.009*breath)
+		head*=Basis(Vector3.UP,-.045*_gaze*(1.-sight))
 	if flat>0.:
 		var low=facing*Basis(Vector3.BACK,-PI*.5)
 		pelvis=pelvis.lerp(facing*Vector3(-.22+.024*pull,.158+.012*absf(crawl),.038*crawl),flat)
@@ -403,6 +430,7 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 		base.x-=.018*follow+.019*sight
 		base.y+=.016*sin(2.*cycle-.6)*run*_weight*(1.-sight)
 		base.z+=.012*cos(cycle-.35)*_weight*(1.-.88*sight)
+	base.y-=.014*_step_load*(1.-.78*sight)
 	base.z+=_recoil_side
 	base.x-=.02*power*exp(-age*20.)
 	_arms.position=pelvis+facing*base
@@ -517,6 +545,11 @@ func _reset_gait(aim:float):
 	_crawl_cycle=0.
 	_turn_bank=0.
 	_drive=0.
+	_step_load=0.
+	_head_load=0.
+	_focus=0.
+	_vertical_gaze=0.
+	_gaze=0.
 	_last_aim=aim
 	_shoulder=aim
 	_reload=0.

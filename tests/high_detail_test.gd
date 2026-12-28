@@ -17,6 +17,8 @@ func run():
 		var p={"id":i+1,"bot":false,"infected":false,"angle":0.,"armor":0,
 			"reload":0.,"weapon":["rifle","pistol","shotgun","rifle"][i]}
 		unit.setup(p,i==0)
+		for channel in ["LookDown","LookUp","Focus"]:
+			check(unit._face_channels.any(func(c):return c[2]==channel),"Canal de expresion "+channel)
 		check(unit.visual!=null,"Malla de alta resolución "+str(i))
 		check(unit.visual.scene_file_path=="res://models/adult_"+People.IDS[i]+".glb","Base modular "+str(i))
 		check(unit.find_children("*","Skeleton3D",true,false).size()==1,"Un único esqueleto")
@@ -64,6 +66,7 @@ func run():
 		p.med=0
 		p.hp=62.
 		for j in 25:unit.pose(p,.033,0.,1.4,0.)
+		check(unit._vertical_gaze>.3 and unit._focus>.1,"Mira el vendaje y contrae las cejas")
 		check(unit.actions.current=="med" and unit.wrap.visible,"Vendaje en el antebrazo")
 		check(unit.drops.all(func(d):return not d.visible),"El botiquin detiene las gotas")
 		check(not unit._held.transform.is_equal_approx(Transform3D.IDENTITY),"Sale de las manos mientras se venda")

@@ -42,6 +42,17 @@ var player_id
 var rng = RandomNumberGenerator.new()
 var focused = false
 
+func _prepare_sky():
+	if not is_inside_tree() or is_queued_for_deletion():return
+	var env=camera.environment
+	var sky=Sky.new()
+	var panorama=PanoramaSkyMaterial.new()
+	panorama.panorama=load("res://public/materials/autumn_field.hdr")
+	sky.sky_material=panorama
+	env.sky=sky
+	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+	env.background_energy_multiplier=.63
+
 func _ready():
 	trees.compact=quality.foliage==0
 	rng.seed = 987
@@ -59,13 +70,8 @@ func _ready():
 	env.ambient_light_color = Color("c3d1dc")
 	env.ambient_light_energy = .52
 	if quality.lighting>0:
-		var sky=Sky.new()
-		var panorama=PanoramaSkyMaterial.new()
-		panorama.panorama=load("res://public/materials/autumn_field.hdr")
-		sky.sky_material=panorama
-		env.sky=sky
-		env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
-		env.background_energy_multiplier=.63
+		# Avoid allocating a panorama for an arena closed before its first draw.
+		RenderingServer.frame_pre_draw.connect(_prepare_sky,CONNECT_ONE_SHOT)
 	camera.environment = env
 	if quality.post>0:
 		var lens=MeshInstance3D.new()

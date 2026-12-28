@@ -68,6 +68,9 @@ func _run():
 		app._receive(app.game.snapshot(),app.id)
 		app.set_physics_process(false)
 		await shot("preset_"+str(k))
+		var sky=app.arena.camera.environment.sky
+		check((sky!=null)==(k!=0),"Cielo reflectante segun perfil "+str(k))
+		if sky:check(sky.sky_material is PanoramaSkyMaterial and sky.sky_material.panorama!=null,"Panorama cargado")
 		check(app.arena.actors[app.id].visual.scene_file_path.begins_with("res://models/adult_"),"Base modular en el perfil "+str(k))
 		var trees=[]
 		for n in app.arena.get_children():

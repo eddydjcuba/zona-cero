@@ -47,6 +47,17 @@ def bake(path):
         rays.append(Vector((r*math.cos(i*2.39996),y,r*math.sin(i*2.39996))))
     for key,attr,pts in parts:
         colors=bytearray()
+        # UV seams share positions. Only true open edges get a softer strand mask.
+        border=set()
+        if key=='Hair':
+            from collections import Counter
+            edges=Counter()
+            primitive=next(p for m in g['meshes'] for p in m['primitives'] if p['attributes'] is attr)
+            ids=[v[0] for v in values(primitive['indices'])]
+            for a,b,c in zip(*[iter(ids)]*3):
+                for j,k in ((a,b),(b,c),(c,a)):
+                    edges[tuple(sorted((pts[j],pts[k])))]+=1
+            border={v for pair,n in edges.items() if n==1 for v in pair}
         for pos,normal in zip(pts,values(attr['NORMAL'])):
             x,y,z=pos
             normal=Vector(normal)
@@ -68,6 +79,9 @@ def bake(path):
                     sideburn=smooth(.044,.064,abs(x))*smooth(1.562,1.504,y)
                     stubble=max(jaw,sideburn)*smooth(.034,.092,z)*(1.-lip)
                     stubble*=.88 if 'bruno' in path.stem else .56
+            if key=='Hair':
+                flush=float(pos in border)
+                stubble=smooth(1.54,1.66,y)
             colors.extend((int(255*ao),int(255*flush),int(255*stubble),255))
         g['bufferViews'].append(dict(buffer=0,byteOffset=len(data),byteLength=len(colors),target=34962))
         data.extend(colors)

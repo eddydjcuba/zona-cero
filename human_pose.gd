@@ -192,7 +192,8 @@ func hands(actor,aim:Basis,reload_weight:float,phase:float):
 		var lock=smoothstep(.68,.735,phase)-smoothstep(.735,.83,phase)
 		mag+=gun.basis*Vector3(.012*lock,.022*lock,.0)
 		path.z+=.23*lock
-		var loading=_palm("_l",path,Vector3.RIGHT)
+		var roll=.26*sin(PI*reach)-.14*lock
+		var loading=_palm("_l",path,Vector3.RIGHT.rotated(path.normalized(),roll))
 		var arc=mag.lerp(belt,reach)+aim*Vector3(.071,.026,.051)*sin(reach*PI)
 		if pump:arc+=gun.basis*Vector3(.035*seat,.012*seat,0.)
 		left=left.lerp(arc,transfer*reload_weight)
@@ -213,7 +214,9 @@ func hands(actor,aim:Basis,reload_weight:float,phase:float):
 		if actor._human_player:
 			# Lift on the reach and keep the wrist low during the pull.
 			var reach=smoothstep(-.22,.76,cos(actor._crawl_cycle))
-			support_point.y=.085+.092*reach
+			var lift=pow(reach,1.45)
+			support_point.y=.078+.102*lift
+			support_point.z+=.033*lift*sin(actor._crawl_cycle+.8)
 			support_point+=aim*Vector3(.046*reach,0.,.035*sin(actor._crawl_cycle))
 		left=left.lerp(support_point,plant)
 	left=actor.actions.reach(self,aim,left)

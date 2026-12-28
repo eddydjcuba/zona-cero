@@ -11,6 +11,9 @@ void fragment() {
 	float pupil=smoothstep(.34-aa,.34+aa,radius);
 	float limbus=smoothstep(.78-aa,1.+aa,radius);
 	vec3 iris=tone*(.55+texture(pigment,UV).rgb)*(.98-.62*limbus);
+	// Amber ring around the pupil and a dark outer rim.
+	float ring=1.-smoothstep(.0,.19,abs(radius-.44));
+	iris*=vec3(1.)+ring*vec3(.26,.095,-.055);
 	ALBEDO=mix(vec3(.005,.004,.003),iris,pupil);
 	ROUGHNESS=.21;
 	SPECULAR=.42;

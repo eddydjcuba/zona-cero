@@ -49,9 +49,17 @@ def expressions(obj):
     keys=obj.data.shape_keys.key_blocks
     indices=[v.index for v in obj.data.vertices if v.co.z>1.43]
     values={}
-    for label,controls in [('Blink',['blink_left','blink_right']),('LookL',['look_left']),('LookR',['look_right'])]:
+    for label,controls in [('Blink',['blink_left','blink_right']),('LookL',['look_left']),('LookR',['look_right']),('LookUp',['look_up']),('LookDown',['look_down'])]:
         delta=[sum((keys[k].data[j].co-keys[0].data[j].co for k in controls),Vector()) for j in indices]
         if any(v.length>.0001 for v in delta):values[label]=delta
+    if obj.name in ['Body','Eyebrows']:
+        # Contract the inner brow, fading into the temples and forehead.
+        strain=[]
+        for j in indices:
+            x,y,z=keys[0].data[j].co
+            amount=exp(-((abs(x)-.022)/.025)**2-((z-1.566)/.012)**2)*max(0.,min(1.,(-y-.08)/.028))
+            strain.append(Vector((-.057*x,-.00055,-.0024))*amount)
+        values['Focus']=strain
     return indices,values
 
 def add_face(obj,facial):
@@ -170,6 +178,11 @@ for i,(name,hair,morph) in enumerate(cast):
     for key in ['clothing_jeans','clothing_jacket']:parts+=load(key)
     for o in sorted(parts,key=lambda item:item.name):
         facial=fit(o,morph)
+        if o.name=='Eyebrows':
+            for v in o.data.vertices:
+                x=abs(v.co.x)
+                v.co.z+=.0016+.0018*exp(-((x-.041)/.013)**2)
+                v.co.y+=.0005
         if o in locks:
             # Weld position duplicates at UV seams before Catmull-Clark.
             hair_mesh=bmesh.new()
@@ -183,7 +196,8 @@ for i,(name,hair,morph) in enumerate(cast):
             for v,normal in zip(o.data.vertices,normals):
                 x,y,z=v.co
                 crown=max(0.,min(1.,(z-1.52)/.12))
-                v.co+=normal*(crown*(.0018+.0011*sin(85*x+23*z+i)*sin(55*y+17*z)))
+                tuft=sin(157*x+43*z+1.7*sin(32*y+i))*sin(77*y+26*z)
+                v.co+=normal*(crown*(.002+.0012*sin(85*x+23*z+i)*sin(55*y+17*z)+.0011*tuft))
             o.data.update()
         if o==body:
             skin(o)

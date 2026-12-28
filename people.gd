@@ -67,9 +67,12 @@ static func dress(root:Node3D,infected:bool):
 						mat.normal_scale=.27
 						mat.uv1_scale=Vector3(6,6,1)
 					elif region in ["Eyebrow","Eyelash"]:
-						mat.albedo_color=HAIR[idx]
+						mat.albedo_color=HAIR[idx].lightened(.115 if region=="Eyebrow" else .025)
 						mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-						mat.alpha_scissor_threshold=.26 if region=="Eyebrow" else .41
+						if region=="Eyebrow":
+							mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+							mat.albedo_color.a=.96
+						else:mat.alpha_scissor_threshold=.41
 					elif region=="Cloth":
 						mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 				if infected:mat.albedo_color*=Color("9ea68c")

@@ -2,19 +2,26 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D strands : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 shade : source_color;
+// Strand groups vary along the UV flow. Fade the finest fibres before aliasing.
+float fibre(float x) {
+	float cell=floor(x);
+	float t=smoothstep(0.,1.,fract(x));
+	return mix(fract(sin(cell)*4137.7),fract(sin(cell+1.)*4137.7),t)-.5;
+}
 void fragment() {
-	vec4 tex=texture(strands,UV,.38);
+	vec4 tex=texture(strands,UV,.08);
 	float variation=dot(tex.rgb,vec3(.27,.61,.12));
 	if (!FRONT_FACING) NORMAL=-NORMAL;
 	float highlight=pow(1.-clamp(abs(dot(NORMAL,VIEW)),0.,1.),3.);
-	float fine=sin(1000.*UV.x+3.*sin(17.*UV.y))*(1.-smoothstep(.001,.005,fwidth(UV.x)));
-	float lock=sin(183.*UV.x+1.7*sin(9.*UV.y))*(1.-smoothstep(.004,.021,fwidth(UV.x)));
-	ALBEDO=shade*(1.+.023*lock)*(.29+variation*1.22)*(.45+.55*COLOR.r)*(1.+.045*fine);
+	float flow=UV.x+.0022*sin(14.*UV.y+UV.x*9.);
+	float fine=fibre(flow*630.)*(1.-smoothstep(.00045,.0024,fwidth(flow)));
+	float lock=fibre(flow*93.)*(1.-smoothstep(.002,.014,fwidth(flow)));
+	ALBEDO=shade*(.87+.13*COLOR.b+.15*lock)*(.29+variation*1.22)*(.38+.62*COLOR.r)*(1.+.24*fine);
 	ALPHA=tex.a;
-	ALPHA_SCISSOR_THRESHOLD=.18;
-	ROUGHNESS=.59-.145*variation+.016*fine;
+	ALPHA_SCISSOR_THRESHOLD=.14+COLOR.g*(.10+.15*fine);
+	ROUGHNESS=.60-.13*variation+.045*fine+.04*lock;
 	SPECULAR=.24+.012*lock;
-	NORMAL_MAP=vec3(.5+.018*fine,.5+.005*lock,1.);
+	NORMAL_MAP=vec3(.5+.048*fine,.5+.014*lock,1.);
 	BACKLIGHT=ALBEDO*vec3(.17,.105,.075);
 	AO=COLOR.r;
 	RIM=.13*highlight;

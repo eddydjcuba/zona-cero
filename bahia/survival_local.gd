@@ -100,9 +100,79 @@ func _free(point:Vector2)->bool:
 		if rect.has_point(point): return true
 	return false
 
+# Los extremos siguen el desplazamiento de la pelvis en survivor.gd.
+const HEELS=-.83
+const SHOULDERS=.39
+
+func _fits(center:Vector2,angle:float)->bool:
+	var axis=Vector2.from_angle(angle)
+	for i in 7:
+		if not _free(center+axis*lerpf(HEELS,SHOULDERS,i/6.)):return false
+	return true
+
+func _turn(center:Vector2,previous:float,requested:float)->float:
+	var delta=angle_difference(previous,requested)
+	if absf(delta)<.00001:return previous
+	var count=ceili(absf(delta)/.14)
+	var angle=previous
+	for i in count:
+		var next=previous+delta*(i+1)/count
+		if not _fits(center,next):break
+		angle=next
+	return wrapf(angle,-PI,PI)
+
+func _height(p)->float:
+	var point=_pos(p)
+	var raised=0.
+	for rect in buildings.get(Vector2i(point/TILE),EMPTY):
+		if rect.has_point(point):
+			raised=.139
+			break
+	return raised+(.34 if p.stance=="prone" else (.83 if p.stance=="crouched" else 1.24))
+
+func _visible(p,q)->bool:
+	var origin=_pos(p)
+	return _ray(origin,_pos(q)-origin,1.,_height(p),_height(q))>=1.
+
+func _emit(kind:String,data:Dictionary):
+	if kind=="shot":
+		data.start_height=_height(_players[data.id])
+		data.hit_height=_height(_players[data.hit]) if data.hit!=null else data.start_height
+	super(kind,data)
+
+func _shot_limit(p,origin,direction,reach_m):
+	var level=_height(p)
+	return _ray(origin,direction,reach_m,level,level)
+
+func _shot_contact(p,q,offset,direction,limit):
+	if q.stance!="prone":return super(p,q,offset,direction,limit)
+	var axis=Vector2.from_angle(q.angle)
+	var closest=INF
+	# Discos solapados para pies, piernas, torso y hombros.
+	for i in 9:
+		var center=offset+axis*lerpf(HEELS,SHOULDERS,i/8.)
+		var along=center.dot(direction)
+		var radius=lerpf(.18,.29,i/8.)
+		# La dispersión amplía el margen lateral, nunca adelanta el impacto.
+		var spread=.06*maxf(0.,along) if p.weapon=="shotgun" else 0.
+		var lateral=maxf(0.,absf(center.cross(direction))-spread)
+		var chord=radius*radius-lateral*lateral
+		if chord<0.:continue
+		var half_length=sqrt(chord)
+		if along+half_length<0.:continue
+		var dist=maxf(0.,along-half_length)
+		if dist<limit and dist<closest:
+			closest=dist
+	if closest==INF:return INF
+	if _ray(_pos(p),direction*closest,1.,_height(p),_height(q))<1.:return INF
+	return closest
+
 func _trace(origin:Vector2,direction:Vector2,limit:float)->float:
-	var start=Vector3(origin.x,.65,origin.y)
-	var delta=Vector3(direction.x,0,direction.y)
+	return _ray(origin,direction,limit,.65,.65)
+
+func _ray(origin:Vector2,direction:Vector2,limit:float,level:float,end_level:float)->float:
+	var start=Vector3(origin.x,level,origin.y)
+	var delta=Vector3(direction.x,end_level-level,direction.y)
 	if delta.is_zero_approx(): return limit
 	var ray=PhysicsRayQueryParameters3D.create(start,start+delta*limit)
 	var hit=map.island.get_world_3d().direct_space_state.intersect_ray(ray)
@@ -156,11 +226,22 @@ func input(id,data:Dictionary):
 
 func _perform(p,action):
 	if p.id==human and action=="prone":
-		p.stance="standing" if p.stance=="prone" else "prone"
+		if p.stance=="prone":
+			p.stance="standing"
+		elif _fits(_pos(p),p.angle):
+			p.stance="prone"
+			p.ground_angle=p.angle
+		else:
+			_message(p,"Sin espacio para tumbarte")
 		return
 	super(p,action)
 
 func _move(p,intent,dt):
+	var prone=p.id==human and p.stance=="prone"
+	var before=_pos(p)
+	if prone:
+		p.angle=_turn(before,p.get("ground_angle",p.angle),p.angle)
+		p.ground_angle=p.angle
 	if p.id==human:
 		var aim=intent.get("aim",false)
 		p.aiming=aim
@@ -173,6 +254,12 @@ func _move(p,intent,dt):
 			intent.dx=axis.x
 			intent.dy=axis.y
 	super(p,intent,dt)
+	if prone and not _fits(_pos(p),p.angle):
+		if _fits(Vector2(before.x,p.y),p.angle):p.x=before.x
+		elif _fits(Vector2(p.x,before.y),p.angle):p.y=before.y
+		else:
+			p.x=before.x
+			p.y=before.y
 
 func snapshot() -> Dictionary:
 	var state=super()

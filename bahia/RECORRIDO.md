@@ -2,6 +2,10 @@
 
 En Zona Cero elige **Jugar local → Bahía del Vigía**. También puedes arrancar directamente con `godot --path . -- --bahia`. Pulsa M para consultar el mapa y Esc para pausar o salir. Entrenamiento conserva el escenario anterior.
 
+Mantén el botón derecho para apuntar y dispara con el izquierdo. C cambia a cuclillas y Z alterna entre estar de pie y tumbarse. Si no hay sitio, aléjate de la pared o gira en paralelo a ella. Con WASD te arrastras y Mayús no permite correr tumbado. La cobertura baja puede bloquear tanto la visión como los disparos.
+
+La prueba `godot --headless --path . --script res://tests/bahia_posturas.gd` verifica paredes, puertas, orillas, giros, cobertura y trayectorias con un escenario pequeño de física.
+
 La sesión usa la simulación local con 10 supervivientes controlados por el juego y 12 infectados. La población se concentra cerca del jugador. El progreso se pierde al salir. El servidor y Battle Royale todavía conservan sus mapas actuales.
 
 Para probar el menú, la partida y la vuelta a Entrenamiento con una ventana gráfica usa `godot --audio-driver Dummy --path . --script res://tests/bahia_local.gd`. Las capturas se guardan en `user://BahiaLocal*.png`.

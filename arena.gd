@@ -414,7 +414,7 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 		unit.position=pos if snap else old.lerp(pos,1-exp(-18*dt))
 		var disp:Vector3=unit.position-old
 		var speed=Vector2(disp.x,disp.z).length()/maxf(.0001,dt)
-		if p.alive: unit.pose(p,dt,minf(6.3,speed),aim if id==me.id else p.angle,shots.get(id,0.0))
+		if p.alive: unit.pose(p,dt,minf(6.3,speed),aim if id==me.id and p.stance!="prone" else p.angle,shots.get(id,0.0))
 		shots[id]=maxf(0,shots.get(id,0)-dt)
 	for id in remaining:
 		actors[id].queue_free()

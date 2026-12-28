@@ -194,6 +194,11 @@ func hands(actor,aim:Basis,reload_weight:float,phase:float):
 	if actor.prone_mix>.01:
 		var plant=actor._crawl_drive*(1.-actor.aim_mix)*(1.-reload_weight)*smoothstep(.12,.35,age)
 		var support_point=shoulders[0]+aim*Vector3(.14,-.207,.29+.14*sin(actor._crawl_cycle))
+		if actor._human_player:
+			# Lift on the reach and keep the wrist low during the pull.
+			var reach=smoothstep(-.22,.76,cos(actor._crawl_cycle))
+			support_point.y=.085+.092*reach
+			support_point+=aim*Vector3(.046*reach,0.,.035*sin(actor._crawl_cycle))
 		left=left.lerp(support_point,plant)
 	left=actor.actions.reach(self,aim,left)
 	if actor.actions.current in ["food","water","med","dress","loot"]:

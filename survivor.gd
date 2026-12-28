@@ -9,6 +9,7 @@ static var _kneel_offsets_shared:PackedFloat32Array=PackedFloat32Array()
 const THIGH=.414
 const SHIN=.418
 const SOLE=.118
+var _human_player=false
 var rig=preload("res://human_pose.gd").new()
 var visual:Node3D
 var appearance=-1
@@ -67,6 +68,7 @@ func setup(p:Dictionary,local:bool):
 	_motion=Vector2.from_angle(p.angle)
 	if appearance<0:appearance=People.index_for(p,local,online)
 	var player_body=not p.bot and not _infected
+	_human_player=player_body
 	visual=(People.PLAYERS if player_body else People.HIGH_DETAIL)[appearance].instantiate()
 	add_child(visual)
 	rig.attach(visual,People.HEIGHT[appearance] if player_body else 1.)
@@ -167,6 +169,10 @@ func _move_feet(delta: float, distance: float, run: float) -> void:
 	var bounce := cos((_stride-stance*0.45)*2*TAU)
 	var sway := cos((_stride-stance*0.45)*TAU)
 	var up := lerpf(0.902,0.825+0.012*bounce+run*(0.008+0.010*bounce),_weight) - _crouch_drop
+	if _human_player:
+		# Compression under load, rising between contacts at running pace.
+		var load=cos((_stride-stance*.42)*2.*TAU)
+		up-=run*.045*load*_weight*(1.-_crouch)
 	var kneel := _crouch*(1.0-smoothstep(0.15,0.65,_pace))
 	# Transfer weight over the planted foot, easing lateral motion at speed.
 	var lean := -sway*lerpf(.025,.014,run)*_weight
@@ -256,6 +262,7 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	_crawl_cycle=fposmod(_crawl_cycle+distance*flat*TAU/.96,TAU)
 	_crawl_drive=lerpf(_crawl_drive,clampf(speed/.8,0.,1.)*flat,1.-exp(-12.*delta))
 	var crawl=sin(_crawl_cycle)*_crawl_drive
+	var pull=sin(2.*_crawl_cycle-.55)*_crawl_drive if _human_player else 0.
 	var sample=_crouch*CROUCH_STEPS
 	var before=mini(int(sample),CROUCH_STEPS-1)
 	var posture=_crouch_samples[before].lerp(_crouch_samples[before+1],sample-before)
@@ -341,6 +348,9 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	var pelvis=_legs.position+_legs.basis*Vector3(0,.037,.011*balance)
 	var hips=_legs.basis*Basis(Vector3.UP,.122*sway+.013*balance)*Basis(Vector3.RIGHT,.038*sway)*rig.ADAPT
 	var counter=(.079+.054*run)*sway
+	if _human_player:
+		counter+=.035*cos(cycle)*_weight*(1.-flat)*(1.-.75*sight)
+		lean-=.018*run*bob
 	var absorb=power*exp(-age*11.)*sin(age*18.)
 	var feed=sin(phase*PI)*_reload
 	counter+=.13*feed-.048*occupied
@@ -354,7 +364,7 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	head*=Basis(Vector3.RIGHT,-.082*sight)
 	if flat>0.:
 		var low=facing*Basis(Vector3.BACK,-PI*.5)
-		pelvis=pelvis.lerp(facing*Vector3(-.22,.158+.012*absf(crawl),.038*crawl),flat)
+		pelvis=pelvis.lerp(facing*Vector3(-.22+.024*pull,.158+.012*absf(crawl),.038*crawl),flat)
 		pelvis.y-=drop*.096
 		hips=hips.slerp(low*Basis(Vector3.UP,.119*crawl)*rig.ADAPT,flat)
 		chest=chest.slerp(low*Basis(Vector3.BACK,.225+.06*sight+.027*breath)*Basis(Vector3.UP,-.125*crawl),flat)
@@ -375,11 +385,17 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	base.z+=.105*occupied
 	base.z+=.018*sway+.025*lowered-.023*_reload+.007*balance
 	base+=Vector3((.018 if not pistol else -.046)*relaxed,.076*sight-.124*relaxed,-.028*sight+.043*relaxed)
+	if _human_player:
+		# The stock settles into the shoulder before the torso recovers.
+		var follow=power*exp(-age*13.)*sin(22.*age)
+		base.x-=.018*follow+.019*sight
+		base.y+=.016*sin(2.*cycle-.6)*run*_weight*(1.-sight)
+		base.z+=.012*cos(cycle-.35)*_weight*(1.-.88*sight)
 	base.z+=_recoil_side
 	base.x-=.02*power*exp(-age*20.)
 	_arms.position=pelvis+facing*base
 	if flat>0.:
-		var support=Vector3(.725+.046*crawl-.04*_kick,.265+.062*sight-.03*absf(crawl),.159+.024*crawl)
+		var support=Vector3(.725+.046*crawl-.018*pull-.04*_kick,.265+.062*sight-.03*absf(crawl),.159+.024*crawl)
 		_arms.position=_arms.position.lerp(pelvis+facing*support,flat)
 	var pitch=-.115*(1.-ready)-.39*lowered+.009*breath-.026*bob
 	pitch-=.65*occupied+.39*relaxed

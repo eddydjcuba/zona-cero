@@ -51,8 +51,10 @@ static func dress(root:Node3D,infected:bool):
 						mat.set_shader_parameter("shade",HAIR[idx])
 						mat.set_shader_parameter("strands",src.albedo_texture)
 					elif region=="Iris":
-						mat.albedo_color=[Color("667353"),Color("553b2d"),Color("463426"),Color("637f79")][idx]
-						mat.roughness=.26
+						mat=ShaderMaterial.new()
+						mat.shader=preload("res://iris.gdshader")
+						mat.set_shader_parameter("pigment",src.albedo_texture)
+						mat.set_shader_parameter("tone",[Color("667353"),Color("553b2d"),Color("463426"),Color("637f79")][idx])
 					elif region=="Cornea":
 						mat.roughness=.095
 						mat.metallic_specular=.64
@@ -67,7 +69,7 @@ static func dress(root:Node3D,infected:bool):
 					elif region in ["Eyebrow","Eyelash"]:
 						mat.albedo_color=HAIR[idx]
 						mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-						mat.alpha_scissor_threshold=.26
+						mat.alpha_scissor_threshold=.26 if region=="Eyebrow" else .41
 					elif region=="Cloth":
 						mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 				if infected:mat.albedo_color*=Color("9ea68c")

@@ -25,18 +25,21 @@ void fragment() {
 	float mottling=tissue(UV*93.)*(1.-smoothstep(.002,.012,length(fwidth(UV))));
 	skin*=1.+mottling*vec3(.075,.032,.016);
 	float velvet=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),4.)*(1.-COLOR.b);
-	float beard = COLOR.b*(.4+.52*pores);
+	// Alpha stores facial oil coverage in bind space, independent of the UV seams.
+	float oil=clamp((1.-COLOR.a)*1.2143,0.,1.);
+	float follicles=smoothstep(.22,.46,tissue(UV*1230.))*close_up;
+	float beard = COLOR.b*(.34+.24*pores+.42*follicles);
 	skin *= vec3(1.0,.945,.925)+COLOR.g*vec3(.07,-.038,-.028);
 	skin = mix(skin,skin*vec3(.20,.23,.28),beard);
-	ALBEDO=skin*(.44+.56*COLOR.r)*(1.+.072*pores);
+	ALBEDO=skin*(.50+.50*COLOR.r)*(1.+.072*pores);
 	AO=COLOR.r;
-	ROUGHNESS=clamp(.52+.19*beard+.09*pores+.08*mottling+.045*COLOR.g+.12*(1.-COLOR.r),.38,.82);
-	SPECULAR=.31-.08*beard;
+	ROUGHNESS=clamp(.545-.145*oil+.15*beard+.09*pores+.08*mottling+.045*COLOR.g+.12*(1.-COLOR.r),.38,.82);
+	SPECULAR=.29+.075*oil-.06*beard;
 	RIM=.085*velvet;
 	RIM_TINT=.86;
 	vec3 n=texture(relief,UV).rgb;
 	n.xy+=vec2(pores,tissue(UV*2150.+31.)*close_up)*.065;
 	NORMAL_MAP=n;
-	NORMAL_MAP_DEPTH=.79;
+	NORMAL_MAP_DEPTH=.84-.11*oil;
 	BACKLIGHT=skin*vec3(.105,.034,.02);
 }

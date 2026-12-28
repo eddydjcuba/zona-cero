@@ -54,6 +54,8 @@ var _vertical_gaze=0.
 var _focus=0.
 var _step_load=0.
 var _head_load=0.
+var _inhale=0.
+var _shoulder_set=0.
 var prone_mix:=0.
 var aim_mix:=0.
 var _crawl_cycle:=0.
@@ -85,7 +87,7 @@ func setup(p:Dictionary,local:bool):
 		for mesh in visual.find_children("*","MeshInstance3D",true,false):
 			for index in mesh.get_blend_shape_count():
 				var channel=mesh.mesh.get_blend_shape_name(index)
-				if channel in ["Blink","LookL","LookR","LookUp","LookDown","Focus"]:_face_channels.append([mesh,index,channel])
+				if channel in ["Blink","LookL","LookR","LookUp","LookDown","Focus","Inhale"]:_face_channels.append([mesh,index,channel])
 	if _crouch_samples.is_empty():
 		# Muestrear una vez el clip de Blender y liberar su rig auxiliar.
 		var clip:Node3D=CROUCH_CLIP.instantiate()
@@ -220,6 +222,11 @@ func _move_feet(delta: float, distance: float, run: float) -> void:
 			var u := (phase-stance)/(1.0-stance)
 			swing = sin(PI*u)*(1.0+.27*cos(PI*u))*_weight
 			var offset := lerpf(-1.,1.,smoothstep(.14,.91,u))-.24*sin(TAU*u)*run
+			if _human_player:
+				# Recover the heel behind the hip and bring the foot back under the body.
+				offset-=.14*sin(PI*u)*cos(PI*u)*run
+				var clearance=.024*sin(PI*u)*_weight*(1.-.62*run)
+				target+=_legs.basis.z*direction*clearance
 			target += axis*(step*stance*offset*_weight)
 			roll = (-0.20+0.33*u)*_weight - swing*(0.32+run*0.27)*sin(u*PI*1.46)
 		# Los apoyos de la rodilla vienen de los marcadores del clip de Blender.
@@ -319,10 +326,16 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	power*=1.-.13*_crouch-.24*flat
 	var age=_since_shot
 	_kick=power*exp(-age*15.)*(.81*cos(age*25.)+.87*sin(age*25.))
+	if _human_player:
+		# The pistol pivots at the wrist. A braced stock transfers the impulse earlier.
+		var decay=12.5 if _gun=="shotgun" else (17. if _gun=="rifle" else 14.)
+		var frequency=20. if _gun=="shotgun" else (26. if _gun=="rifle" else 23.)
+		_kick=power*(1.-.18*aim_mix)*exp(-age*decay)*(.61*cos(frequency*age)+1.13*sin(frequency*age))
 	var ready=1.-smoothstep(.17,.52,age)
 	var aim_target=1. if p.get("aiming",false) else 0.
 	aim_mix=move_toward(aim_mix,aim_target,delta*(6.2 if aim_target>aim_mix else 3.7))
 	var sight=maxf(smoothstep(0.,1.,aim_mix),ready)
+	_shoulder_set=lerpf(_shoulder_set,sight,1.-exp(-delta*(23. if sight>_shoulder_set else 13.)))
 	var relaxed=(1.-sight)*(1.-occupied)*(1.-flat)*(1.-.8*run)
 	_recoil_side=power*.027*exp(-age*10.)*sin(age*34.)
 	var cycle=_stride*TAU
@@ -348,6 +361,8 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 		blink=maxf(blink,.65*flinch)
 		# Eyes lead the head to the magazine or dressing, then return to the horizon.
 		var task=maxf(_reload,occupied)
+		var effort_breath=(.12+.43*run+.36*actions.fatigue)*(.54+.46*breath)
+		_inhale=lerpf(_inhale,clampf(effort_breath,0.,1.)*(1.-.83*sight),1.-exp(-delta*8.))
 		var scan=sin(_clock*1.65+appearance)*.12+sin(_clock*.83)*.07
 		var gaze_target=clampf(lag*1.4+scan*rest*(1.-sight),-.52,.52)*(1.-task)
 		var down=.53*task+.08*run-.095*flat+.035*sin(_clock*.96)*rest
@@ -365,6 +380,7 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 				"LookDown":strength=maxf(0.,_vertical_gaze)
 				"LookUp":strength=maxf(0.,-_vertical_gaze)
 				"Focus":strength=_focus
+				"Inhale":strength=_inhale
 			c[0].set_blend_shape_value(c[1],strength)
 	var facing=Basis(Vector3.UP,-aim)
 	var lean=-.012-.032*_weight-.105*run+.025*_kick-_crouch_pitch
@@ -409,7 +425,7 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	rig.torso(pelvis,hips,chest*rig.ADAPT,head*rig.ADAPT)
 	if _carrier:
 		_carrier.transform=rig.sk.get_bone_global_pose(rig.bone.spine_03)*rig.bind.spine_03.affine_inverse()
-	var lowered=run*(1.-ready)*(1.-_reload)
+	var lowered=run*(1.-sight)*(1.-_reload)
 	var pistol=_gun=="pistol"
 	var shoulder_height=(rig.shoulders[0].y+rig.shoulders[1].y)*.5-pelvis.y
 	var base=Vector3(.398 if pistol else .286,shoulder_height-(.085 if pistol else .052),.04 if pistol else .118)
@@ -428,6 +444,13 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 		# The stock settles into the shoulder before the torso recovers.
 		var follow=power*exp(-age*13.)*sin(22.*age)
 		base.x-=.018*follow+.019*sight
+		# Arm extension leads the cheek settling on the stock.
+		var settle=sight-_shoulder_set
+		base.x+=settle*(.052 if pistol else .024)
+		base.y-=.042*settle
+		base.z+=.018*settle
+		base.z-=.013*sway*sight
+		base.y+=.007*bob*sight
 		base.y+=.016*sin(2.*cycle-.6)*run*_weight*(1.-sight)
 		base.z+=.012*cos(cycle-.35)*_weight*(1.-.88*sight)
 	base.y-=.014*_step_load*(1.-.78*sight)
@@ -547,6 +570,8 @@ func _reset_gait(aim:float):
 	_drive=0.
 	_step_load=0.
 	_head_load=0.
+	_inhale=0.
+	_shoulder_set=0.
 	_focus=0.
 	_vertical_gaze=0.
 	_gaze=0.

@@ -60,6 +60,16 @@ def expressions(obj):
             amount=exp(-((abs(x)-.022)/.025)**2-((z-1.566)/.012)**2)*max(0.,min(1.,(-y-.08)/.028))
             strain.append(Vector((-.057*x,-.00055,-.0024))*amount)
         values['Focus']=strain
+    if obj.name=='Body':
+        # Inhalation opens the nostrils slightly and relaxes the lower jaw.
+        breath=[]
+        for j in indices:
+            x,y,z=keys[0].data[j].co
+            front=max(0.,min(1.,(-y-.089)/.037))
+            nose=exp(-((abs(x)-.014)/.009)**2-((z-1.522)/.009)**2)
+            jaw=exp(-(x/.045)**4-((z-1.474)/.027)**2)*max(0.,min(1.,(1.494-z)/.008))
+            breath.append(Vector((x*.065*nose,.0011*jaw,-.0038*jaw))*front)
+        values['Inhale']=breath
     return indices,values
 
 def add_face(obj,facial):

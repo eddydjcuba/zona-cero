@@ -70,9 +70,19 @@ def bake(path):
                 d=tree.ray_cast(origin,ray,radius)[3]
                 if d is not None:blocked+=weight*(1.-d/radius)
             ao=1.-min(.62,blocked*.101)
+            flux=0.
             flush=stubble=0.
             if key=='head':
                 flush=math.exp(-((abs(x)-.039)/.028)**2-((y-1.525)/.017)**2)*smooth(.086,.123,z)
+                # Vary surface oil independently from blood flow or beard coverage.
+                front=smooth(.097,.129,z)
+                nose=math.exp(-(x/.017)**2-((y-1.533)/.023)**2)
+                brow=math.exp(-(x/.049)**2-((y-1.577)/.020)**2)
+                lips=math.exp(-(x/.025)**4-((y-1.493)/.006)**2)
+                flux=front*min(1.,.9*nose+.62*brow+.96*lips)
+                flush=min(1.,flush+front*(.35*nose+.75*lips))
+                # Thin hair cards should not bake an opaque shadow into the forehead.
+                ao+=.55*(1.-ao)*smooth(1.562,1.586,y)*front
                 if path.stem.endswith(('bruno','dario')):
                     jaw=smooth(1.519,1.485,y)*smooth(1.413,1.46,y)
                     lip=math.exp(-((y-1.492)/.013)**2-(x/.029)**4)
@@ -82,7 +92,7 @@ def bake(path):
             if key=='Hair':
                 flush=float(pos in border)
                 stubble=smooth(1.54,1.66,y)
-            colors.extend((int(255*ao),int(255*flush),int(255*stubble),255))
+            colors.extend((int(255*ao),int(255*flush),int(255*stubble),int(255-210*flux)))
         g['bufferViews'].append(dict(buffer=0,byteOffset=len(data),byteLength=len(colors),target=34962))
         data.extend(colors)
         attr['COLOR_0']=len(g['accessors'])

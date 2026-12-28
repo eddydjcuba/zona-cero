@@ -17,7 +17,7 @@ func run():
 		var p={"id":i+1,"bot":false,"infected":false,"angle":0.,"armor":0,
 			"reload":0.,"weapon":["rifle","pistol","shotgun","rifle"][i]}
 		unit.setup(p,i==0)
-		for channel in ["LookDown","LookUp","Focus"]:
+		for channel in ["LookDown","LookUp","Focus","Inhale"]:
 			check(unit._face_channels.any(func(c):return c[2]==channel),"Canal de expresion "+channel)
 		check(unit.visual!=null,"Malla de alta resolución "+str(i))
 		check(unit.visual.scene_file_path=="res://models/adult_"+People.IDS[i]+".glb","Base modular "+str(i))
@@ -42,6 +42,14 @@ func run():
 			if j==3:check(sk.get_bone_pose_rotation(finger).angle_to(resting)>.1,"Gatillo articulado")
 			check(n.is_finite() and f.is_finite(),"Pose finita "+str(i))
 			check(n.y>1.2 and n.y<1.8 and f.y>-.3 and f.y<.6,"Articulaciones en rango "+str(i))
+		p.aiming=true
+		for tick in 18:unit.pose(p,1./30.,0.,.2,0.)
+		var aimed=unit._arms.transform
+		unit.pose(p,1./30.,0.,.2,.12)
+		check(unit._kick>.3 and unit._arms.basis.x.y>aimed.basis.x.y,"Elevacion del arma al disparar")
+		for tick in 24:unit.pose(p,1./30.,0.,.2,0.)
+		check(absf(unit._kick)<.001 and unit._arms.position.distance_to(aimed.origin)<.04,"Recupera la punteria")
+		p.aiming=false
 		var support=unit.rig.left_hand
 		for j in 15:
 			p.reload=unit.WEAPONS[p.weapon].reload*(1.-j/30.)

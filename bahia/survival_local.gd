@@ -9,6 +9,7 @@ var buildings={}
 var nav_cache={}
 var spawn_no=0
 var ground=[]
+var fauna=preload("res://bahia/fauna_combat.gd").new()
 const TILE=16
 
 func _init(scene):
@@ -65,8 +66,8 @@ func _init(scene):
 			if _free(point+delta):
 				supply(point+delta,"water")
 				break
-	for i in 10: _add(NAMES[i],true,false)
-	for i in 12: _add("Infectado",true,true)
+	for i in 10: _add(fauna.ZOMBIES[i%3].capitalize(),true,true)
+	for i in 12: _add(fauna.MUTANTS[i%4].capitalize(),true,true)
 	print("Bahía local · suministros ",_items.size()," · entradas ",map.rooms.size())
 
 func supply(point,kind):
@@ -128,6 +129,10 @@ func _height(p)->float:
 		if rect.has_point(point):
 			raised=.139
 			break
+	match p.get("species",""):
+		"rastrero":return raised+.72
+		"salobre":return raised+.28
+		"vocero","coraza":return raised+1.43
 	return raised+(.34 if p.stance=="prone" else (.83 if p.stance=="crouched" else 1.24))
 
 func _visible(p,q)->bool:
@@ -138,6 +143,12 @@ func _emit(kind:String,data:Dictionary):
 	if kind=="shot":
 		data.start_height=_height(_players[data.id])
 		data.hit_height=_height(_players[data.hit]) if data.hit!=null else data.start_height
+		var source=_pos(data)
+		for listener in _players.values():
+			if listener.bot and listener.alive and listener.id!=data.id and _pos(listener).distance_to(source)<24.:
+				listener.goal=source
+				listener.alert=_clock+6.
+				listener.route.clear()
 	super(kind,data)
 
 func _shot_limit(p,origin,direction,reach_m):
@@ -184,6 +195,8 @@ func _random_pos()->Vector2:
 func _spawn(p,first:bool):
 	if p.bot:
 		super(p,first)
+		var role=p.get("species",fauna.ZOMBIES[(p.id-1)%3] if p.id<=10 else fauna.MUTANTS[(p.id-11)%4])
+		fauna.setup(p,role)
 		return
 	human=p.id
 	p.aiming=false
@@ -195,6 +208,15 @@ func _spawn(p,first:bool):
 func _loot(p):
 	_loot_walls=walls_at(_pos(p))
 	super(p)
+
+func _ai(p)->Dictionary:
+	return fauna.ai(self,p)
+
+func _damage(victim,attacker,power:int):
+	if not victim.alive:return
+	super(victim,attacker,power)
+	if victim.bot and (not victim.alive or power>=20):
+		fauna.interrupt(victim,_clock,.55)
 
 func _think(p,origin:Vector2):
 	if origin.distance_to(focus)>155:
@@ -271,6 +293,12 @@ func _move(p,intent,dt):
 			var axis=Vector2(intent.get("dx",0.),intent.get("dy",0.)).limit_length()*target/speed
 			intent.dx=axis.x
 			intent.dy=axis.y
+	if p.bot and p.infected and p.species in fauna.ZOMBIES:
+		# The base simulation caps infected at 2.9 m/s. Scale the stride before collision checks.
+		var scale_factor={"caminante":.54,"corredor":1.,"pesado":.68}[p.species]
+		intent=intent.duplicate()
+		intent.dx=intent.get("dx",0.)*scale_factor
+		intent.dy=intent.get("dy",0.)*scale_factor
 	super(p,intent,dt)
 	if prone and not _fits(_pos(p),p.angle):
 		if _fits(Vector2(before.x,p.y),p.angle):p.x=before.x
@@ -281,7 +309,17 @@ func _move(p,intent,dt):
 
 func snapshot() -> Dictionary:
 	var state=super()
+	state.pools=[]
+	for pool in fauna.pools:
+		state.pools.append({"x":pool.x,"y":pool.y,"radius":pool.radius})
 	for row in state.players:
+		if row.bot:
+			var bot=_players[row.id]
+			row.species=bot.species
+			row.attack=bot.attack if bot.alive else ""
+			row.attack_phase=fauna.phase(bot,_clock) if bot.alive else 0.
+			row.stunned=bot.alive and bot.stun_until>_clock
+			row.brain=bot.brain if bot.alive else "muerto"
 		if row.id==human:
 			var p=_players[human]
 			row.aiming=p.get("aiming",false)
@@ -291,5 +329,6 @@ func snapshot() -> Dictionary:
 func step(dt:float):
 	if _players.has(human):focus=_pos(_players[human])
 	super(dt)
+	fauna.tick_pools(self)
 	if _players.has(human) and not _hands_busy(_players[human]):
 		_players[human].bandaging=false

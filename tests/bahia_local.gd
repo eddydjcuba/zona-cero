@@ -46,6 +46,25 @@ func check():
 	var outfit=actor.wardrobe
 	expect(actor.visual.scene_file_path.ends_with("adult_ines.glb") and outfit.worn.is_empty(),"Base adulta sin equipo")
 	await capture("Inicio")
+	# Place a snapshot of each live role in view without changing simulation spawns.
+	var roster=sim.snapshot()
+	var seen={}
+	for row in roster.players:
+		if not row.bot or seen.has(row.species):continue
+		var offset=Vector2.from_angle(seen.size()*TAU/7.)*4.
+		row.x=p.x+offset.x
+		row.y=p.y+offset.y
+		row.angle=(-offset).angle()
+		seen[row.species]=row.id
+	roster.pools=[{"x":p.x+1.7,"y":p.y,"radius":1.15}]
+	main.set_process(false)
+	for tick in 6:main.arena.render(roster,main.me,.033,0.)
+	expect(seen.size()==7 and seen.values().all(func(id):return main.arena.actors[id].get_script()==preload("res://bahia/fauna_actor.gd")),"Siete roles en Bahía")
+	expect(main.arena.pools.size()==1,"Charco en el mapa")
+	await capture("Fauna")
+	main.arena.render(main.state,main.me,.033,0.)
+	main.set_process(true)
+	expect(main.arena.pools.is_empty(),"Retirar charco")
 	expect(outfit.equip_fitted("upper") and outfit.equip_fitted("lower"),"Dos prendas en partida")
 	await capture("Prendas")
 	outfit.remove("lower")

@@ -375,8 +375,30 @@ func aim_at(cursor:Vector2,me:Dictionary)->float:
 	var pos=actors[player_id].position if actors.has(player_id) else Vector3(me.x,0,me.y)
 	return atan2(dest.z-pos.z,dest.x-pos.x)
 
+var pools:Array[MeshInstance3D]=[]
+
+func _show_pools(active:Array):
+	while pools.size()>active.size():
+		pools.pop_back().queue_free()
+	for i in active.size():
+		if i==pools.size():
+			var patch=MeshInstance3D.new()
+			patch.mesh=PlaneMesh.new()
+			var mat=ShaderMaterial.new()
+			mat.shader=preload("res://bahia/charco.gdshader")
+			patch.material_override=mat
+			patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(patch)
+			pools.append(patch)
+		var pool=active[i]
+		var at=Vector3(pool.x,.037,pool.y)
+		if surface_at(at)=="wood":at.y+=.139
+		pools[i].position=at
+		pools[i].scale=Vector3(pool.radius,1.,pool.radius)
+
 func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 	player_id=me.id
+	if local_bay:_show_pools(state.get("pools",[]))
 	var localpos=Vector3(me.x,0,me.y)
 	listener=localpos
 	growl_time-=dt
@@ -390,6 +412,23 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 		if surface_at(pos)=="wood":pos.y=.139
 		if p.alive and p.infected and pos.distance_squared_to(localpos)<closest.length_squared():closest=pos-localpos
 		remaining.erase(id)
+		if local_bay and p.bot and p.has("species"):
+			if not actors.has(id):
+				var enemy=preload("res://bahia/fauna_actor.gd").new()
+				add_child(enemy)
+				enemy.position=pos
+				enemy.setup(p)
+				enemy.footfall.connect(_contact.bind(id))
+				materials.shadow(enemy,Vector3.ZERO,1.56,1.33,.69)
+				actors[id]=enemy
+			var enemy=actors[id]
+			var travel=enemy.position.distance_to(pos)
+			var advance=pos if travel>1.8 else enemy.position.lerp(pos,1.-exp(-18.*dt))
+			var pace=0. if travel>1.8 else enemy.position.distance_to(advance)/maxf(dt,.001)
+			enemy.position=advance
+			enemy.pose(p,dt,pace,shots.get(id,0.))
+			shots[id]=maxf(0.,shots.get(id,0.)-dt)
+			continue
 		if not actors.has(id):
 			var actor=Survivor.new()
 			add_child(actor)

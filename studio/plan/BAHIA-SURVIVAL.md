@@ -1,6 +1,6 @@
 # Bahía del Vigía · personajes, criaturas y cajas
 
-Propuesta de dirección para Survival. Los jugadores usan cuatro bases adultas. Los bots siguen con sus apariencias anteriores. Mantiene infectados y suministros sueltos. Este documento define la siguiente producción. Los valores de equilibrio son iniciales. No cierra tareas de la [cola](PLAN.md).
+Propuesta de dirección para Survival. Los jugadores usan cuatro bases adultas. Bahía local sustituye los bots humanos por zombis clásicos y mutantes. Mantiene los suministros sueltos. Este documento define la siguiente producción. Los valores de equilibrio son iniciales. No cierra tareas de la [cola](PLAN.md).
 
 ## 1 · Jugadores
 
@@ -33,16 +33,16 @@ Cada fila exige malla y locomoción propias, reposo, investigar ruido, perseguir
 
 | Criatura y señal | Ataque | Tiempos | Alcance y efecto | Defensa |
 | --- | --- | --- | --- | --- |
-| Caminante, abre la mandíbula | Dentellada | 0,62 / 0,18 / 1,35 | 1,15 m, 13 | Retroceder |
+| Caminante, abre los brazos | Dentellada | 0,62 / 0,18 / 1,35 | 1,15 m, 13 | Retroceder |
 | Corredor, adelanta el hombro | Arañazo | 0,32 / 0,15 / 1 | 1,45 m, 10 | Apartarse |
 | Pesado, junta las manos | Mazazo | 1,05 / 0,23 / 2 | 1,65 m, 21 | Flanquear |
-| Rastrero, cuadrúpedo que aplasta las orejas | Mordida | 0,4 / 0,15 / 1,1 | 1,3 m, 12 | Retroceder |
+| Rastrero, cuadrúpedo que abre las fauces | Mordida | 0,4 / 0,15 / 1,1 | 1,3 m, 12 | Retroceder |
 | Rastrero, se agazapa | Salto recto | 0,9 / 0,3 / 1,8 | 4 m, 18 | Paso lateral, choca con muros |
 | Vocero, garganta hinchada | Grito | 1,3 / 0,5 / 3 | Alerta a vecinos a 65 m, sin daño, espera 25 s | Interrumpir antes del grito |
 | Vocero, levanta el brazo | Zarpazo | 0,55 / 0,2 / 1,2 | 1,6 m, 14 | Bloquear |
 | Coraza, hombro bajo | Embestida | 1,2 / 0,45 / 2,4 | 6 m, 28 | Esquivar, queda vulnerable tras chocar |
 | Coraza, brazos arriba | Golpe frontal | 0,95 / 0,2 / 1,9 | Arco de 100°, 2 m, 22 | Flanquear |
-| Salobre, branquias abiertas | Escupitajo | 1 / 0,2 / 2 | Hasta 9 m, 8 más 3 por segundo durante 3 s en el charco | Salir del área marcada |
+| Salobre, levanta el hocico | Escupitajo | 1 / 0,2 / 2 | Hasta 9 m, 8 más 3 por segundo durante 3 s en el charco | Salir del área marcada |
 | Salobre, cola tensa | Barrido | 0,7 / 0,25 / 1,6 | 1,8 m, 15 | Mantener distancia |
 
 Fijar dirección al terminar el aviso. Cancelar el contacto si muere o queda aturdido. Ningún ataque atraviesa paredes. Verificar los once ataques con acierto, fallo, interrupción y dos objetivos. Las señales visuales deben entenderse sin sonido.

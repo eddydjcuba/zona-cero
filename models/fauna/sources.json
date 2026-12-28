@@ -1,0 +1,65 @@
+{
+  "vigilante": {
+    "author": "Grab3D",
+    "license": "CC0-1.0",
+    "page": "https://grab3d.com/models/characters/soldier/",
+    "source": "https://grab3d.com/dl/soldier-rigged/soldier-rigged.glb",
+    "sha256": "b1f32017868a6f951c21c45b84646696431e6b4c813d563af37944123f673a59",
+    "output_sha256": "9962ba30d8d11822ff2046d9399ee5b7c8d266cc4c258c920655dd84ae8a8b95",
+    "faces": 48000
+  },
+  "saqueador": {
+    "author": "Grab3D",
+    "license": "CC0-1.0",
+    "page": "https://grab3d.com/models/characters/mechanic/",
+    "source": "https://grab3d.com/dl/mechanic-rigged/mechanic-rigged.glb",
+    "sha256": "05142fc3469def0cf51d719b6f66b144e3737aa939f22f4f84f9a1a2f4992978",
+    "output_sha256": "738df5821b0e4476513f699878192d4be70208336301acf9ffc64284f0010e62",
+    "faces": 48000
+  },
+  "sanitario": {
+    "author": "Grab3D",
+    "license": "CC0-1.0",
+    "page": "https://grab3d.com/models/characters/firefighter/",
+    "source": "https://grab3d.com/dl/firefighter-rigged/firefighter-rigged.glb",
+    "sha256": "ecf3080c8cb37b7020111bd848e1bf6dca95254b785d11dde28de069bc8dfd1f",
+    "output_sha256": "682df3f19f20cb28eccff98cb9e942c48d9a025521098c04e5388c6feca56f22",
+    "faces": 47999
+  },
+  "coraza": {
+    "author": "Grab3D",
+    "license": "CC0-1.0",
+    "page": "https://grab3d.com/models/creatures/werewolf/",
+    "source": "https://grab3d.com/dl/werewolf-rigged/werewolf-rigged.glb",
+    "sha256": "c233b104647192042d9b49b89b6c677d13e2b85b88e8ac700779c92f4c7ddc5a",
+    "output_sha256": "4b2b292e0ab4bc84da5cc7774573da6fedefcf30ba4cfeb53bf4bc9cceecfcd7",
+    "faces": 47999
+  },
+  "vocero": {
+    "author": "Grab3D",
+    "license": "CC0-1.0",
+    "page": "https://grab3d.com/models/creatures/horror-monster/",
+    "source": "https://grab3d.com/dl/horror-monster/horror-monster-light.glb",
+    "sha256": "84ae64afc5378435279a053fd090f5044d9b2b28bc474d3c29784ba2085ea90d",
+    "output_sha256": "af520a51f94cd606a787009b49a85adb12a7cc4953818572a42ca23d9c7313d7",
+    "faces": 48000
+  },
+  "rastrero": {
+    "author": "Grab3D",
+    "license": "CC0-1.0",
+    "page": "https://grab3d.com/models/creatures/dire-wolf/",
+    "source": "https://grab3d.com/dl/dire-wolf/dire-wolf-light.glb",
+    "sha256": "481cf83bf56b5d61ce06b58e6c36336dfdee38ebb0a444deb0d30633dd867f53",
+    "output_sha256": "0dd358fbc0acee11b69fbcea5963bb47481c0ddec914bbc6152ed1409068b6b8",
+    "faces": 48000
+  },
+  "salobre": {
+    "author": "Grab3D",
+    "license": "CC0-1.0",
+    "page": "https://grab3d.com/models/animals/crocodile/",
+    "source": "https://grab3d.com/dl/crocodile/crocodile-light.glb",
+    "sha256": "5a3e9c29829b35a8a9425a3ef2fbd88b812d7a80b2c01fb0b7f2d836428fe6d7",
+    "output_sha256": "77aab5e4ea5f06af6b7e4b39284b5e5dd6d4f86170048c51791be49f7a913418",
+    "faces": 48000
+  }
+}

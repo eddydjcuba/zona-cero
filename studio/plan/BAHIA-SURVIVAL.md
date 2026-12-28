@@ -25,14 +25,17 @@ Revisar cada cuerpo de frente, perfil y espalda y en cámara isométrica a ambos
 - Ejecutar `godot --headless --path . --script res://tests/civilians.gd` y `godot --path . --script res://tests/cast.gd`. Repetir las pruebas de marcha, detalle, agachado, gráficos y partida local antes de promover un cambio.
 - Aprobación provisional de dirección sobre 8553b55, tras la revisión de las poses y 38 comprobaciones en Bahía. Se habilita la etapa 2 en Survival local para PC. Quedan pendientes de pulido los agarres, los recortes de ropa en primer plano y el realismo facial. ZC-03 sigue abierto y la etapa 3 queda pendiente.
 
-## 2 · NPC y fauna mutante
+## 2 · Zombis clásicos y fauna mutante
 
-Los NPC humanos usan caras, siluetas y equipo propios. El saqueador huye si está herido, usa cuchillo a 1,4 m y pistola fuera de contacto. El vigilante patrulla entre coberturas, avisa, dispara ráfagas cortas y retrocede para recargar. El sanitario evita disparos, busca cobertura y solo empuja al quedar acorralado. Todos necesitan patrulla, alerta, búsqueda, retirada, aturdimiento y muerte. Deben respetar paredes, munición, tiempos de recarga y ruido.
+Cambio de dirección posterior a 7868826. Solo enemigos infectados en Survival local. Quedan aplazados los NPC humanos. Conservar 22 enemigos, diez zombis y doce mutantes. Los zombis no usan armas ni atacan a otros infectados.
 
-Sustituir a los zombis por criaturas originales. Cada fila exige malla y locomoción propias, reposo, investigar ruido, perseguir, perder objetivo, atacar, fallar, recibir daño y morir. Los tiempos están en segundos para aviso, contacto y recuperación. Daño sobre 100 de salud antes de protección.
+Cada fila exige malla y locomoción propias, reposo, investigar ruido, perseguir, perder objetivo, atacar, fallar, recibir daño y morir. Los tiempos están en segundos para aviso, contacto y recuperación. Daño sobre 100 de salud antes de protección.
 
 | Criatura y señal | Ataque | Tiempos | Alcance y efecto | Defensa |
 | --- | --- | --- | --- | --- |
+| Caminante, abre la mandíbula | Dentellada | 0,62 / 0,18 / 1,35 | 1,15 m, 13 | Retroceder |
+| Corredor, adelanta el hombro | Arañazo | 0,32 / 0,15 / 1 | 1,45 m, 10 | Apartarse |
+| Pesado, junta las manos | Mazazo | 1,05 / 0,23 / 2 | 1,65 m, 21 | Flanquear |
 | Rastrero, cuadrúpedo que aplasta las orejas | Mordida | 0,4 / 0,15 / 1,1 | 1,3 m, 12 | Retroceder |
 | Rastrero, se agazapa | Salto recto | 0,9 / 0,3 / 1,8 | 4 m, 18 | Paso lateral, choca con muros |
 | Vocero, garganta hinchada | Grito | 1,3 / 0,5 / 3 | Alerta a vecinos a 65 m, sin daño, espera 25 s | Interrumpir antes del grito |
@@ -42,7 +45,7 @@ Sustituir a los zombis por criaturas originales. Cada fila exige malla y locomoc
 | Salobre, branquias abiertas | Escupitajo | 1 / 0,2 / 2 | Hasta 9 m, 8 más 3 por segundo durante 3 s en el charco | Salir del área marcada |
 | Salobre, cola tensa | Barrido | 0,7 / 0,25 / 1,6 | 1,8 m, 15 | Mantener distancia |
 
-Fijar dirección al terminar el aviso. Cancelar el contacto si muere o queda aturdido. Ningún ataque atraviesa paredes. Verificar los ocho ataques con acierto, fallo, interrupción y dos objetivos. Las señales visuales deben entenderse sin sonido.
+Fijar dirección al terminar el aviso. Cancelar el contacto si muere o queda aturdido. Ningún ataque atraviesa paredes. Verificar los once ataques con acierto, fallo, interrupción y dos objetivos. Las señales visuales deben entenderse sin sonido.
 
 ## 3 · Territorios y botín
 
@@ -99,4 +102,4 @@ Simular 10 000 cajas por nivel. Verificar límites, pesos antes de garantías, f
 
 ## Prioridad autorizada por dirección
 
-Desde c9aeb35 se aprueba una excepción para Survival local de PC antes del servidor y Battle Royale. El orden obligatorio es 1 jugadores, 2 NPC y criaturas, 3 territorios y cajas. Trabajar exclusivamente en la primera etapa pendiente. La aprobación requiere comprobar en partida y revisar evidencias antes de pasar a la siguiente. Se mantienen ZC-03 abierto y la cola general sin cierres implícitos.
+Desde c9aeb35 se aprueba una excepción para Survival local de PC antes del servidor y Battle Royale. El orden obligatorio es 1 jugadores, 2 zombis y mutantes, 3 territorios y cajas. Trabajar exclusivamente en la primera etapa pendiente. La aprobación requiere comprobar en partida y revisar evidencias antes de pasar a la siguiente. Se mantienen ZC-03 abierto y la cola general sin cierres implícitos.

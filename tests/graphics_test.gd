@@ -68,7 +68,7 @@ func _run():
 		app._receive(app.game.snapshot(),app.id)
 		app.set_physics_process(false)
 		await shot("preset_"+str(k))
-		check(app.arena.actors[app.id].visual.scene_file_path.begins_with("res://models/athlete_"),"Base modular en el perfil "+str(k))
+		check(app.arena.actors[app.id].visual.scene_file_path=="res://models/supplied/athletic_man.glb","Personaje animado en el perfil "+str(k))
 		var trees=[]
 		for n in app.arena.get_children():
 			if n is MeshInstance3D and n.mesh in app.arena.trees.branches and n.scale.y>.7:

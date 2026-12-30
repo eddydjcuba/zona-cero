@@ -50,12 +50,19 @@ func _run():
 	for i in 6: await process_frame
 	print("Focus ",root.has_focus()," mode ",app.menu.page)
 	await shot("game")
-	await press(KEY_E)
+	await press(KEY_F)
 	await create_timer(.2).timeout
 	print("Weapon ",app.me.weapon," mag ",app.me.mag)
+	var aim_click=InputEventMouseButton.new()
+	aim_click.button_index=MOUSE_BUTTON_RIGHT
+	aim_click.pressed=true
+	app._unhandled_input(aim_click)
+	await process_frame
 	await click(Vector2(956,400))
 	await create_timer(.15).timeout
 	print("Shot mag ",app.me.mag)
+	aim_click.pressed=false
+	app._unhandled_input(aim_click)
 	await press(KEY_R)
 	await shot("reload")
 	await press(KEY_M)
@@ -75,14 +82,33 @@ func _run():
 	await press(KEY_ESCAPE)
 	await shot("pause")
 	await press(KEY_ESCAPE)
+	if app.menu.page=="pause":app._resume()
 	var p=app.game._players[app.id]
 	app.game._die(p)
 	await create_timer(.18).timeout
 	print("death ",app.menu.page)
+	if app.me.alive or app.menu.page!="dead":
+		quit(1)
+		return
 	await shot("death")
+	for option in app.menu.options:
+		if option[0]=="respawn":
+			await click(option[1].get_center())
+			break
+	await create_timer(.24).timeout
+	print("Reaparecer con clic ",app.me.alive)
+	if not app.me.alive or app.menu.visible:
+		quit(1)
+		return
+	app.game._die(app.game._players[app.id])
+	await create_timer(.2).timeout
 	await press(KEY_ENTER)
 	await create_timer(.22).timeout
 	print("reentry ",app.me.alive," ",app.menu.page)
+	if not app.me.alive or app.menu.visible:
+		push_error("No reapareció desde el menú de muerte")
+		quit(1)
+		return
 	await shot("forest")
 	app._choose("home")
 	root.close_requested.emit()

@@ -104,18 +104,13 @@ func boulder(at:Vector3):
 	verge(at+Vector3(.74,0,.57),4)
 
 func luggage(at:Vector3,idx:int):
-	# A cluster of supplies inside the shared 2.2 by 1.4 metre crate footprint.
-	for j in 2:
-		for side in [-1,1]:
-			var p=at+Vector3(-.35,.474*j,.299*side)
-			put("locker",p,cover_rng.randf_range(-.035,.035),Vector3(1.085,1.02,1.1))
-	put("box",at+Vector3(-.46,.95,.08),.16,Vector3.ONE*1.17)
-	put("drum",at+Vector3(.658,0,-.28),.65,Vector3.ONE,true)
-	if idx%2==0:
-		put("fuel",at+Vector3(.591,0,.369),-.47,Vector3.ONE*1.3,true)
-		put("fuel",at+Vector3(.706,0,.065),-.24,Vector3.ONE*1.3,true)
-	else:
-		put("bag",at+Vector3(.65,0,.394),.47,Vector3.ONE,true)
+	# One closed crate fits the authoritative 2.2 x 1.4 metre obstacle.
+	var crate=preload("res://models/supplied/military_crate.glb").instantiate()
+	stage.add_child(crate)
+	crate.position=at
+	crate.rotation.y=cover_rng.randf_range(-.12,.12)
+	crate.scale=Vector3(1.65,1.0,2.3)
+	stage.materials.shadow(stage,at,2.12,1.35,.67)
 	verge(at+Vector3(-1.05,0,.46),3)
 
 func concrete(at:Vector3):

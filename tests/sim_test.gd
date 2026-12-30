@@ -95,7 +95,7 @@ func _crouch():
 	var start = game._pos(player)
 	game.input(id, {"dx":1.0,"sprint":true})
 	_ticks(game,30)
-	_check(game._pos(player).distance_to(start) < 2.1 and player.stamina == 100, "avance agachado sin correr")
+	_check(game._pos(player).distance_to(start) < 2.1 and is_equal_approx(player.stamina,Sim.Pack.stamina_cap(Sim.Pack.mass(player))), "avance agachado sin correr")
 	var saved = game.save_character(id)
 	var restored = Sim.new(0,0)
 	var next_id = restored.add("Postura")

@@ -44,12 +44,14 @@ const ICON_STEP = 46.0
 const VITAL_GROUP_GAP = 5.0
 
 var show_map := false
+var inventory_open := false
 var online := false
 var toast := ""
 var _p := {}
 var _pos := Vector2.ZERO
 var _world := World.new()
 var _roster := []
+var mobile_hint := Rect2()
 var _pickup := ""
 var _pickup_note := ""
 var _walls:Array[AABB] = []
@@ -101,6 +103,8 @@ func _draw():
 	_player_panel()
 	_belt()
 	_vitals()
+	if inventory_open: return
+	mobile_hint = Rect2()
 	if not _pickup.is_empty():_pickup_hint()
 	if not toast.is_empty():_toast_hint()
 	if online and Input.is_key_pressed(KEY_TAB):
@@ -112,7 +116,11 @@ func _pickup_hint():
 	var origin=Vector2((size.x-width)*0.5,size.y-150).round()
 	_cut(origin,width,40,Color("#0d1413ee"))
 	_box(origin+Vector2(7,7),26,26,ORANGE)
-	_text(origin+Vector2(16,27),"E",20,INK)
+	if OS.has_feature("android") or OS.get_cmdline_user_args().has("--mobile-test"):
+		mobile_hint = Rect2(origin,Vector2(width,40)).grow(8)
+		_text(origin+Vector2(14,27),"+",20,INK)
+	else:
+		_text(origin+Vector2(16,27),"F",20,INK)
 	_text(origin+Vector2(44,27),label,19)
 
 func _toast_hint():
@@ -340,7 +348,7 @@ func _held_item_panel(origin: Vector2):
 
 func _stamina_bar(at: Vector2):
 	var stance: String = str(_p.get("stance", "standing")).to_lower()
-	var movement: String = str(_p.get("movement_state", "")).to_lower()
+	var movement: String = str(_p.get("movement_state", _p.get("movement", ""))).to_lower()
 	var pose: String = STANCES.get(movement, STANCES.get(stance, "idle"))
 	# Posture takes precedence over a generic locomotion state.
 	if stance in ["crouched", "crouch", "crouch_idle", "crouch_walk"]:
@@ -356,18 +364,23 @@ func _stamina_bar(at: Vector2):
 	var bar := at + Vector2(44, -2)
 	var remaining := clampf(_p.stamina / 100.0, 0.0, 1.0)
 	_box(bar - Vector2.ONE, 194, 6, SHADOW)
-	_box(bar, 192, 4, Color(WHITE, 0.25))
-	_box(bar, roundf(192 * remaining), 4, WHITE)
+	var capacity := roundf(192 * clampf(_p.get("stamina_max",100.0)/100.0,0.0,1.0))
+	_box(bar, capacity, 4, Color(WHITE, 0.25))
+	if capacity < 192:
+		_box(bar + Vector2(capacity,0), 192-capacity, 4, Color("#986d42aa"))
+	_box(bar, minf(capacity,roundf(192 * remaining)), 4, WHITE)
+
+static func belt_rect(view:Vector2,i:int) -> Rect2:
+	var width := SLOT_COUNT * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP
+	return Rect2(roundf((view.x-width)*.5)+i*(SLOT_SIZE+SLOT_GAP),view.y-SLOT_SIZE-30,SLOT_SIZE,SLOT_SIZE)
 
 func _belt():
 	# Slots 1–5 match main.gd actions. A future inventory can supply ordered item IDs.
 	var slots: Array = _p.get("belt", ["pistol", _p.primary, "med", "food", "water"])
-	var width := SLOT_COUNT * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP
-	var start := Vector2(roundf((size.x - width) * 0.5), size.y - SLOT_SIZE - 30)
 	for i in SLOT_COUNT:
-		var at := start + Vector2(i * (SLOT_SIZE + SLOT_GAP), 0)
+		var at := belt_rect(size,i).position
 		var item = slots[i] if i < slots.size() else null
-		var selected: bool = item != null and item == _p.weapon
+		var selected: bool = item != null and item == _p.get("held_item",_p.weapon)
 		var rect := Rect2(at, Vector2(SLOT_SIZE, SLOT_SIZE))
 		draw_rect(rect, Color("#adbbb763") if selected else Color("#11161980"))
 		draw_rect(rect, Color("#f5f8f8dd") if selected else Color("#f5f8f822"), false, 1)

@@ -262,12 +262,12 @@ func _draw():
 		"help":
 			_eyebrow("GUÍA DE CAMPO")
 			_txt(x,y+89,"CONTROLES",70,TEXT,FACE)
-			var lines=[["W A S D","Moverte"],["MAYÚS","Correr"],["C","Agacharte / levantarte"],["RATÓN  /  CLIC IZQ.","Apuntar y disparar"],["RUEDA","Acercar o alejar la cámara"],["E  /  R","Recoger / Recargar"],["1  /  2","Pistola / Arma principal"],["3  /  4  /  5","Curarte / Comer / Beber"],["M  /  ESC","Mapa / Menú"]]
+			var lines=[["W A S D","Moverte"],["MAYÚS","Correr"],["C / MANTENER C","Agacharte / acostarte o levantarte"],["Q  /  E","Inclinarte a izquierda / derecha"],["ESPACIO","Saltar o trepar"],["CLIC DER. / IZQ.","Mantener apuntado / Disparar"],["RUEDA","Acercar o alejar la cámara"],["F  /  R","Recoger / Recargar"],["1  /  2","Pistola / Arma principal"],["3  /  4  /  5","Curarte / Comer / Beber"],["M  /  ESC","Mapa / Menú"],["TAB","Ver supervivientes en red"]]
+			if OS.has_feature("android") or OS.get_cmdline_user_args().has("--mobile-test"):
+				lines=[["IZQUIERDA","Arrastra para moverte"],["AL BORDE","Correr"],["POSTURA","Toca para agacharte"],["MANTÉN","Acostarte o levantarte"],["IZQ / DER","Mantén para inclinarte"],["SALTAR","Saltar o trepar"],["DERECHA","Arrastra para apuntar"],["ARO NARANJA","Cruza para disparar"],["+ / −","Zoom"],["CINTURÓN","Toca una casilla para usarla"],["MOCHILA","Arrastra los objetos"],["GIRAR","Toca al arrastrar un objeto"]]
 			for i in lines.size():
-				_txt(x,y+144+i*36,lines[i][0],21,FIRE)
-				_txt(x+193,y+144+i*36,lines[i][1],23)
-			_txt(x,y+464,"TAB",21,FIRE)
-			_txt(x+193,y+464,"Ver supervivientes en red",23)
+				_txt(x,y+142+i*28,lines[i][0],19,FIRE)
+				_txt(x+193,y+142+i*28,lines[i][1],21)
 			_btn("home","VOLVER","arrow-left",493)
 		"settings":
 			_eyebrow("CONFIGURACIÓN")

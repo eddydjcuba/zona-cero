@@ -91,8 +91,8 @@ func _streak(a: Vector3, b: Vector3, width: float, color: Color) -> void:
 	_sprite(_light,(a+b)*.5,Basis(axis,side,VIEW),color,.6)
 
 func fire(e: Dictionary, tip=null) -> void:
-	var start := Vector3(e.x,1.39,e.y)
-	var target := Vector3(e.tx,1.39,e.ty)
+	var start := Vector3(e.x,e.get("height",1.39),e.y)
+	var target := Vector3(e.tx,e.get("end_height",1.39),e.ty)
 	var distance := start.distance_to(target)
 	if distance < .04: return
 	var dir := start.direction_to(target)
@@ -104,7 +104,7 @@ func fire(e: Dictionary, tip=null) -> void:
 	if _bursts.size() >= MAX_BURSTS: _bursts.pop_front()
 	_bursts.append({"a":muzzle,"b":target,"dir":dir,"hit":e.hit!=null,"contact":contact,
 		"power":1.34 if e.weapon=="shotgun" else (.84 if e.weapon=="pistol" else 1.0),
-		"travel":clampf(distance/160.0,.042,.165),"age":0.0,"seed":_rng.randf()*TAU})
+		"fall":e.get("fall",0.0),"travel":maxf(.042,e.get("travel",distance/160.0)),"age":0.0,"seed":_rng.randf()*TAU})
 
 func step(point: Vector3, surface: String, running: bool) -> void:
 	if surface=="wood" or not running: return
@@ -120,11 +120,16 @@ func _draw_burst(b: Dictionary) -> void:
 	var target: Vector3 = b.b
 	var dir: Vector3 = b.dir
 	var f := age / float(b.travel)
-	if f < 1.4:
-		var tip := a.lerp(target,minf(1.,.21+f))
-		var tail := a.lerp(target,maxf(0.,f-.42))
-		_streak(tail,tip,.13,Color(1,.51,.14,.56))
-		_streak(tail,tip,.046,Color(1,.92,.62,.98))
+	if f < 1.22:
+		var front := minf(1.,f+.045)
+		var back := maxf(0.,f-.22)
+		var tail := a.lerp(target,back) + Vector3.UP * float(b.fall) * back * (1.-back)
+		for i in range(1,4):
+			var u := lerpf(back,front,i/3.0)
+			var tip := a.lerp(target,u) + Vector3.UP * float(b.fall) * u * (1.-u)
+			_streak(tail,tip,.13,Color(1,.51,.14,.56))
+			_streak(tail,tip,.046,Color(1,.92,.62,.98))
+			tail = tip
 	if age < .09:
 		var flash := 1.-age/.09
 		_puff(_light,a,1.36*b.power,Color("ff790f"),flash*.7)

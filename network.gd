@@ -7,8 +7,8 @@ signal failed(reason: String)
 const Sim = preload("res://sim.gd")
 const STEP := 1.0 / 30.0
 const TIMEOUT_MS := 8500
-const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn", "crouch"]
-enum { LOGIN = 1, CONTROL, FRAME, REJECT }
+const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn", "crouch", "posture", "prone", "jump", "key0", "key1", "key2", "key3", "key4", "key5", "key6", "key7", "key8", "key9"]
+enum { LOGIN = 1, CONTROL, FRAME, REJECT, TRANSFER }
 var save_dir := "user://jugadores"
 var _peer: ENetMultiplayerPeer
 var _game
@@ -154,18 +154,31 @@ func send_input(data: Dictionary) -> void:
 		return
 	var action := maxi(ACTIONS.find(data.get("action", "")), 0)
 	var packet := PackedByteArray([CONTROL, action, int(data.get("fire", false)), int(data.get("sprint", false))])
-	packet.resize(16)
+	packet.resize(20)
+	packet.encode_u16(18,roundi(clampf(data.get("aim_distance",0.0),0,40)*100))
 	packet.encode_float(4, data.get("dx", 0.0))
 	packet.encode_float(8, data.get("dy", 0.0))
 	packet.encode_float(12, data.get("angle", 0.0))
+	packet[16] = 1 if data.get("lean", 0.0) < 0 else (2 if data.get("lean", 0.0) > 0 else 0)
+	packet[17] = int(is_same(data.get("aiming", data.get("fire", false)), true))
 	_send(1, packet, action != 0)
 
 
+func send_transfer(id:String,src:String,dst:String):
+	if not _peer or _game or _last_frame<0: return
+	var packet:=PackedByteArray([TRANSFER])
+	packet.append_array((id+"|"+src+"|"+dst).to_utf8_buffer())
+	_send(1,packet,true)
+
 func _command(sender: int, packet: PackedByteArray) -> void:
+	if packet[0]==TRANSFER and _users.has(sender) and packet.size()<=96:
+		var fields:=packet.slice(1).get_string_from_utf8().split("|")
+		if fields.size()==3: _game.transfer(_users[sender].id,fields[0],fields[1],fields[2])
+		return
 	if packet[0] == LOGIN and _pending.has(sender) and packet.size() >= 33 and packet.size() <= 105:
 		_register(sender, packet)
 		return
-	if not _users.has(sender) or packet[0] != CONTROL or packet.size() != 16 or packet[1] >= ACTIONS.size():
+	if not _users.has(sender) or packet[0] != CONTROL or packet.size() not in [16, 17, 18, 20] or packet[1] >= ACTIONS.size():
 		return
 	var direction := Vector2(packet.decode_float(4), packet.decode_float(8))
 	var angle := packet.decode_float(12)
@@ -175,9 +188,13 @@ func _command(sender: int, packet: PackedByteArray) -> void:
 	var user: Dictionary = _users[sender]
 	# Dos paquetes en el mismo paso no deben perder un clic breve ni duplicar disparos.
 	var previous: Dictionary = user.input
+	var raised: bool = packet[17] == 1 if packet.size() >= 18 else packet[2] != 0
+	var fire: bool = (raised and packet[2] != 0) or previous.get("fire", false)
 	user.input = {
 		"dx": direction.x, "dy": direction.y, "angle": wrapf(angle, -PI, PI),
-		"fire": packet[2] != 0 or previous.get("fire", false), "sprint": packet[3] != 0,
+		"aim_distance":packet.decode_u16(18)*.01 if packet.size()==20 else 0.0,
+		"fire": fire, "aiming": raised or fire, "sprint": packet[3] != 0,
+		"lean": float(-1 if packet[16] == 1 else (1 if packet[16] == 2 else 0)) if packet.size() >= 17 else 0.0,
 		"action": ACTIONS[packet[1]] if packet[1] else previous.get("action", "")
 	}
 

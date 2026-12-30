@@ -45,7 +45,7 @@ func adjust(key:String,dir:int):
 		values[key]=posmod(values[key]+dir,VALUES[key].size())
 
 func restore(config:ConfigFile):
-	apply_preset(0 if config.get_value("video","ligero",false) else 2)
+	apply_preset(0 if config.get_value("video","ligero",OS.has_feature("android") or OS.get_cmdline_user_args().has("--mobile-test")) else 2)
 	if not config.get_value("video","sombras",true):values.shadows=0
 	for key in VALUES:
 		var val=config.get_value("graficos",key,values[key])

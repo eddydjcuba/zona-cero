@@ -1,5 +1,7 @@
 # Working agreements
 
+Antes de tocar inventario, objetos, equipo, manos, cinturón o sus datos de red y guardado, leer y cumplir [el contrato de inventario](studio/plan/INVENTARIO.md).
+
 ## Zona Cero · Entrada para cada persona o IA
 
 - Para desarrollar el juego lee [CONTRIBUTING.md](CONTRIBUTING.md), [studio/PROJECT.md](studio/PROJECT.md) y [la cola única](studio/plan/PLAN.md#cola). Abre la ficha del primer ID sin cerrar. Antes de editar comprueba el issue activo, el commit y las reservas de archivos.

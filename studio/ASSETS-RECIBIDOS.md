@@ -1,0 +1,11 @@
+# Modelos recibidos para el módulo visual
+
+El personaje, las armas y la caja militar se adaptaron con Blender 5.2 mediante `art/build_supplied_assets.py`. Las fuentes ZIP y el paquete de armas permanecen fuera del repositorio. No se incorporó `first-aid-box.zip` por indicación de la dirección; el botiquín actual continúa en uso.
+
+| Recurso | Fuente y permiso | Adaptación y uso |
+| --- | --- | --- |
+| Athletic man | `Athletic_man_261anims (1).zip`, exportado por Ara 3D Gen. `LICENSE.txt` declara base MakeHuman CC0 y clips CMU utilizables en juegos sin revender el movimiento por separado. | Se retiraron cámara y objetos de muestra. De 261 clips se incluyen 28 pertinentes al movimiento, postura, armas y futuras transiciones. Se conserva el ZIP original fuera del repo para incorporar más clips por módulo. Rig de 164 huesos y altura declarada de 1,61 m. `survivor_animated.gd` usa sus animaciones en entrenamiento y red. |
+| Subfusil, rifle y escopeta | Paquete `rifles-snipers-shotguns-pack-glb-fbx`, de Akuyzer. `README.txt` permite juegos personales y comerciales y prohíbe redistribuir los modelos en bruto como archivos sueltos o paquete. | Blender ajusta escala y eje de cañón. Se usan `submachine_gun`, `military_rifle` y `combat_shotgun`. El subfusil ocupa provisionalmente el ID de juego `pistol`; el módulo de armas debe alinear nombre, estadísticas y munición. Los cinco GLB antiguos de armas equipadas o en suelo se retiran. Estos derivados se publicarán solo tras verificar que el repositorio es privado o recibir permiso adicional del autor. |
+| Wooden Military Crate | [Poly Haven: Wooden Military Crate](https://polyhaven.com/a/wooden_military_crate), Prabhjinder Singh, CC0. ZIP recibido `wooden_military_crate_4k.blend.zip`. | Blender redujo texturas a 1K y exportó GLB. Ocupa la huella existente de 2,2 × 1,4 m de las cajas del mapa; la colisión del servidor no cambia. |
+
+Ensayos: `tests/supplied_assets_test.gd` verifica rig, animaciones y recursos; `tests/graphics_test.gd` recorre los cuatro perfiles con el personaje actual. Las capturas gráficas verifican apariencia y escala. Las acciones de salto, escalada y sueño aún dependen de sus módulos de movimiento y supervivencia.

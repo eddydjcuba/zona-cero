@@ -5,8 +5,16 @@ const Arena=preload("res://arena.gd")
 const Menu=preload("res://menu.gd")
 const HUD=preload("res://hud.gd")
 const Sound=preload("res://sound.gd")
+const InventoryIntegration=preload("res://inventory_integration.gd")
+var inventory_system
+var mobile_controls
+var mobile_lean := 0
+var mobile := OS.has_feature("android") or OS.get_cmdline_user_args().has("--mobile-test")
 
-const ACTIONS={KEY_E:"loot",KEY_R:"reload",KEY_1:"1",KEY_2:"2",KEY_3:"med",KEY_4:"food",KEY_5:"water",KEY_C:"crouch"}
+const ACTIONS={KEY_F:"loot",KEY_R:"reload",KEY_1:"key0",KEY_2:"key1",KEY_3:"key2",KEY_4:"key3",KEY_5:"key4",KEY_6:"key5",KEY_7:"key6",KEY_8:"key7",KEY_9:"key8",KEY_0:"key9",KEY_SPACE:"jump"}
+const POSTURE_HOLD_MS := 430
+var _posture_pressed_at := -1
+var _posture_hold_sent := false
 var net=Network.new()
 var config=ConfigFile.new()
 var graphics
@@ -22,6 +30,7 @@ var pending=""
 var online=false
 var dedicated=false
 var firing=false
+var aiming=false
 var tap=false
 var timer=0.0
 var last_seq=-1
@@ -56,6 +65,7 @@ func _ready():
 	get_window().close_requested.connect(_quit)
 	graphics=preload("res://graphics.gd").new()
 	var layer=CanvasLayer.new()
+	layer.layer=20
 	add_child(layer)
 	hud=HUD.new()
 	layer.add_child(hud)
@@ -63,6 +73,20 @@ func _ready():
 	hud.toast=""
 	menu=Menu.new()
 	layer.add_child(menu)
+	inventory_system=InventoryIntegration.new()
+	add_child(inventory_system)
+	inventory_system.move_requested.connect(_inventory_move)
+	inventory_system.inventory_opened.connect(_reset_input)
+	inventory_system.inventory_closed.connect(_reset_input)
+	inventory_system.inventory_opened.connect(func(): hud.inventory_open = true)
+	inventory_system.inventory_closed.connect(func(): hud.inventory_open = false)
+	if mobile:
+		var overlay := CanvasLayer.new()
+		overlay.layer = 25
+		add_child(overlay)
+		mobile_controls = preload("res://mobile_controls.gd").new()
+		mobile_controls.app = self
+		overlay.add_child(mobile_controls)
 	if args.has("--guest"):
 		local_key="invitado"
 		profile="user://invitado.cfg"
@@ -149,12 +173,18 @@ func _resume():
 func _reset_input():
 	tap=false
 	firing=false
+	aiming=false
+	mobile_lean = 0
+	if is_instance_valid(mobile_controls): mobile_controls.held.clear()
 	sticks.clear()
 	touch_move=Vector2.ZERO
 	touch_aim=Vector2.ZERO
 	pending=""
+	_posture_pressed_at=-1
+	_posture_hold_sent=false
 
 func _leave():
+	if is_instance_valid(inventory_system):inventory_system.set_enabled(false)
 	net.leave()
 	if arena:
 		arena.queue_free()
@@ -188,6 +218,8 @@ func _receive(frame:Dictionary,who:int):
 	var old=me
 	me=current
 	state=frame
+	if is_instance_valid(inventory_system):
+		inventory_system.update_state(me,state)
 	if not arena:
 		arena=Arena.new()
 		arena.online=online
@@ -213,6 +245,7 @@ func _receive(frame:Dictionary,who:int):
 		last_seq=e.seq
 		if not fresh:_event(e)
 	if not me.alive and menu.page!="dead":
+		if is_instance_valid(inventory_system):inventory_system.set_enabled(false)
 		_reset_input()
 		sound.play_sfx("death")
 		menu.stats=("Te eliminó "+killer+"     /     " if killer!="" else "")+"Bajas  %d     /     Tiempo  %02d:%02d"%[me.kills,int(me.time)/60,int(me.time)%60]
@@ -244,7 +277,8 @@ func _event(e):
 		"message":
 			if e.id==id:
 				if e.text.contains("+"):sound.play_sfx("loot")
-				_notify(e.text)
+				if _inventory_is_open(): inventory_system.feedback(e.text)
+				else: _notify(e.text)
 		"kill":
 			if e.victimId==id:killer=e.killer
 			if e.killerId==id:
@@ -255,6 +289,7 @@ func _notify(message:String):
 	toast_time=1.6
 
 func _pause():
+	if is_instance_valid(inventory_system):inventory_system.set_enabled(false)
 	_reset_input()
 	menu.stats="El mundo sigue activo mientras estás en el menú." if online else "Entrenamiento en pausa"
 	menu.set_page("pause")
@@ -267,7 +302,16 @@ func _notification(what):
 		if not online and menu.page=="":_pause()
 
 func _unhandled_input(event):
-	if dedicated:return
+	if dedicated or _inventory_is_open():return
+	if event is InputEventKey and event.keycode == KEY_C and arena and not menu.visible and not hud.show_map:
+		if event.pressed and not event.echo:
+			_posture_pressed_at = Time.get_ticks_msec()
+			_posture_hold_sent = false
+		elif not event.pressed and _posture_pressed_at >= 0:
+			if not _posture_hold_sent:
+				pending = "prone" if Time.get_ticks_msec() - _posture_pressed_at >= POSTURE_HOLD_MS else "posture"
+			_posture_pressed_at = -1
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_F11:
 			_choose("fullscreen")
@@ -290,8 +334,11 @@ func _unhandled_input(event):
 			elif not hud.show_map and ACTIONS.has(event.keycode):pending=ACTIONS[event.keycode]
 	if not arena or menu.visible or hud.show_map:return
 	if event is InputEventMouseButton:
+		if event.button_index==MOUSE_BUTTON_RIGHT:
+			aiming=event.pressed
+			if not aiming:firing=false
 		if event.button_index==MOUSE_BUTTON_LEFT:
-			firing=event.pressed
+			firing=event.pressed and aiming
 			tap=tap or firing
 		if event.pressed:
 			if event.button_index==MOUSE_BUTTON_WHEEL_UP:arena.zoom=maxf(3.5,arena.zoom-1)
@@ -315,14 +362,25 @@ func _physics_process(dt):
 	timer+=dt
 	if timer<1.0/30:return
 	timer-=1.0/30
-	var control=not menu.visible and not hud.show_map and get_window().has_focus()
+	var control=not menu.visible and not hud.show_map and not _inventory_is_open() and get_window().has_focus()
+	if control and _posture_pressed_at >= 0 and not _posture_hold_sent and Time.get_ticks_msec() - _posture_pressed_at >= POSTURE_HOLD_MS:
+		pending = "prone"
+		_posture_hold_sent = true
+	elif not control:
+		_posture_pressed_at = -1
+		_posture_hold_sent = false
 	var move=Vector2.ZERO
 	if control:
-		mouse_aim=arena.aim_at(_cursor(),me)
+		if not mobile or touch_aim.length()>.1:
+			mouse_aim=arena.aim_at(_cursor(),me)
 		move=Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		move=(move+touch_move).limit_length().rotated(-PI/4)
-	var sprint=Input.is_key_pressed(KEY_SHIFT) or touch_move.length()>.96
-	var cmd={"dx":move.x,"dy":move.y,"angle":mouse_aim,"sprint":sprint,"fire":control and (firing or tap or touch_aim.length()>.35),"action":pending if control else ""}
+	if mobile and move.length()>.1 and touch_aim.length()<=.1: mouse_aim=move.angle()
+	var raised=control and (aiming or tap or touch_aim.length()>.1)
+	var sprint=control and not raised and (Input.is_key_pressed(KEY_SHIFT) or touch_move.length()>.96)
+	var lean = clampf(mobile_lean + float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q)), -1, 1) if control else 0.0
+	var respawning: bool = pending=="respawn" and menu.page=="dead" and not me.alive
+	var cmd={"dx":move.x,"dy":move.y,"angle":mouse_aim,"aim_distance":arena.cursor_distance if raised and touch_aim.length()<=.1 else 0.0,"sprint":sprint,"lean":lean,"aiming":raised,"fire":raised and (firing or tap or touch_aim.length()>(.66 if mobile else .35)),"action":pending if control or respawning else ""}
 	tap=false
 	pending=""
 	if online:
@@ -337,10 +395,23 @@ func _cursor():
 	if touch_aim.length()>.1:cursor=get_viewport().get_visible_rect().size*.5+touch_aim*310
 	return cursor
 
+func _inventory_move(item:String,source:String,destination:String):
+	if not _inventory_is_open(): return
+	if online:
+		net.send_transfer(item,source,destination)
+	elif game:
+		game.transfer(id,item,source,destination)
+		_receive(game.snapshot(),id)
+
+func _inventory_is_open() -> bool:
+	return is_instance_valid(inventory_system) and inventory_system.is_open()
+
 func _process(delta):
+	if is_instance_valid(inventory_system):
+		inventory_system.set_enabled(is_instance_valid(arena) and not menu.visible and not hud.show_map and bool(me.get("alive",false)))
 	if dedicated or not arena or (not online and menu.page=="pause"):return
 	var cursor=_cursor()
-	if not menu.visible:mouse_aim=arena.aim_at(cursor,me)
+	if not menu.visible and not _inventory_is_open() and (not mobile or touch_aim.length()>.1):mouse_aim=arena.aim_at(cursor,me)
 	arena.render(state,me,delta,mouse_aim)
 	toast_time-=delta
 	if toast_time<=0:hud.toast=""

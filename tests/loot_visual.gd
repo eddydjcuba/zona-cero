@@ -28,13 +28,13 @@ func _run():
 	for frame in 43:
 		if frame==12:
 			var key=InputEventKey.new()
-			key.keycode=KEY_E
+			key.keycode=KEY_F
 			key.pressed=true
 			app._unhandled_input(key)
 			app._physics_process(1.0/30.0)
 			app._physics_process(1.0/30.0)
 			if app.me.primary!="rifle":
-				push_error("E did not pick up the rifle")
+				push_error("F did not pick up the rifle")
 				app.sound.shutdown()
 				quit(1)
 				return
@@ -43,7 +43,7 @@ func _run():
 			app._receive(app.game.snapshot(),app.id)
 		if frame==29:
 			var empty_key=InputEventKey.new()
-			empty_key.keycode=KEY_E
+			empty_key.keycode=KEY_F
 			empty_key.pressed=true
 			app._unhandled_input(empty_key)
 			app._physics_process(1.0/30.0)

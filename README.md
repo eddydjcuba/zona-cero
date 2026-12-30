@@ -23,10 +23,10 @@ Abre `project.godot` en [Godot 4.6.3](https://godotengine.org/download/archive/4
 - `main.tscn` y `main.gd` conectan perfiles, controles, red y transiciones.
 - `sim.gd` resuelve daño, movimiento, saqueo, IA y persistencia. `world.gd` establece ubicaciones, colisiones y puntos de aparición.
 - `network.gd` implementa el servidor dedicado y los clientes ENet. El servidor simula 30 pasos por segundo y envía estados comprimidos a 15 Hz. [Documentación de redes de Godot](https://docs.godotengine.org/en/stable/tutorials/networking/high_level_multiplayer.html).
-- `arena.gd`, `terrain.gd` y `survivor.gd` construyen el entorno ortográfico, los personajes y sus animaciones.
+- `arena.gd`, `terrain.gd` y `survivor_animated.gd` construyen el entorno ortográfico y muestran el personaje animado actual.
 - `menu.gd`, `hud.gd` y `sound.gd` se ocupan de navegación, mapa, indicadores y síntesis de sonido.
 - `art/ZonaCero.blend` contiene los modelos editables. El script original `art/build.py` regenera la escena y los 25 GLB de `models/` con Blender en modo de fondo. Ejecutarlo sustituye esos modelos.
-- `art/arms13.py` regenera las armas equipadas y `art/Equipment.blend` contiene sus fuentes editables.
+- `art/build_supplied_assets.py` adapta en Blender el personaje, las armas y la caja militar recibidos para esta versión. Sus fuentes y permisos están en `studio/ASSETS-RECIBIDOS.md`. `art/arms13.py` y `art/Equipment.blend` son históricos; no regenerar sus armas retiradas.
 - `art/Athletes.blend` contiene las cuatro bases editables. Para regenerar `models/athlete_*.glb` con Blender 4.5.9 ejecuta `blender -b -P art/athletes.py -- CARPETA` desde la raíz. CARPETA debe contener los dos originales indicados en Personajes.txt. El generador toma los rostros de los GLB de trabajo `models/hd_{bruno,ines,dario}.glb` y `art/vera_source.glb`. Las fuentes anteriores se excluyen del juego.
 - `blender -b -P art/carrier.py` genera `art/Carrier.blend` y `models/carrier.glb`.
 - `art/rover.py` y `art/lodge.py` generan el todoterreno y ocho módulos de arquitectura. Los archivos editables se encuentran en `art/Rover.blend` y `art/Lodge.blend`. En el juego, `vehicle.gd` asigna materiales a las piezas y `lodge.gd` monta el tejado de cada lugar.

@@ -19,9 +19,8 @@ const EQUIPMENT_SLOTS = [
 	["mask", "Máscara"], ["eyes", "Gafas"], ["hands", "Guantes"], ["feet", "Calzado"],
 	["ghillie", "Traje ghillie"], ["dogtag", "Dogtag"], ["watch", "Reloj"], ["nbq", "Bolsa NBQ"]
 ]
-# Tamaños visuales de la cuadrícula original. La simulación conserva las pilas.
-const WIDTH=8
-const HEIGHT=6
+const Pack = preload("res://inventory_rules.gd")
+const Catalog = preload("res://item_catalog.gd")
 const NAMES=preload("res://item_text_es.gd").NAMES
 const Loot=preload("res://loot_selector.gd")
 var previous_view=[]
@@ -187,7 +186,7 @@ func _texture(texture: Texture2D = null) -> TextureRect:
 
 func _build_vicinity() -> void:
 	vicinity_panel = _column()
-	vicinity_panel.add_child(_header("Cercanía"))
+	vicinity_panel.add_child(_header("Cercanía  ·  Soltar aquí"))
 	vicinity_items = _scroll(vicinity_panel)
 
 func set_vicinity(items: Array) -> void:
@@ -389,16 +388,16 @@ func show_cargo(title:String,items:Array):
 	section.add_child(header)
 	bag_grid=Control.new()
 	section.add_child(bag_grid)
-	cell_size_px=maxf(16,floorf((size.x*.275-18.0)/WIDTH))
-	bag_grid.custom_minimum_size=Vector2(WIDTH,HEIGHT)*cell_size_px
-	for i in WIDTH*HEIGHT:
+	cell_size_px=maxf(16,floorf((size.x*.275-18.0)/Pack.WIDTH))
+	bag_grid.custom_minimum_size=Vector2(Pack.WIDTH,Pack.HEIGHT)*cell_size_px
+	for i in Pack.WIDTH*Pack.HEIGHT:
 		var cell:=_panel()
 		cell.add_theme_stylebox_override("panel",_style(Color("#00000070"),GRID_BORDER,1))
 		bag_grid.add_child(cell)
-		cell.position=Vector2(i%WIDTH,floori(float(i)/WIDTH))*cell_size_px
+		cell.position=Vector2(i%Pack.WIDTH,floori(float(i)/Pack.WIDTH))*cell_size_px
 		cell.size=Vector2.ONE*cell_size_px
 	for item in items:
-		var box:Rect2i=item.box
+		var box:=Pack.rect(item.id,item.loc)
 		var tile:=Panel.new()
 		tile.add_theme_stylebox_override("panel",_style(Color("#87968a32"),Color("#c9dace88"),1))
 		tile.tooltip_text=item.tooltip
@@ -407,9 +406,10 @@ func show_cargo(title:String,items:Array):
 		tile.size=Vector2(box.size)*cell_size_px
 		var icon:=_texture(item.texture)
 		tile.add_child(icon)
-		icon.size=tile.size
+		icon.size=Vector2(tile.size.y,tile.size.x) if item.loc.begins_with("r") else tile.size
 		icon.pivot_offset=icon.size*.5
 		icon.position=(tile.size-icon.size)*.5
+		if item.loc.begins_with("r"): icon.rotation=PI*.5
 		if item.count>1:
 			var count:=_label("×"+str(item.count),13)
 			tile.add_child(count)
@@ -484,34 +484,39 @@ func _process(delta:float):
 func sync_bay(p:Dictionary,loot:Array,walls:Array[AABB],body:int):
 	var origin=Vector2(p.x,p.y)
 	var nearby=[]
+	var visible_loot=[]
 	for drop in loot:
 		if origin.distance_squared_to(Vector2(drop.x,drop.y))>Loot.REACH*Loot.REACH:continue
-		if not Loot.choose(origin,[drop],0.,walls).is_empty():nearby.append(drop.type)
-	var held="" if p.get("treatment",0.)>0. else p.weapon
-	var view=[size,nearby,p.primary,p.weapon,held,p.med,p.water,p.food,p.armor,p.reserve,p.mag,body]
+		if Loot.choose(origin,[drop],0.,walls).is_empty():continue
+		var id=drop.type
+		nearby.append(id)
+		visible_loot.append({"id":id,"source":Pack.ground_key(drop),"name":NAMES[id]})
+	var held="" if p.get("treatment",0.)>0. else p.get("held_item",p.weapon)
+	var layout=p.get("layout",{})
+	var view=[size,nearby,p.primary,p.weapon,held,p.med,p.water,p.food,p.armor,p.reserve,p.mag,body,visible_loot,layout,p.get("ammo",0)]
 	if previous_view==view:return
-	previous_view=view
+	previous_view=view.duplicate(true)
 	preview_state=p.duplicate()
 	preview_state.merge({"angle":1.15,"stance":"standing","reload":0.,"aiming":false},true)
 	if not is_instance_valid(preview_model):
 		var actor=preload("res://survivor.gd").new()
 		actor.appearance=body
 		set_survivor_preview(actor,preview_state)
-	var visible_loot=[]
-	for key in nearby:visible_loot.append({"id":key,"name":NAMES[key],"texture":item_icon(key)})
+	for item in visible_loot:item.texture=item_icon(item.id)
 	set_vicinity(visible_loot)
-	for pair in [["shoulder",p.primary],["belt","pistol"],["vest","armor" if p.armor>0 else ""]]:
-		var slot=pair[0]
-		var key=pair[1]
-		if key and key!=held:
-			set_equipment_item(slot,item_icon(key),NAMES[key])
+	for slot in Pack.EQUIPMENT:
+		var id=layout.get(slot,"")
+		if id:
+			set_equipment_item(slot,item_icon(id),NAMES[id])
 		else:
 			set_equipment_item(slot,_slot_icon(slot),EQUIPMENT_SLOTS[equipment_controls.keys().find(slot)][1])
 			equipment_controls[slot].get_node("Icon").modulate=ICON_COLOR
-	set_hands_item("%s  %d / %d"%[NAMES[held],p.mag,p.reserve] if held else "",item_icon(held))
+	var title=NAMES.get(held,"")
+	if Catalog.WEAPONS.has(held):title+="  %d / %d"%[p.mag,p.reserve]
+	set_hands_item(title,item_icon(held) if held else null)
 	var items=[]
-	var layout={"med":Rect2i(0,0,2,2),"water":Rect2i(2,0,1,2),"food":Rect2i(3,0,1,1),"ammo":Rect2i(4,0,2,1)}
-	for key in layout:
-		var count=p.reserve if key=="ammo" else p[key]
-		if count>0:items.append({"box":layout[key],"tooltip":NAMES[key],"texture":item_icon(key),"count":count})
-	show_cargo("SUMINISTROS   ·   TAB PARA CERRAR",items)
+	for loc in layout:
+		var id=layout[loc]
+		if not Pack.rect(id,loc).has_area():continue
+		items.append({"id":id,"loc":loc,"tooltip":NAMES[id],"texture":item_icon(id),"count":Pack.quantity(p,id)})
+	show_cargo("R  Girar    ·    Esc  Cancelar    ·    Tab  Cerrar",items)

@@ -63,7 +63,8 @@ func mount_survival(detail):
 
 func follow_player(point,camera):
 	body.position=point
-	cutaway(point)
+	var indoors=cutaway(point)
+	island.vegetation.forest.locate(point,indoors)
 	art.follow(point,camera)
 	island.vegetation.update_view(point,camera)
 

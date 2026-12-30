@@ -326,7 +326,7 @@ func _die(p, killer = null):
 
 
 func _damage(victim, attacker, power: int):
-	var blocked = mini(victim.armor, floori(power * 0.55))
+	var blocked = mini(victim.armor, floori(power * 0.55)) if not victim.has("layout") or victim.layout.get("vest")=="armor" else 0
 	victim.armor -= blocked
 	victim.hp -= power - blocked
 	if victim.hp <= 0:
@@ -531,7 +531,8 @@ const PUBLIC = ["id","name","bot","infected","x","y","angle","alive","hp","armor
 func snapshot() -> Dictionary:
 	var state = {"players":[], "loot":[], "events":_events.duplicate(true)}
 	for p in _players.values():
-		var row = {"mag":p.guns[p.weapon].mag, "reserve":p.guns[p.weapon].reserve}
+		var equipped=p.guns.get(p.weapon,{})
+		var row = {"mag":equipped.get("mag",0), "reserve":equipped.get("reserve",0)}
 		for field in PUBLIC:
 			row[field] = p[field]
 		state.players.append(row)

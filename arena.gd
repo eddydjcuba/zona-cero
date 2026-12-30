@@ -43,6 +43,7 @@ var growl_time=1.45
 var listener=Vector3.ZERO
 var quality={"foliage":2,"lighting":2,"post":2}
 var lens_mat:ShaderMaterial
+var blind_mat:ShaderMaterial
 var glow_material=ShaderMaterial.new()
 var glow_quad=QuadMesh.new()
 
@@ -121,6 +122,16 @@ func _ready():
 		lens.extra_cull_margin=120
 		lens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		camera.add_child(lens)
+		# La lectura de pantalla se hace antes de las transparencias. La máscara
+		# se aplica al final para cubrir también cristales, reflejos y partículas.
+		var blind=lens.duplicate()
+		blind_mat=ShaderMaterial.new()
+		blind_mat.shader=preload("res://blind.gdshader")
+		# Bahía es plana. La profundidad del follaje no debe perforar la máscara.
+		blind_mat.set_shader_parameter("flat_view",local_bay!=null)
+		blind_mat.render_priority=127
+		blind.material_override=blind_mat
+		camera.add_child(blind)
 	sun.rotation_degrees = Vector3(-37,-52,0)
 	sun.light_color = Color("ffe0bf")
 	sun.light_energy = 1.14
@@ -376,7 +387,17 @@ func _supply(item):
 	var at=Vector3(item.x,0,item.y)
 	if surface_at(at)=="wood":at.y=.14
 	var art=ItemArt.item(item.type)
-	var node=_model(art.ground_model,at)
+	var node
+	if item.type=="pistol":
+		node=Node3D.new()
+		add_child(node)
+		node.position=at
+		var pistol=load(art.held_model).instantiate()
+		node.add_child(pistol)
+		pistol.rotation.z=PI*.5
+		pistol.position.y=.055
+	else:
+		node=_model(art.ground_model,at)
 	node.scale=Vector3.ONE*art.scale
 	var gun=Catalog.WEAPONS.has(item.type)
 	materials.shadow(node,Vector3.ZERO,2.05 if gun else 1.13,1.19,.78)
@@ -387,10 +408,15 @@ func _supply(item):
 
 func sync_items(state,me):
 	var kept={}
+	var eye=_eye(me)
 	for i in state.loot:
 		if absf(i.x-me.x)>26 or absf(i.y-me.y)>26: continue
-		if not Catalog.is_ground(i.type):continue
-		if not sight.clear(sight.eye(me),Vector3(i.x,.16,i.y)):continue
+		if not Catalog.is_ground(i.type) and not (local_bay and i.type=="pistol"):continue
+		var target=Vector3(i.x,.16,i.y)
+		if local_bay:
+			if surface_at(target)=="wood":target.y+=.139
+			if not _bay_clear(eye,target):continue
+		elif not sight.clear(eye,target):continue
 		var k=Vector3(i.x,i.y,Catalog.GROUND_ORDER.find(i.type))
 		if not supplies.has(k): supplies[k]=_supply(i)
 		kept[k]=true
@@ -436,7 +462,8 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 	if local_bay:_show_pools(state.get("pools",[]))
 	var localpos=Vector3(me.x,0,me.y)
 	listener=localpos
-	if lens_mat:_update_visibility(sight.eye(me))
+	var eye=_eye(me)
+	if lens_mat:_update_visibility(eye)
 	growl_time-=dt
 	if local_bay:_voices(state.players,dt)
 	var closest=Vector3.ONE*100
@@ -464,7 +491,7 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 			var pace=0. if travel>1.8 else enemy.position.distance_to(advance)/maxf(dt,.001)
 			enemy.position=advance
 			enemy.pose(p,dt,pace,shots.get(id,0.))
-			enemy.visible=enemy.visible and local_bay._visible(me,p)
+			enemy.visible=enemy.visible and _bay_clear(eye,Vector3(advance.x,local_bay._height(p),advance.z)) and local_bay._visible(me,p)
 			shots[id]=maxf(0.,shots.get(id,0.)-dt)
 			continue
 		if not actors.has(id):
@@ -500,7 +527,7 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 		var disp:Vector3=unit.position-old
 		var speed=Vector2(disp.x,disp.z).length()/maxf(.0001,dt)
 		if p.alive: unit.pose(p,dt,minf(6.3,speed),aim if id==me.id and p.stance!="prone" else p.angle,shots.get(id,0.0))
-		if id!=me.id:unit.visible=unit.visible and sight.sees(me,p)
+		if id!=me.id:unit.visible=unit.visible and (local_bay._visible(me,p) if local_bay else sight.sees(me,p))
 		shots[id]=maxf(0,shots.get(id,0)-dt)
 	for id in remaining:
 		actors[id].queue_free()
@@ -521,6 +548,8 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 	if lens_mat:
 		lens_mat.set_shader_parameter("ortho_height",smooth_zoom)
 		lens_mat.set_shader_parameter("center_xz",Vector2(here.x,here.z))
+		blind_mat.set_shader_parameter("ortho_height",smooth_zoom)
+		blind_mat.set_shader_parameter("center_xz",Vector2(here.x,here.z))
 	if local_bay: local_bay.map.follow_player(here,camera)
 	materials.locate(here)
 	cars.locate(here)
@@ -546,18 +575,47 @@ const VIEW_RANGE := 27.0
 var last_eye := Vector3.INF
 var distances := Image.create(RAYS,1,false,Image.FORMAT_RF)
 var visibility_texture: ImageTexture
+var directions=PackedVector3Array()
+
+func _eye(p:Dictionary)->Vector3:
+	var eye=sight.eye(p)
+	if local_bay:
+		if surface_at(eye)=="wood":eye.y+=.139
+	return eye
+
+func _bay_clear(eye:Vector3,target:Vector3)->bool:
+	var delta=target-eye
+	if delta.length_squared()>VIEW_RANGE*VIEW_RANGE:return false
+	return local_bay._ray(Vector2(eye.x,eye.z),Vector2(delta.x,delta.z),1.,eye.y,target.y)>=1.
+
+func _bay_distances(eye:Vector3):
+	if directions.is_empty():
+		for i in RAYS:
+			var axis=Vector2.from_angle(TAU*i/RAYS)
+			directions.append(Vector3(axis.x,0.,axis.y)*VIEW_RANGE)
+	var physics=local_bay.map.island.get_world_3d().direct_space_state
+	var ray=PhysicsRayQueryParameters3D.create(eye,eye+directions[0])
+	for i in RAYS:
+		ray.to=eye+directions[i]
+		var hit=physics.intersect_ray(ray)
+		var fraction=1. if hit.is_empty() else eye.distance_to(hit.position)/VIEW_RANGE
+		distances.set_pixel(i,0,Color(fraction,0,0))
 
 func _update_visibility(eye: Vector3):
 	if eye.distance_squared_to(last_eye) < .0004: return
 	last_eye = eye
-	if local_bay:
-		sight.boxes.clear()
-		var nearby={}
-		for tile in local_bay.tiles(Rect2(eye.x-VIEW_RANGE,eye.z-VIEW_RANGE,VIEW_RANGE*2,VIEW_RANGE*2)):
-			for bounds in local_bay.sight_grid.get(tile,[]):
-				if not nearby.has(bounds):
-					nearby[bounds]=true
-					sight.boxes.append(bounds)
+	if local_bay:_bay_distances(eye)
+	else:_training_distances(eye)
+	if visibility_texture == null:
+		visibility_texture = ImageTexture.create_from_image(distances)
+		if blind_mat:
+			blind_mat.set_shader_parameter("visibility",visibility_texture)
+			blind_mat.set_shader_parameter("view_range",VIEW_RANGE)
+	else:
+		visibility_texture.update(distances)
+	if blind_mat:blind_mat.set_shader_parameter("eye_xz",Vector2(eye.x,eye.z))
+
+func _training_distances(eye:Vector3):
 	distances.fill(Color(1,0,0))
 	# Only cast across each obstacle's angular extent, wrapping at 360 degrees.
 	for box in sight.boxes:
@@ -577,10 +635,3 @@ func _update_visibility(eye: Vector3):
 			var value := eye.distance_to(hit)/VIEW_RANGE
 			if value < distances.get_pixel(idx,0).r:
 				distances.set_pixel(idx,0,Color(value,0,0))
-	if visibility_texture == null:
-		visibility_texture = ImageTexture.create_from_image(distances)
-		lens_mat.set_shader_parameter("visibility",visibility_texture)
-		lens_mat.set_shader_parameter("view_range",VIEW_RANGE)
-	else:
-		visibility_texture.update(distances)
-	lens_mat.set_shader_parameter("eye_xz",Vector2(eye.x,eye.z))

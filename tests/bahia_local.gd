@@ -9,6 +9,18 @@ func expect(ok,label):
 		push_error(label)
 	else: print("PASS ",label)
 
+func transfer(main,source,destination):
+	var mouse=InputEventMouseButton.new()
+	mouse.button_index=MOUSE_BUTTON_LEFT
+	mouse.pressed=true
+	mouse.position=source.get_global_rect().get_center()
+	main.hud._input(mouse)
+	mouse.pressed=false
+	mouse.position=destination.get_global_rect().get_center()
+	main.hud._input(mouse)
+	main._receive(main.game.snapshot(),main.id)
+	main.hud.refresh(main.me,main.state)
+
 func capture(label):
 	if DisplayServer.get_name()=="headless": return
 	await RenderingServer.frame_post_draw
@@ -55,6 +67,21 @@ func check():
 	expect(main.hud.inventory_open and not main.firing,"Tab abre el inventario y corta el disparo")
 	await process_frame
 	await capture("Inventario")
+	var panel=main.hud.inventory
+	transfer(main,panel.hands_panel,panel.equipment_controls.belt)
+	expect(p.layout.get("belt")=="pistol" and p.weapon=="","Guardar pistola desde las manos")
+	await process_frame
+	await capture("Cinturon")
+	transfer(main,panel.equipment_controls.belt,panel.vicinity_panel)
+	expect(not p.guns.has("pistol"),"Soltar al mundo real")
+	await process_frame
+	await capture("Suelo")
+	var tiles=panel.vicinity_items.get_child(0).get_child(0)
+	for tile in tiles.get_children():
+		if tile.get_meta("item")=="pistol":
+			transfer(main,tile,panel.hands_panel)
+			break
+	expect(p.weapon=="pistol" and p.guns.has("pistol"),"Recuperar arma por arrastre")
 	panel_event.keycode=KEY_ESCAPE
 	main.hud._input(panel_event)
 	expect(not main.hud.inventory_open and not main.menu.visible,"Esc vuelve a la partida")
@@ -161,8 +188,17 @@ func check():
 	p.x=inside.x
 	p.y=inside.z
 	main._receive(sim.snapshot(),p.id)
-	await process_frame
+	for tick in 6:await process_frame
 	await capture("Interior")
+	if DisplayServer.get_name()!="headless":
+		var room_image=root.get_texture().get_image()
+		var dims=room_image.get_size()
+		var leaks=0
+		for x in range(dims.x/10,dims.x*9/10,5):
+			for y in range(dims.y/10,dims.y/4,5):
+				if room_image.get_pixel(x,y).v>.15:leaks+=1
+		expect(leaks==0,"Sin detalles del exterior detrás de la pared norte")
+		expect(room_image.get_pixel(dims.x/2,dims.y/2).v>.1,"Centro del interior visible")
 	sim._damage(p,null,200)
 	main._receive(sim.snapshot(),p.id)
 	main.arena.render(main.state,main.me,.35,p.angle)

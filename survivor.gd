@@ -259,7 +259,9 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 	_last = here
 	var distance := travel.length()
 	if _gun != p.weapon: _equip(p.weapon)
-	if (p.armor>0) != _last_armor:_armor(p.armor>0)
+	if _held:_held.visible=p.get("armed",p.get("held_item",p.weapon)==p.weapon)
+	var wearing=p.armor>0 and (not p.has("layout") or p.layout.get("vest")=="armor")
+	if wearing!=_last_armor:_armor(wearing)
 	if delta<=0 or delta>0.46 or distance>maxf(0.58,delta*10.5):
 		# Una reaparición no es un paso.
 		_reset_gait(aim)
@@ -481,7 +483,7 @@ func pose(p: Dictionary,delta: float,speed: float,aim: float,flash: float) -> vo
 			_held.transform=_arms.transform.affine_inverse()*_arms.transform.interpolate_with(holster,stow)
 		else:_held.transform=Transform3D.IDENTITY
 	rig.hands(self,facing*rig.ADAPT,_reload,phase)
-	_update_prop(facing)
+	_update_prop(facing,p.get("held_item",""))
 	if _human_player:_medical_visuals()
 
 func _medical_visuals():
@@ -538,17 +540,18 @@ func _medical_visuals():
 		drop.position=_fall_start[i]-position+Vector3(.08*t,-.085-4.9*t*t,.05*i*t)
 		drop.visible=drop.position.y>.022
 
-func _update_prop(facing:Basis):
-	var key=actions.current
-	if prop and (prop.name!=key or actions.weight<.05):
+func _update_prop(facing:Basis,equipped:String):
+	var active=actions.weight>=.05
+	var key=actions.current if active else equipped
+	if prop and prop.name!=key:
 		prop.free()
 		prop=null
-	if not ITEMS.has(key) or actions.weight<.05:return
+	if not ITEMS.has(key):return
 	if not prop:
 		prop=ITEMS[key].instantiate()
 		prop.name=key
 		add_child(prop)
-	var lift=actions.weight
+	var lift=actions.weight if active else 0.
 	var angle=(1.18+.14*sin(actions.phase*PI) if key=="water" else .52)*lift
 	var held=Basis(Vector3.BACK,angle)
 	var offset=Vector3(.056,.026,.043)

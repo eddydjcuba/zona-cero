@@ -326,11 +326,18 @@ func _unhandled_input(event):
 				hud.show_map=not hud.show_map
 				_reset_input()
 			elif bay_map and not hud.show_map and event.keycode==KEY_Z:pending="prone"
+			elif bay_map and not hud.show_map and event.keycode>=KEY_0 and event.keycode<=KEY_9:
+				pending="k"+str((event.keycode-KEY_0+9)%10)
 			elif not hud.show_map and ACTIONS.has(event.keycode):pending=ACTIONS[event.keycode]
 	if not arena or menu.visible or hud.show_map:return
 	if event is InputEventMouseButton:
 		if bay_map and event.button_index==MOUSE_BUTTON_RIGHT:aiming=event.pressed
 		if event.button_index==MOUSE_BUTTON_LEFT:
+			if bay_map and me.get("held_item","") in ["food","water","med","ammo"]:
+				firing=false
+				tap=false
+				if event.pressed:pending="use_hand"
+				return
 			firing=event.pressed
 			tap=tap or firing
 		if event.pressed:

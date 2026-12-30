@@ -6,6 +6,7 @@ render_mode cull_disabled,specular_disabled;
 uniform sampler2D leaves : source_color,filter_linear_mipmap;
 uniform sampler2D mask : filter_linear_mipmap;
 uniform vec3 survivor_pos;
+uniform bool indoors=false;
 varying vec3 offset;
 void vertex(){
 	vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
@@ -16,7 +17,7 @@ void vertex(){
 }
 void fragment(){
 	vec2 v=vec2(.707*(offset.x-offset.z),.426*(offset.x+offset.z)-.799*(offset.y-.95));
-	if(offset.x+offset.z>.1 && dot(v,v)<1.82)discard;
+	if(offset.x+offset.z>.1 && dot(v,v)<(indoors ? 100.0 : 1.82))discard;
 	float alpha=texture(mask,UV).r;
 	if(alpha<.265)discard;
 	vec3 leaf=texture(leaves,UV).rgb;
@@ -125,8 +126,10 @@ func plant(parent:Node3D,at:Vector3,k:int,height:float,angle:float):
 	foliage.add_child(stem)
 	return foliage
 
-func locate(pos:Vector3):
-	for mat in materials:mat.set_shader_parameter("survivor_pos",pos)
+func locate(pos:Vector3,indoors:=false):
+	for mat in materials:
+		mat.set_shader_parameter("survivor_pos",pos)
+		mat.set_shader_parameter("indoors",indoors)
 
 
 

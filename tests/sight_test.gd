@@ -11,6 +11,9 @@ func check(ok: bool, label: String):
 		push_error(label)
 
 func _initialize():
+	run.call_deferred()
+
+func run():
 	var p := {"x":0.0,"y":0.0,"stance":"standing"}
 	var q := {"x":10.0,"y":0.0,"stance":"standing"}
 	for kind in ["wall","pine","car","fence","crate","barrel"]:
@@ -42,9 +45,65 @@ func _initialize():
 	check(arena.distances.get_pixel(384,0).r==1.,"espalda despejada")
 	arena._update_visibility(Vector3(0.,1.62,5.))
 	check(arena.distances.get_pixel(0,0).r==1.,"salir de cobertura")
+	var island=Node3D.new()
+	root.add_child(island)
+	var body=StaticBody3D.new()
+	island.add_child(body)
+	var shape=CollisionShape3D.new()
+	shape.shape=BoxShape3D.new()
+	shape.shape.size=Vector3(.2,1.4,3.)
+	body.add_child(shape)
+	body.position=Vector3(3.,.7,0.)
+	body.rotation.y=PI/4.
+	await physics_frame
+	await physics_frame
+	arena.local_bay={"map":{"island":island}}
+	arena._update_visibility(Vector3(0.,1.62,0.))
+	check(arena.distances.get_pixel(0,0).r==1.,"de pie sobre cobertura baja")
+	arena._update_visibility(Vector3(0.,1.08,0.))
+	check(absf(arena.distances.get_pixel(0,0).r*27.-(3.-.1*sqrt(2.)))<.01,"pared girada al agacharse")
+	check(arena.distances.get_pixel(767,0).r<.2,"continuidad física angular")
+	arena._update_visibility(Vector3(0.,.42,0.))
+	check(arena.distances.get_pixel(0,0).r<.2 and arena.distances.get_pixel(192,0).r==1.,"tumbado y lateral despejado")
 	arena.camera.free()
 	arena.sun.free()
 	arena.effects.free()
 	arena.free()
+	if DisplayServer.get_name()!="headless":await check_render(island,body)
 	print("Visión ",checks," pruebas, ",failures," fallos")
 	quit(int(failures>0))
+
+func check_render(island,body):
+	var arena=preload("res://arena.gd").new()
+	arena.local_bay={"map":{"island":island}}
+	arena.quality.lighting=0
+	root.add_child(arena)
+	arena.camera.position=arena.DIR*49
+	var ground=MeshInstance3D.new()
+	ground.mesh=PlaneMesh.new()
+	ground.mesh.size=Vector2(50,50)
+	var surf=StandardMaterial3D.new()
+	surf.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	surf.albedo_color=Color.RED
+	ground.material_override=surf
+	island.add_child(ground)
+	var glass=MeshInstance3D.new()
+	glass.mesh=SphereMesh.new()
+	var blue=surf.duplicate()
+	blue.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	blue.albedo_color=Color(0.,0.,1.,.9)
+	glass.material_override=blue
+	glass.position=Vector3(5.,.5,0.)
+	island.add_child(glass)
+	body.rotation.y=0.
+	await physics_frame
+	await physics_frame
+	arena._update_visibility(Vector3(0.,1.08,0.))
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var img=root.get_texture().get_image()
+	var scale=Vector2(img.get_size())/root.get_visible_rect().size
+	var front=img.get_pixelv(Vector2i(arena.camera.unproject_position(Vector3.ZERO)*scale))
+	var behind=img.get_pixelv(Vector2i(arena.camera.unproject_position(glass.position)*scale))
+	check(front.r>.55,"color del suelo visible")
+	check(behind.r<.15 and behind.b<.15,"oculta suelo y cristal tras el muro")

@@ -102,10 +102,28 @@ Simular 10 000 cajas por nivel. Verificar límites, pesos antes de garantías, f
 
 ## Prioridad autorizada por dirección
 
-En la fase 2 se incorpora por petición de dirección la presentación de inventario y visión de `gameplay/inventario-movil` (0c2165c) en Bahía PC. Conservar los cuerpos y la simulación aprobados. Tab abre el visor, Esc lo cierra y E recoge. El mundo sigue activo. La consulta de equipo no habilita transferencias entre ranuras. La niebla utiliza 768 muestras en 27 m. Comprobar paredes, esquinas, cambio de postura y retorno a partida. La máscara visual no autoriza impactos.
+En la fase 2 se incorpora por petición de dirección el inventario interactivo y la visión de `gameplay/inventario-movil` (0c2165c) en Bahía PC. Conservar los cuerpos y la simulación aprobados. Tab abre o cierra el inventario. El mundo sigue activo. E recoge y guarda automáticamente. Durante el arrastre, R o Espacio gira la pieza y Esc cancela el gesto. Sin gesto, Esc cierra el panel.
+
+Arrastrar una pila dentro de la mochila de 8 × 6 o a Manos. La pistola admite funda, las armas largas admiten hombro y el chaleco protege solo en su ranura. En esta versión se admite un arma larga. Al equipar se intenta guardar lo anterior. Si la operación es incompatible o falta espacio, se conserva el estado anterior. El clic izquierdo usa el consumible en manos. El vendaje bloquea las transferencias. La carga reduce el máximo de resistencia en tres puntos por kilo hasta un mínimo de 25.
+
+Arrastrar una pieza física a Cercanía deja una unidad en el mundo. Soltar en la barra 1–0 asigna una referencia. Arrastrar esa referencia a Cercanía quita el acceso sin tirar el objeto. La recogida exige hasta 2 m y paso libre. Las armas conservan cargador y reserva, los chalecos conservan desgaste. Los objetos soltados siguen la caducidad de la simulación local. Las cajas persistentes corresponden a la fase 3.
+
+La máscara utiliza 768 rayos en 27 m, consulta la física desde la altura de los ojos y cubre también transparencias. Comprobar paredes, esquinas, cambio de postura y retorno a partida. La máscara visual no autoriza impactos. Ejecutar además `tests/bahia_transfer.gd` y `tests/sight_test.gd`, este último también con ventana para comprobar píxeles.
 
 Las hordas reúnen de 3 a 9 infectados existentes. Un disparo convoca hasta 38 m durante 10 s. El Vocero alcanza 65 m con línea de visión y convoca durante 14 s. Los miembros se dirigen a la última posición oída y buscan por los flancos. Al extinguirse la alerta se recupera la patrulla salvo contacto directo. No se generan enemigos por ruido. Salto, embestida, escupitajo, mazazo y golpe fijan dirección al 68 % del aviso. El audio espacial diferencia siete voces y once ejecuciones.
 
 Repetir con Godot 4.6.3 mediante `--headless --path . --script res://tests/<nombre>.gd` para `fauna_combat_test`, `audio_test`, `inventory_bahia`, `sight_test`, `bahia_posturas`, `sim_test` y `net_test`. Para revisar el conjunto ejecutar `--windowed --path . --script res://tests/bahia_local.gd` sin quitar el foco a la ventana. Revisar las capturas y el registro de errores además del código de salida.
 
 Desde c9aeb35 se aprueba una excepción para Survival local de PC antes del servidor y Battle Royale. El orden obligatorio es 1 jugadores, 2 zombis y mutantes, 3 territorios y cajas. Trabajar exclusivamente en la primera etapa pendiente. La aprobación requiere comprobar en partida y revisar evidencias antes de pasar a la siguiente. Se mantienen ZC-03 abierto y la cola general sin cierres implícitos.
+
+
+## Diseños solicitados para la beta
+
+La [auditoría de la beta](AUDITORIA-BETA.md) distingue la partida local del servidor. Las siguientes propuestas documentan dependencias sin abrir módulos ni cambiar su orden.
+
+| Documento | Decisión que se probará |
+|---|---|
+| [Cajas por zona](PROPUESTA-LOOT.md) y [catálogo de 119 objetos](CATALOGO-LOOT.csv) | Qué ofrece cada nivel y cómo conservar unidades al recogerlas |
+| [Salud y rescate](PROPUESTA-SALUD.md) | Cómo afectan los impactos, la protección y las afecciones a una vida |
+| [Armamento](PROPUESTA-ARMAMENTO.md) | Cómo se equipan y resuelven los ataques de contacto y a distancia |
+| [Construcción](PROPUESTA-CONSTRUCCION.md) | Dónde levantar una base y cómo asaltarla, mantenerla y repararla |

@@ -4,7 +4,7 @@ var map
 var focus=Vector2.ZERO
 var human=0
 var grid={}
-var sight_grid={}
+const Pack=preload("res://inventory_rules.gd")
 var pack_id=0
 var last_pack=-INF
 
@@ -62,10 +62,8 @@ func _init(scene):
 		for tile in tiles(rect.grow(2.2)):
 			if not grid.has(tile):
 				grid[tile]=[]
-				sight_grid[tile]=[]
 				boxes[tile]=[]
 			grid[tile].append(rect.grow(RADIUS))
-			sight_grid[tile].append(bounds)
 			boxes[tile].append(wall)
 	for bridge in map.island.get_node("Puentes").spans:
 		var line=bridge[0]
@@ -237,11 +235,93 @@ func _spawn(p,first:bool):
 	p.bandaging=false
 	p.use_delay=0.
 	super(p,true)
+	Pack.reset(p)
 	focus=_pos(p)
 
 func _loot(p):
+	var chosen=Loot.choose(_pos(p),_items,_clock,walls_at(_pos(p)))
+	if chosen.is_empty():
+		_message(p,"Sin suministros al alcance")
+		return
+	var kind=chosen.type
+	var dst=p.layout.find_key(kind)
+	if dst==null:dst=Pack.stow(p.layout,kind)
+	var reason=inventory_move(kind,Pack.ground_key(chosen),dst)
+	_message(p,reason if reason else LABELS[kind]+" +1")
+
+func inventory_move(item:String,source:String,destination:String)->String:
+	var p=_players.get(human)
+	if not p or not p.alive or _hands_busy(p):return "Acción no disponible"
 	_loot_walls=walls_at(_pos(p))
-	super(p)
+	return _transfer(p,item,source,destination)
+
+func _transfer(p:Dictionary,id:String,src:String,dst:String) -> String:
+	var rule:=Catalog.definition(id)
+	if rule.is_empty() or src.is_empty() or dst.is_empty(): return "Objeto desconocido"
+	var from_key:=Pack.shortcut(src)
+	var to_key:=Pack.shortcut(dst)
+	var ground:={}
+	if src.begins_with("g"):
+		for it in _items:
+			if it.type==id and it.ready<=_clock and Pack.ground_key(it)==src:
+				ground=Loot.choose(_pos(p),[it],_clock,_loot_walls)
+				if not ground.is_empty(): break
+		if ground.is_empty(): return "Objeto fuera de alcance"
+	elif (p.belt[from_key] if from_key>=0 else p.layout.get(src))!=id or Pack.quantity(p,id)<=0:
+		return "El objeto ya no está ahí"
+	if dst=="ground":
+		if not ground.is_empty(): return "Ya está en el suelo"
+		if from_key>=0:
+			p.belt[from_key]=null
+			return ""
+		var spot=_pos(p)
+		for i in 16:
+			var candidate=_pos(p)+Vector2.from_angle(p.angle+i*2.4)*(.62+.045*i)
+			if _free(candidate) and Loot._clear(_pos(p),candidate,_loot_walls) and _items.all(func(it):return it.ready>_clock or _pos(it).distance_to(candidate)>.26):
+				spot=candidate
+				break
+		_drop(p,id,spot-_pos(p))
+		if id in weapons:
+			if id=="pistol":_items.back().gun=p.guns[id].duplicate()
+			else:p.primary=null
+			p.guns.erase(id)
+		elif id=="armor": p.armor=0
+		else: p[id]-=1
+		if id==p.weapon:
+			p.weapon=""
+			p.reload=0.0
+			p.aiming=false
+		Pack.sync(p)
+		return ""
+	if ground.is_empty():
+		if to_key>=0:
+			Pack.assign(p,id,to_key)
+			return ""
+		return Pack.move(p,id,dst)
+	if Pack.quantity(p,id)>=rule.max_stack: return "Pila completa"
+	if rule.family=="weapon" and id!="pistol" and p.primary!=null: return "Ya llevas un arma larga"
+	var trial:=p.duplicate()
+	trial.layout=p.layout.duplicate()
+	trial.guns=p.guns.duplicate()
+	trial.belt=p.belt.duplicate()
+	if rule.family=="weapon":
+		if id!="pistol":trial.primary=id
+		var cap:int=weapons[id].capacity
+		trial.guns[id]=ground.get("gun",{"mag":cap,"reserve":cap*2}).duplicate()
+	elif id=="armor": trial.armor=ground.get("armor",100)
+	else: trial[id]+=1
+	if to_key>=0:
+		Pack.assign(trial,id,to_key)
+		dst=trial.layout.find_key(id) if trial.layout.values().has(id) else Pack.stow(trial.layout,id)
+	var error:=Pack.move(trial,id,dst)
+	if error!="": return error
+	Pack.sync(trial)
+	var slot=0 if id=="pistol" else 1
+	if rule.family=="weapon" and to_key<0 and trial.belt[slot]==null:trial.belt[slot]=id
+	p.merge(trial,true)
+	if ground.has("expires"): _items.erase(ground)
+	else: ground.ready=_clock+REFILL_SECONDS
+	return ""
 
 func _ai(p)->Dictionary:
 	return fauna.ai(self,p)
@@ -286,10 +366,36 @@ func _hands_busy(p)->bool:
 	return p.id==human and p.get("bandaging",false) and p.use_delay>0. and p.alive
 
 func _fire(p):
-	if not _hands_busy(p):super(p)
+	if not _hands_busy(p) and p.guns.has(p.weapon):super(p)
 
 func _perform(p,action):
-	if _hands_busy(p) and action in ["1","2","reload","loot"]:return
+	if p.id==human:
+		if _hands_busy(p) and action!="prone" and action!="crouch":return
+		if action=="reload" and not p.guns.has(p.weapon):return
+		var slot=Pack.shortcut(action)
+		if action in ["1","2"]:slot=int(action)-1
+		if slot>=0 or action=="use_hand":
+			var item=p.belt[slot] if slot>=0 else p.layout.get("hands")
+			if item==null or Pack.quantity(p,item)==0:return
+			if item in weapons:
+				Pack.move(p,item,"hands")
+				return
+			if item=="armor":
+				Pack.move(p,item,"vest")
+				return
+			if item=="ammo":
+				if p.guns.is_empty():
+					_message(p,"Necesitas un arma")
+					return
+				var loaded=false
+				for gun in p.guns:
+					if p.guns[gun].reserve<RESERVE_LIMIT:loaded=true
+					p.guns[gun].reserve=mini(RESERVE_LIMIT,p.guns[gun].reserve+weapons[gun].capacity*2)
+				if not loaded:return
+				p.ammo-=1
+				Pack.sync(p)
+				return
+			action=item
 	if p.id==human and action in ["food","water"] and p.use_delay<=0.:p.bandaging=false
 	if p.id==human and action=="med":
 		var before=p.med
@@ -317,7 +423,7 @@ func _move(p,intent,dt):
 		p.angle=_turn(before,p.get("ground_angle",p.angle),p.angle)
 		p.ground_angle=p.angle
 	if p.id==human:
-		var aim=intent.get("aim",false) and not _hands_busy(p)
+		var aim=intent.get("aim",false) and p.guns.has(p.weapon) and not _hands_busy(p)
 		p.aiming=aim
 		if aim or p.stance=="prone":
 			intent=intent.duplicate()
@@ -357,6 +463,14 @@ func snapshot() -> Dictionary:
 			row.brain=bot.brain if bot.alive else "muerto"
 		if row.id==human:
 			var p=_players[human]
+			row.layout=p.layout.duplicate()
+			row.belt=p.belt.duplicate()
+			row.ammo=p.ammo
+			row.stamina_max=p.stamina_max
+			row.mass_g=p.mass_g
+			row.armed=p.guns.has(p.weapon)
+			row.held_item=p.layout.get("hands","") if not _hands_busy(p) else ""
+			if not p.guns.has(p.weapon):row.weapon="pistol"
 			row.aiming=p.get("aiming",false)
 			row.treatment=p.use_delay if _hands_busy(p) else 0.
 	return state
@@ -365,6 +479,7 @@ func step(dt:float):
 	if _players.has(human):focus=_pos(_players[human])
 	super(dt)
 	fauna.tick_pools(self)
+	if _players.has(human) and _players[human].alive:Pack.sync(_players[human])
 	for bot in _players.values():
 		if bot.get("horde",0) and (not bot.alive or _clock>=bot.alert):
 			bot.horde=0

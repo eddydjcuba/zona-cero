@@ -48,6 +48,7 @@ signal inventory_started
 var inventory_body=0
 var inventory_open=false
 var inventory
+var transfer
 var _near_loot=[]
 var local_bay
 var online := false
@@ -67,10 +68,14 @@ var _trends := {}
 func close_inventory():
 	if inventory_open:
 		inventory_open=false
+		transfer.cancel()
 		inventory.close_inventory()
 		if is_visible_in_tree():Input.set_default_cursor_shape(Input.CURSOR_CROSS)
 
 func _input(event):
+	if inventory_open and transfer.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:return
 	if not is_visible_in_tree() or not local_bay or show_map or not _p.get("alive",false):return
 	if event.keycode!=KEY_TAB and not (inventory_open and event.keycode==KEY_ESCAPE):return
@@ -84,6 +89,9 @@ func _input(event):
 		add_child(layer)
 		inventory=preload("res://inventory.tscn").instantiate()
 		layer.add_child(inventory)
+		transfer=preload("res://inventory_drag.gd").new()
+		inventory.add_child(transfer)
+		transfer.setup(self,inventory)
 	inventory_started.emit()
 	inventory_open=true
 	inventory.open_inventory(_p)
@@ -373,6 +381,7 @@ func _held_item_panel(origin: Vector2):
 	draw_circle(dot, 4.0, dot_color, true, -1.0, true)
 	var font: Font = ThemeDB.fallback_font
 	var label: String = ItemText.upper(kind)
+	if local_bay and not firearm:label+="   ·   CLIC PARA USAR"
 	draw_string(font, panel + Vector2(29, 16), label, HORIZONTAL_ALIGNMENT_LEFT, 158 if firearm else 245, 14, WHITE)
 	if not firearm:
 		return
@@ -422,7 +431,6 @@ static func belt_rect(view:Vector2,i:int) -> Rect2:
 	return Rect2(roundf((view.x-width)*.5)+i*(SLOT_SIZE+SLOT_GAP),view.y-SLOT_SIZE-30,SLOT_SIZE,SLOT_SIZE)
 
 func _belt():
-	# Slots 1–5 match main.gd actions. A future inventory can supply ordered item IDs.
 	var slots: Array = _p.get("belt", ["pistol", _p.primary, "med", "food", "water"])
 	for i in SLOT_COUNT:
 		var at := belt_rect(size,i).position
@@ -436,6 +444,8 @@ func _belt():
 			_belt_item(at, item)
 			if count > 1:
 				_caption(at + Vector2(35, 42), str(count), 15, WHITE, true)
+		elif item in ["armor","ammo"]:
+			_caption(at+Vector2(23,31),"CHA" if item=="armor" else "MUN",13,WHITE,true)
 		_box(at + Vector2(2, 2), 13, 15, WHITE if selected else SHADOW)
 		_text(at + Vector2(5, 15), str((i + 1) % 10), 15, INK if selected else WHITE)
 

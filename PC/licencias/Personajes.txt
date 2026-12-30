@@ -1,14 +1,23 @@
-ZONA CERO 1.5 | CUERPOS Y MOVIMIENTO
+ZONA CERO | JUGADORES ADULTOS
 
-Los cuatro personajes se crearon en Blender con la topología, los ajustes
-anatómicos, las texturas de piel y el esqueleto de MakeHuman publicados bajo CC0
-por CharacterCreator. Fuentes originales en output, base_body.glb y
-base_body.joints.json. No se incluye código de CharacterCreator.
+Cuatro bases adultas de MakeHuman adaptadas en Blender. Las mallas de cuerpo,
+morfos, pelo, vaqueros y chaqueta proceden de las salidas CC0 de CharacterCreator.
+Se conserva un esqueleto de referencia para el clip de agachado. La capa base
+opaca, el ajuste y las animaciones procedurales son de Zona Cero.
 
 https://github.com/kblood/CharacterCreator/blob/e41b9b4368fe923ea2d83e4e635b898ce233d815/LICENSE-NOTES.md
 https://github.com/kblood/CharacterCreator/tree/e41b9b4368fe923ea2d83e4e635b898ce233d815/output
+
+Texturas de piel CC0 de MakeHuman Community
+https://static.makehumancommunity.org/assets/assetpacks/skins01.html
+https://static.makehumancommunity.org/assets/assetpacks/skins02.html
+
+Bruno · Toigo · Light Skin Male Freckles
+Inés · OnlyTheGhosts · Young Eurasian Female
+Darío · Mindfront · Skin Male African Middleage
+Vera · CallHarvey3D · Midtoned Female
+
+El manifiesto art/adults.json incluye las rutas y huellas de los originales.
 https://creativecommons.org/publicdomain/zero/1.0/
 
-Las capas deportivas opacas, el chaleco, la adaptación de las mallas y las poses
-se crearon para Zona Cero. La textura de tejido figura en PolyHaven.txt.
-Consulta PersonajesHD.txt para la procedencia de los rostros.
+PersonajesHD.txt identifica los modelos destinados a los bots y el tejido denim.

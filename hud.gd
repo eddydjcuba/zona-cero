@@ -44,6 +44,13 @@ const ICON_STEP = 46.0
 const VITAL_GROUP_GAP = 5.0
 
 var show_map := false
+signal inventory_started
+var inventory_body=0
+var inventory_open=false
+var inventory
+var transfer
+var _near_loot=[]
+var local_bay
 var online := false
 var toast := ""
 var _p := {}
@@ -58,7 +65,42 @@ var _trend_at := 0.0
 var _trend_values := {}
 var _trends := {}
 
+func close_inventory():
+	if inventory_open:
+		inventory_open=false
+		transfer.cancel()
+		inventory.close_inventory()
+		if is_visible_in_tree():Input.set_default_cursor_shape(Input.CURSOR_CROSS)
+
+func _input(event):
+	if inventory_open and transfer.handle(event):
+		get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventKey or not event.pressed or event.echo:return
+	if not is_visible_in_tree() or not local_bay or show_map or not _p.get("alive",false):return
+	if event.keycode!=KEY_TAB and not (inventory_open and event.keycode==KEY_ESCAPE):return
+	get_viewport().set_input_as_handled()
+	if inventory_open:
+		close_inventory()
+		return
+	if not inventory:
+		var layer=CanvasLayer.new()
+		layer.layer=19
+		add_child(layer)
+		inventory=preload("res://inventory.tscn").instantiate()
+		layer.add_child(inventory)
+		transfer=preload("res://inventory_drag.gd").new()
+		inventory.add_child(transfer)
+		transfer.setup(self,inventory)
+	inventory_started.emit()
+	inventory_open=true
+	inventory.open_inventory(_p)
+	inventory.sync_bay(_p,_near_loot,local_bay.walls_at(_pos),inventory_body)
+
 func _ready():
+	visibility_changed.connect(func():
+		if not is_visible_in_tree():close_inventory()
+	)
 	for icon in STANCES.values():
 		_load_hud_icon("movement", icon)
 	for icon in STATUS_ICONS.values():
@@ -79,12 +121,15 @@ func _process(_delta: float):
 func refresh(player: Dictionary, state: Dictionary):
 	_update_trends(player)
 	_p = player
+	_near_loot=state.get("loot",[])
+	if inventory_open and (not local_bay or show_map or not _p.get("alive",false)):close_inventory()
 	_roster = state.get("players", [])
 	_pickup = ""
 	_pickup_note = ""
 	if _p.get("alive",false) and _p.has_all(Sim.PUBLIC):
 		_pos=Vector2(_p.x,_p.y)
-		var chosen=Loot.choose(_pos,state.get("loot",[]),0.0,_walls)
+		if inventory_open:inventory.sync_bay(_p,_near_loot,local_bay.walls_at(_pos),inventory_body)
+		var chosen=Loot.choose(_pos,state.get("loot",[]),0.0,local_bay.walls_at(_pos) if local_bay else _walls)
 		if not chosen.is_empty():
 			_pickup=ItemText.NAMES.get(chosen.type,"")
 			if chosen.type in Catalog.CONSUMABLES and _p.get(chosen.type,0)>=Catalog.definition(chosen.type).max_stack:
@@ -96,11 +141,14 @@ func _draw():
 		return
 	if show_map:
 		_pos = Vector2(_p.x, _p.y)
-		_atlas()
+		if local_bay:
+			local_bay.map.atlas.draw(local_bay.map,self)
+		else: _atlas()
 		return
 	_player_panel()
 	_belt()
 	_vitals()
+	if inventory_open:return
 	if not _pickup.is_empty():_pickup_hint()
 	if not toast.is_empty():_toast_hint()
 	if online and Input.is_key_pressed(KEY_TAB):
@@ -305,7 +353,14 @@ func _player_panel():
 	_held_item_panel(origin)
 	_stamina_bar(origin + Vector2(19, 70))
 
+static func reload_tenths(remaining:float)->int:
+	return maxi(1,ceili(remaining*10.-.00001)) if remaining>0. else 0
+
 func _held_item_panel(origin: Vector2):
+	if _p.get("treatment",0.)>0.:
+		_box(origin+Vector2(0,31),210,26,PANEL)
+		_text(origin+Vector2(9,50),"APLICANDO VENDA",16,IVORY)
+		return
 	var raw = _p.get("held_item", _p.get("weapon", ""))
 	if raw == null or not raw is String:
 		return
@@ -326,12 +381,21 @@ func _held_item_panel(origin: Vector2):
 	draw_circle(dot, 4.0, dot_color, true, -1.0, true)
 	var font: Font = ThemeDB.fallback_font
 	var label: String = ItemText.upper(kind)
+	if local_bay and not firearm:label+="   ·   CLIC PARA USAR"
 	draw_string(font, panel + Vector2(29, 16), label, HORIZONTAL_ALIGNMENT_LEFT, 158 if firearm else 245, 14, WHITE)
 	if not firearm:
 		return
 	var loaded: int = maxi(0, int(_p.get("mag", 0)))
 	var chamber := clampi(_p.get("chamber", 1), 0, mini(1, loaded))
 	var rounds := "%d (%d)" % [chamber, loaded - chamber]
+	var remaining=float(_p.get("reload",0.))
+	if remaining>0. and _p.get("alive",true) and kind==_p.get("weapon",""):
+		var progress=clampf(1.-remaining/maxf(.001,weapon.reload),0.,1.)
+		_text(panel+Vector2(7,35),rounds,13,WHITE,font)
+		_text(panel+Vector2(134,35),"RECARGA  %.1f s" % (reload_tenths(remaining)*.1),13,GOLD,font)
+		_box(panel+Vector2(7,39),width-14.,2.,Color.BLACK)
+		_box(panel+Vector2(7,39),(width-14.)*progress,2.,GOLD)
+		return
 	var mode: String = FIRE_MODES.get(_p.get("fire_mode", "auto"), "—")
 	var metres: int = _p.get("zeroing_m", weapon.get("range", 0))
 	_text(panel + Vector2(7, 35), rounds, 13, WHITE, font)
@@ -340,7 +404,7 @@ func _held_item_panel(origin: Vector2):
 
 func _stamina_bar(at: Vector2):
 	var stance: String = str(_p.get("stance", "standing")).to_lower()
-	var movement: String = str(_p.get("movement_state", "")).to_lower()
+	var movement: String = str(_p.get("movement_state", _p.get("movement", ""))).to_lower()
 	var pose: String = STANCES.get(movement, STANCES.get(stance, "idle"))
 	# Posture takes precedence over a generic locomotion state.
 	if stance in ["crouched", "crouch", "crouch_idle", "crouch_walk"]:
@@ -356,18 +420,22 @@ func _stamina_bar(at: Vector2):
 	var bar := at + Vector2(44, -2)
 	var remaining := clampf(_p.stamina / 100.0, 0.0, 1.0)
 	_box(bar - Vector2.ONE, 194, 6, SHADOW)
-	_box(bar, 192, 4, Color(WHITE, 0.25))
-	_box(bar, roundf(192 * remaining), 4, WHITE)
+	var capacity := roundf(192 * clampf(_p.get("stamina_max",100.0)/100.0,0.0,1.0))
+	_box(bar, capacity, 4, Color(WHITE, 0.25))
+	if capacity < 192:
+		_box(bar + Vector2(capacity,0), 192-capacity, 4, Color("#986d42aa"))
+	_box(bar, minf(capacity,roundf(192 * remaining)), 4, WHITE)
+
+static func belt_rect(view:Vector2,i:int) -> Rect2:
+	var width := SLOT_COUNT * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP
+	return Rect2(roundf((view.x-width)*.5)+i*(SLOT_SIZE+SLOT_GAP),view.y-SLOT_SIZE-30,SLOT_SIZE,SLOT_SIZE)
 
 func _belt():
-	# Slots 1–5 match main.gd actions. A future inventory can supply ordered item IDs.
 	var slots: Array = _p.get("belt", ["pistol", _p.primary, "med", "food", "water"])
-	var width := SLOT_COUNT * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP
-	var start := Vector2(roundf((size.x - width) * 0.5), size.y - SLOT_SIZE - 30)
 	for i in SLOT_COUNT:
-		var at := start + Vector2(i * (SLOT_SIZE + SLOT_GAP), 0)
+		var at := belt_rect(size,i).position
 		var item = slots[i] if i < slots.size() else null
-		var selected: bool = item != null and item == _p.weapon
+		var selected: bool = item != null and item == _p.get("held_item",_p.weapon)
 		var rect := Rect2(at, Vector2(SLOT_SIZE, SLOT_SIZE))
 		draw_rect(rect, Color("#adbbb763") if selected else Color("#11161980"))
 		draw_rect(rect, Color("#f5f8f8dd") if selected else Color("#f5f8f822"), false, 1)
@@ -376,6 +444,8 @@ func _belt():
 			_belt_item(at, item)
 			if count > 1:
 				_caption(at + Vector2(35, 42), str(count), 15, WHITE, true)
+		elif item in ["armor","ammo"]:
+			_caption(at+Vector2(23,31),"CHA" if item=="armor" else "MUN",13,WHITE,true)
 		_box(at + Vector2(2, 2), 13, 15, WHITE if selected else SHADOW)
 		_text(at + Vector2(5, 15), str((i + 1) % 10), 15, INK if selected else WHITE)
 
@@ -388,6 +458,15 @@ func _belt_item(at: Vector2, item: String):
 	draw_texture_rect_region(ITEMS, rect, source)
 
 func _area_name() -> String:
+	if local_bay:
+		var place="Bahía del Vigía"
+		var nearest=INF
+		for zone in local_bay.map.zones:
+			var dist=_pos.distance_to(Vector2(zone.x,zone.z))
+			if dist<nearest and dist<zone.radius_m+35:
+				place=zone.name
+				nearest=dist
+		return place
 	var area := "Bosque"
 	var closest := 18.0
 	for site in World.sites:

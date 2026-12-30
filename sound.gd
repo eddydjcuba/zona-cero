@@ -10,6 +10,24 @@ const GUNS := ["pistol", "rifle", "shotgun"]
 const NOTES := [1.0,1.5,2.0,1.125,1.1892,1.5,0.75,0.6674]
 # Duration in seconds, peak amplitude, pitch scatter, audible radius in metres.
 const CUES := {
+	"caminante":[1.1,.29,.13,20.],
+	"corredor":[0.63,.29,.13,20.],
+	"pesado":[1.21,.29,.13,20.],
+	"coraza":[1.34,.29,.13,20.],
+	"rastrero":[0.81,.29,.13,20.],
+	"vocero":[1.05,.29,.13,20.],
+	"salobre":[0.74,.29,.13,20.],
+	"dentellada":[0.32,.43,.09,24.],
+	"aranazo":[0.27,.43,.09,24.],
+	"mazazo":[0.55,.43,.09,24.],
+	"golpe":[0.47,.43,.09,24.],
+	"embestida":[0.72,.43,.09,24.],
+	"salto":[0.44,.43,.09,24.],
+	"mordida":[0.26,.43,.09,24.],
+	"zarpazo":[0.42,.43,.09,24.],
+	"grito":[1.55,.54,.05,65.],
+	"barrido":[0.48,.43,.09,24.],
+	"escupitajo":[0.56,.43,.09,24.],
 	"hover":[0.062,.073,.035,6.0], "click":[.15,.13,.04,6.0],
 	"pistol":[.65,.57,.035,47.0], "rifle":[.64,.52,.052,47.0],
 	"shotgun":[.94,.68,.04,47.0], "impact":[.31,.24,.15,17.0],
@@ -241,6 +259,9 @@ class Synth:
 	func render() -> void:
 		var jobs := ["loot","hit","hurt","wood","grass","gravel","reload","impact","asphalt","infected","menu","game","pistol","rifle","shotgun","kill","death","bird","bell","leaves"]
 		var counts := {}
+		for name in preload("res://bahia/fauna_combat.gd").CHOICES:
+			jobs.append(name)
+			jobs.append_array(preload("res://bahia/fauna_combat.gd").CHOICES[name])
 		for i in 3: jobs.append_array(SURFACES)
 		for i in 2: jobs.append_array(["bird","infected","impact","leaves","pistol","rifle","shotgun"])
 		for key in jobs:
@@ -265,7 +286,10 @@ class Synth:
 			"asphalt","wood","grass","gravel": _foot(kind)
 			"pistol","rifle","shotgun": _fire(kind)
 			"bird","infected","leaves": _wildlife(kind,variant)
-			_: _events(kind)
+			_:
+				if kind in preload("res://bahia/fauna_combat.gd").CHOICES or kind=="grito":_throat(kind,length)
+				elif kind in preload("res://bahia/fauna_combat.gd").ATTACKS:_attack(kind,length)
+				else:_events(kind)
 		var peak := .001
 		var n := _mono.size()
 		for i in n:
@@ -275,6 +299,7 @@ class Synth:
 		if variant<0: return {0:_stereo(0)}
 		var sounds := {}
 		var directional := kind in SURFACES or kind in GUNS or kind in ["bird","infected","impact","leaves","bell","reload"]
+		directional=directional or kind in preload("res://bahia/fauna_combat.gd").CHOICES or kind in preload("res://bahia/fauna_combat.gd").ATTACKS
 		for channel in range(-2,3) if directional else [0]:
 			sounds[channel] = _stereo(channel)
 		if kind in GUNS:
@@ -445,6 +470,31 @@ class Synth:
 			"bell":
 				for h in [1.0,1.502,2.01,3.024]:
 					_ring(0,2.25,1.0/(h*h),293.66*h)
+
+	func _throat(kind:String,length:float):
+		var hz=float({"caminante":104,"corredor":172,"pesado":72,"coraza":53,"rastrero":89,"vocero":243,"salobre":126,"grito":395}[kind])
+		var phase=0.
+		var shake=13. if kind in ["rastrero","corredor","salobre"] else 5.
+		for i in _mono.size():
+			var t=float(i)/RATE
+			var u=t/length
+			var rasp=sin(t*TAU*shake+.6*sin(t*23.))
+			phase+=TAU*hz*(.94+.31*sin(u*PI*1.5)+.06*rasp+_rng.randf_range(-.05,.05))/RATE
+			var tone=sin(phase)+.42*sin(phase*2.+.65*sin(phase*3.))+.25*sin(phase*.5)
+			_mono[i]=tanh(tone*1.7)*sin(PI*u)*(.72+.28*rasp)
+		_noise(0,length,.52,hz*3,hz*10,.06,1.6)
+		if kind=="salobre":_grit(.03,.53,31,.7,720)
+		if kind=="coraza":_metal(.14,.45,.66)
+
+	func _attack(kind:String,length:float):
+		var hz=float({"dentellada":880,"aranazo":2300,"mazazo":57,"golpe":89,"embestida":68,"salto":260,"mordida":530,"zarpazo":1340,"barrido":340,"escupitajo":660}[kind])
+		_noise(0,length,.83,hz*.6,hz*2.8,length*.12,2.8)
+		if hz<100:
+			_ring(.04,length*.8,.84,hz,-.35,4.)
+			if kind=="embestida":_metal(.09,.42,.72)
+		elif kind in ["mordida","dentellada","escupitajo"]:
+			_grit(.02,length*.73,28 if kind=="escupitajo" else 9,.84,hz)
+		else:_noise(length*.25,length*.7,.64,165,1450,.03,3.)
 
 	func _wildlife(kind:String,variant:int) -> void:
 		if kind=="leaves":

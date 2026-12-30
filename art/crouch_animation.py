@@ -12,7 +12,7 @@ from math import radians
 from mathutils import Vector
 
 project = Path.cwd()
-bpy.ops.wm.open_mainfile(filepath=str(project / "art" / "Athletes.blend"))
+bpy.ops.wm.open_mainfile(filepath=str(project / "art" / "CrouchRig.blend"))
 rig = bpy.data.objects["Rig_bruno"]
 for obj in list(bpy.data.objects):
     if obj != rig:

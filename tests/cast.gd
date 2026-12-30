@@ -84,6 +84,25 @@ func run():
 		tag(["BRUNO","INÉS","DARÍO","VERA"][i],x+55,752,56,"efe6d2")
 	await shot("lineup")
 	labels.visible=false
+	for state in ["aim","crouch","prone","crawl","rise"]:
+		for frame in 24:
+			for i in 4:
+				var a=crowd[i]
+				var p=cards[i]
+				p.aiming=state in ["aim","prone"]
+				p.stance="prone" if state in ["prone","crawl"] else ("crouched" if state=="crouch" else "standing")
+				var speed=.9 if state=="crawl" else 0.
+				a.position.z+=speed/30.
+				a.pose(p,1./30.,speed,1.15,0.)
+		if state in ["prone","crawl"]:
+			cam.position=Vector3(2.7,5.,6.)
+			cam.look_at(Vector3(0,.19,.18))
+			cam.size=3.55
+		await shot(state)
+	cam.position=Vector3(0,1.58,9)
+	cam.look_at(Vector3(0,.97,0))
+	cam.size=2.92
+	for a in crowd:a.position.z=0.
 	for i in 4:
 		cards[i].armor=100
 		crowd[i].pose(cards[i],.033,0.,1.13,0.)
@@ -107,10 +126,77 @@ func run():
 	cam.look_at(Vector3(0,1.36,0))
 	cam.size=1.48
 	await shot("faces")
+	for i in 4:
+		crowd[i].position.x=(i-1.5)*.39
+		crowd[i].actions.sample(crowd[i],"unarmed",.5,1.47)
+		crowd[i]._arms.visible=false
+	cam.size=.89
+	cam.look_at(Vector3(0,1.63,0))
+	await shot("portraits")
+	cam.size=1.48
+	cam.look_at(Vector3(0,1.36,0))
+	for i in 4:
+		crowd[i].position.x=(i-1.5)*.67
+		crowd[i]._arms.visible=true
 	for j in 16:
 		for i in 4:
 			var card=cards[i]
 			card.reload=crowd[i].WEAPONS[card.weapon].reload*(1.-j/30.)
 			crowd[i].pose(card,.033,0.,1.47,0.)
 	await shot("reload")
-	quit()
+	var sim=preload("res://sim.gd").new(0,0)
+	var id=sim.add("Retrato")
+	var user=sim._players[id]
+	user.guns.pistol.mag=3
+	sim._perform(user,"reload")
+	sim.step(.45)
+	var state=sim.snapshot()
+	var panel=preload("res://hud.gd").new()
+	root.add_child(panel)
+	panel.refresh(state.players[0],state)
+	await shot("reload_hud")
+	panel.free()
+	for i in 4:
+		cards[i].reload=0.
+		crowd[i].actions.play(["water","food","med","dress"][i])
+		for frame in 18:crowd[i].pose(cards[i],.03,0.,1.47,0.)
+	await shot("actions")
+	for i in 4:
+		cards[i].hp=32.
+		cards[i].med=1
+		crowd[i].pose(cards[i],.03,0.,1.47,0.)
+		if i>0:
+			cards[i].med=0
+			cards[i].hp=68.
+		for frame in [6,17,26,37][i]:crowd[i].pose(cards[i],.03,0.,1.47,0.)
+	await shot("treatment")
+	for i in 4:
+		var w=crowd[i].wardrobe
+		if not w.equip_fitted("lower") or not w.equip_fitted("upper"):failures+=1
+		for frame in 30:crowd[i].pose(cards[i],.04,0.,1.47,0.)
+	cam.size=2.89
+	cam.look_at(Vector3(0,.96,0))
+	await shot("wardrobe")
+	for i in 4:
+		cards[i].stance="crouched"
+		for j in 12:crowd[i].pose(cards[i],.033,0.,1.17,0.)
+	await shot("outfit_crouch")
+	for i in 4:
+		cards[i].stance="standing"
+		for j in 15:crowd[i].pose(cards[i],.033,0.,1.17,0.)
+	for unit in crowd:
+		unit.wardrobe.remove("lower")
+		unit.wardrobe.remove("upper")
+	cam.size=3.1
+	cam.position=Vector3(3.8,4,6)
+	cam.look_at(Vector3(0,.8,0))
+	for i in 4:
+		crowd[i].position.x=(i-1.5)*1.4
+		crowd[i].actions.sample(crowd[i],["jab","block","open","crawl"][i],.55,1.5)
+	await shot("preview")
+	for i in 4:
+		var actor=crowd[i]
+		actor.actions.sample(actor,"fall",.15+i*.28,1.5)
+	await shot("fall")
+	print("Fallos vestuario ",failures)
+	quit(1 if failures else 0)

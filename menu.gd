@@ -22,6 +22,7 @@ const VIDEO_ROWS=[
 ]
 var graphics
 var video_focus:=0
+var local_body=-1
 var icons={}
 var options=[]
 var hot=""
@@ -241,11 +242,28 @@ func _draw():
 			_eyebrow("SUPERVIVENCIA   /   PVP")
 			mark.position=Vector2(x-3,y+16)
 			_btn("network","JUGAR EN RED","radio-tower",221,true)
-			_btn("offline","ENTRENAMIENTO","crosshair",301)
+			if OS.get_name() in ["Windows","Linux","macOS"]:
+				_btn("local","JUGAR LOCAL","crosshair",301)
+			else:
+				_btn("offline","ENTRENAMIENTO","crosshair",301)
 			_btn("help","CONTROLES","keyboard",357)
 			_btn("settings","AJUSTES","settings",413)
 			_btn("exit","SALIR","log-out",469)
 			_caps(x,size.y-39,"V. 1.5   /   ALFA",2.4,16,Color("b4b3a4"))
+		"local":
+			_eyebrow("PARTIDA LOCAL   /   PC")
+			_txt(x,y+100,"SUPERVIVAL",72,TEXT,FACE)
+			_txt(x,y+157,"Bahía del Vigía   ·   8 × 8 km   ·   Con bots",23)
+			_btn("bahia","BAHÍA DEL VIGÍA","play",202,true,420)
+			_btn("offline","ENTRENAMIENTO","crosshair",290)
+			_btn("body","PERSONAJE   /   "+["BRUNO","INÉS","DARÍO","VERA"][maxi(local_body,0)],"chevron-right",350,false,420)
+			_txt(x,y+438,"Partida sin conexión. Al salir se reinicia.",20)
+			_btn("home","VOLVER","arrow-left",469)
+		"loading_bay":
+			_eyebrow("SUPERVIVAL   /   PC")
+			_txt(x,y+130,"BAHÍA DEL VIGÍA",65,TEXT,FACE)
+			_txt(x,y+215,"Cargando la isla y los interiores…",27)
+			_txt(x,y+266,"La primera carga puede tardar varios minutos.",20)
 		"network","connecting":
 			_eyebrow("SERVIDOR DEDICADO")
 			_txt(x,y+100,"JUGAR EN RED",75,TEXT,FACE)
@@ -262,7 +280,7 @@ func _draw():
 		"help":
 			_eyebrow("GUÍA DE CAMPO")
 			_txt(x,y+89,"CONTROLES",70,TEXT,FACE)
-			var lines=[["W A S D","Moverte"],["MAYÚS","Correr"],["C","Agacharte / levantarte"],["RATÓN  /  CLIC IZQ.","Apuntar y disparar"],["RUEDA","Acercar o alejar la cámara"],["E  /  R","Recoger / Recargar"],["1  /  2","Pistola / Arma principal"],["3  /  4  /  5","Curarte / Comer / Beber"],["M  /  ESC","Mapa / Menú"]]
+			var lines=[["W A S D","Moverte"],["MAYÚS","Correr"],["C  /  Z","Agacharte / tumbarte en Bahía"],["CLIC DER. / IZQ.","Apuntar en Bahía / disparar"],["RUEDA","Acercar o alejar la cámara"],["E  /  R","Recoger / Recargar"],["1  /  2","Pistola / Arma principal"],["3  /  4  /  5","Curarte / Comer / Beber"],["M  /  ESC","Mapa / Menú"]]
 			for i in lines.size():
 				_txt(x,y+144+i*36,lines[i][0],21,FIRE)
 				_txt(x+193,y+144+i*36,lines[i][1],23)

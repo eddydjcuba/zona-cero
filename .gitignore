@@ -11,3 +11,4 @@ models/*.glb.import
 models/*.jpg.import
 models/*.png.import
 models/*.import
+models/bahia/**/*.import

@@ -6,12 +6,21 @@ El realismo se juzga en una escena Godot a escala de juego. Esta lista distingue
 
 ## Descarga inicial comprobada
 
+### Calzadas de la isla
+
+Los cinco puentes siguen las curvas del asfalto al nivel del suelo. Las cerchas laterales y apoyos se generan en `bahia/puentes.gd` con acero pintado y hormigón del proyecto. Los extremos usan [Concrete Road Barrier 02 de Amal Kumar](https://polyhaven.com/a/concrete_road_barrier_02), [CC0](https://polyhaven.com/license), glTF 2K original a escala 1 en `models/bahia/concrete_road_barrier_02/`. Cinco archivos verificados por MD5. [Vista de la entrada](../../capturas/PuenteIsla.png). La colisión lateral simplificada protege el paso a nivel del suelo. Quedan pendientes los vehículos y el tiro en red.
+
+Godot genera las mallas planas y su colisión a partir de las curvas de `bahia/rutas.gd`. El asfalto mide 12 m y las pistas 6 m. [Captura del cruce](../../capturas/CruceIsla.png).
+
+Los originales JPG 2K de [Asphalt 02 de Rob Tuytel](https://polyhaven.com/a/asphalt_02) y [Gravel Road de Amal Kumar](https://polyhaven.com/a/gravel_road) están en `bahia/` bajo [CC0](https://polyhaven.com/license). Se verificaron contra los MD5 del catálogo. El material añade pintura, arcenes y rodadas.
+
 | Recurso | Origen y licencia | Estado y uso |
 | --- | --- | --- |
-| Coastal Cliff 01, glTF con texturas 2K | [Poly Haven, Rico Cilliers y Rob Tuytel](https://polyhaven.com/a/coastal_cliff_01) · [CC0](https://polyhaven.com/license) | Descargado a `art/bahia/coastal_cliff_01/` desde el catálogo oficial de archivos de Poly Haven. Geometría y texturas verificadas contra los MD5 publicados por su API. Candidato a la costa de Puerto Viejo. Pendiente de adaptar escala, orientación, malla de colisión y nivel de detalle. Aún no colocado en el juego. |
+| Coastal Cliff 01, glTF con texturas 2K | [Poly Haven, Rico Cilliers y Rob Tuytel](https://polyhaven.com/a/coastal_cliff_01) · [CC0](https://polyhaven.com/license) | Original en `art/bahia/coastal_cliff_01/`, verificado contra MD5 de su API. Copia importable en `models/bahia/coastal_cliff_01/` y tres instancias en la vista aislada B7. La escala original ronda 92 × 11 m. Aún faltan colisión propia, ajuste de orientación en Blender y niveles de detalle; no es cobertura de juego. |
+| Pine Sapling Small, glTF con texturas 1K | [Poly Haven, Rico Cilliers y Rob Tuytel](https://polyhaven.com/a/pine_sapling_small) · [CC0](https://polyhaven.com/license) | Descargado del catálogo oficial a `models/bahia/pine_sapling_small/`; los ocho archivos coinciden con sus MD5 de API. La escena contiene tres variantes; seis grupos se colocan en la vista B7. Falta optimizar mallas, fijar colisión de tronco y preparar niveles de detalle antes de integrarlo en Survival. |
 | Mountainside, glTF con texturas 2K | [Poly Haven, Dario Barresi y Rico Cilliers](https://polyhaven.com/a/mountainside) · [CC0](https://polyhaven.com/license) | Descargado a `art/bahia/mountainside/` y verificado contra los MD5 de la API oficial. Candidato al macizo del Búnker. Falta adaptar escala, colisión y niveles de detalle. Aún no colocado en el juego. |
 
-Cada descarga incluye `*_2k.gltf`, su geometría `.bin` y mapas `diff`, `nor_gl`, `arm` en `textures/`. Se conserva el original para importar o editar. La licencia CC0 permite su integración y redistribución, pero se registra la procedencia para que cualquier colaborador pueda reconstruir el paquete.
+Las descargas conservan el glTF, su geometría `.bin` y las texturas que exige cada escena. La licencia CC0 permite su integración y redistribución, pero se registra la procedencia para que cualquier colaborador pueda reconstruir el paquete.
 
 ## Candidatos comprobados en catálogo, sin descargar
 

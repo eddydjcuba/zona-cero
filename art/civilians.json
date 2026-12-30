@@ -1,0 +1,26 @@
+{
+  "bruno": {
+    "source": "https://grab3d.com/models/characters/man/",
+    "download": "https://grab3d.com/dl/man-rigged/man-rigged.glb",
+    "sha256": "c41f2bfc62b03a8dd8fbae37d201d4c73bba3806678984c6895f59a7cbf22c4f",
+    "license": "CC0-1.0"
+  },
+  "ines": {
+    "source": "https://grab3d.com/models/characters/female-mechanic/",
+    "download": "https://grab3d.com/dl/female-mechanic-rigged/female-mechanic-rigged.glb",
+    "sha256": "253671b5eee8ea4b0b55f689d829f028996a99597c3a7cee5bf286f695300e71",
+    "license": "CC0-1.0"
+  },
+  "dario": {
+    "source": "https://grab3d.com/models/characters/mechanic/",
+    "download": "https://grab3d.com/dl/mechanic-rigged/mechanic-rigged.glb",
+    "sha256": "05142fc3469def0cf51d719b6f66b144e3737aa939f22f4f84f9a1a2f4992978",
+    "license": "CC0-1.0"
+  },
+  "vera": {
+    "source": "https://grab3d.com/models/characters/woman-in-sweater/",
+    "download": "https://grab3d.com/dl/woman-in-sweater-rigged/woman-in-sweater-rigged.glb",
+    "sha256": "6241e2c7e4cd75aa4f303919b1fe78407bb5d30baa2f6b874f6fb9054420dc83",
+    "license": "CC0-1.0"
+  }
+}

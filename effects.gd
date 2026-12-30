@@ -91,8 +91,8 @@ func _streak(a: Vector3, b: Vector3, width: float, color: Color) -> void:
 	_sprite(_light,(a+b)*.5,Basis(axis,side,VIEW),color,.6)
 
 func fire(e: Dictionary, tip=null) -> void:
-	var start := Vector3(e.x,1.39,e.y)
-	var target := Vector3(e.tx,1.39,e.ty)
+	var start := Vector3(e.x,e.get("start_height",1.39),e.y)
+	var target := Vector3(e.tx,e.get("hit_height",1.39),e.ty)
 	var distance := start.distance_to(target)
 	if distance < .04: return
 	var dir := start.direction_to(target)
@@ -100,7 +100,7 @@ func fire(e: Dictionary, tip=null) -> void:
 	if tip is Vector3 and (target-tip).dot(dir)>.02:
 		muzzle=tip
 		dir=muzzle.direction_to(target)
-	var contact: bool = e.hit != null or distance < Sim.weapons[e.weapon].range-.01
+	var contact: bool = e.hit != null or Vector2(e.x-e.tx,e.y-e.ty).length() < Sim.weapons[e.weapon].range-.01
 	if _bursts.size() >= MAX_BURSTS: _bursts.pop_front()
 	_bursts.append({"a":muzzle,"b":target,"dir":dir,"hit":e.hit!=null,"contact":contact,
 		"power":1.34 if e.weapon=="shotgun" else (.84 if e.weapon=="pistol" else 1.0),

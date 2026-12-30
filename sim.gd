@@ -326,12 +326,22 @@ func _die(p, killer = null):
 
 
 func _damage(victim, attacker, power: int):
-	var blocked = mini(victim.armor, floori(power * 0.55))
+	var blocked = mini(victim.armor, floori(power * 0.55)) if not victim.has("layout") or victim.layout.get("vest")=="armor" else 0
 	victim.armor -= blocked
 	victim.hp -= power - blocked
 	if victim.hp <= 0:
 		_die(victim, attacker)
 
+
+func _shot_limit(p,origin,direction,reach_m):
+	return _trace(origin,direction,reach_m)
+
+func _shot_contact(p,q,offset,direction,limit):
+	var along=offset.dot(direction)
+	var width=.46+(.06*along if p.weapon=="shotgun" else 0.)
+	if along>=0 and along<limit and absf(offset.cross(direction))<width and _visible(p,q):
+		return along
+	return INF
 
 func _fire(p):
 	var gun = p.guns[p.weapon]
@@ -352,7 +362,7 @@ func _fire(p):
 	gun.mag -= 1
 	var origin = _pos(p)
 	var direction = Vector2.from_angle(p.angle)
-	var limit = _trace(origin, direction, w.range)
+	var limit = _shot_limit(p,origin,direction,w.range)
 	var target = null
 	for q in _players.values():
 		if q.id == p.id or not q.alive or q.shield > 0:
@@ -361,9 +371,8 @@ func _fire(p):
 		if q.infected and offset.length() < 24:
 			q.goal = origin
 			q.alert = _clock + 6.0
-		var along = offset.dot(direction)
-		var width = 0.46 + (0.06 * along if p.weapon == "shotgun" else 0.0)
-		if along >= 0 and along < limit and absf(offset.cross(direction)) < width and _visible(p, q):
+		var along=_shot_contact(p,q,offset,direction,limit)
+		if along<limit:
 			limit = along
 			target = q
 	var end = origin + direction * limit
@@ -401,7 +410,10 @@ func _think(p, origin: Vector2):
 			p.goal = _pos(world.spawns[0]) + Vector2.from_angle(_rng.randf() * TAU) * 12
 		p.route.clear()
 	if p.route.is_empty() and _bounds.has_point(p.goal):
-		p.route = _nav.get_point_path(Vector2i(origin), Vector2i(p.goal), true)
+		p.route = _path(origin,p.goal)
+
+func _path(origin,goal):
+	return _nav.get_point_path(Vector2i(origin),Vector2i(goal),true)
 
 
 func _ai(p) -> Dictionary:
@@ -519,7 +531,8 @@ const PUBLIC = ["id","name","bot","infected","x","y","angle","alive","hp","armor
 func snapshot() -> Dictionary:
 	var state = {"players":[], "loot":[], "events":_events.duplicate(true)}
 	for p in _players.values():
-		var row = {"mag":p.guns[p.weapon].mag, "reserve":p.guns[p.weapon].reserve}
+		var equipped=p.guns.get(p.weapon,{})
+		var row = {"mag":equipped.get("mag",0), "reserve":equipped.get("reserve",0)}
 		for field in PUBLIC:
 			row[field] = p[field]
 		state.players.append(row)

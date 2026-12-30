@@ -1,21 +1,22 @@
-ZONA CERO 1.5 | ROSTROS
+ZONA CERO | CUATRO CIVILES
 
-Se recortaron y ajustaron en Blender las cabezas de los siguientes modelos
-de Grab3D, publicados bajo CC0 1.0 y adaptados para Zona Cero.
+Modelos completos de Grab3D bajo CC0 1.0. Adaptación y rig en Blender.
 https://grab3d.com/license/
 https://creativecommons.org/publicdomain/zero/1.0/
 
-Bruno, Hiker
-https://grab3d.com/models/characters/hiker/
-Inés, Female Pilot
-https://grab3d.com/models/characters/female-pilot/
-Darío, Man in T-Shirt and Jeans
-https://grab3d.com/models/characters/man-in-t-shirt/
-Vera, Woman Base Mesh
-https://grab3d.com/models/characters/woman-base-character/
+Bruno
+https://grab3d.com/models/characters/man/
+Inés
+https://grab3d.com/models/characters/female-mechanic/
+Darío
+https://grab3d.com/models/characters/mechanic/
+Vera
+https://grab3d.com/models/characters/woman-in-sweater/
 
-El proveedor indica que parte de sus mallas comienza como borradores generados
-con Meshy y después pasa por limpieza y ajuste en Blender.
+El manifiesto art/civilians.json registra descargas y SHA-256 de los GLB de origen.
+El proveedor describe el uso de herramientas generativas y Blender.
 https://grab3d.com/how-we-make-models/
 
-Para el cuerpo y el esqueleto consulta Personajes.txt.
+Denim Fabric de Poly Haven. Albedo y normales de 1K, CC0.
+https://polyhaven.com/a/denim_fabric
+https://polyhaven.com/license

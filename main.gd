@@ -15,6 +15,7 @@ var sound
 var menu
 var hud
 var arena
+var bay_map
 var game
 var me:Dictionary={}
 var state:Dictionary={}
@@ -22,6 +23,7 @@ var pending=""
 var online=false
 var dedicated=false
 var firing=false
+var aiming=false
 var tap=false
 var timer=0.0
 var last_seq=-1
@@ -56,8 +58,10 @@ func _ready():
 	get_window().close_requested.connect(_quit)
 	graphics=preload("res://graphics.gd").new()
 	var layer=CanvasLayer.new()
+	layer.layer=20
 	add_child(layer)
 	hud=HUD.new()
+	hud.inventory_started.connect(_reset_input)
 	layer.add_child(hud)
 	hud.hide()
 	hud.toast=""
@@ -78,7 +82,8 @@ func _ready():
 	menu.hover.connect(func():sound.play_sfx("hover"))
 	net.received.connect(_receive)
 	net.failed.connect(_failed)
-	if args.has("--training"): _choose("offline")
+	if args.has("--bahia"): _choose("bahia")
+	elif args.has("--training"): _choose("offline")
 	if args.has("--connect"): _choose("connect")
 
 func _quit():
@@ -128,6 +133,22 @@ func _choose(key):
 			menu.set_page("connecting")
 			online=true
 			if net.join_server(address,menu.nickname.text,token)!=OK: _failed("No se pudo abrir la conexión.")
+		"body":
+			menu.local_body=(maxi(menu.local_body,0)+1)%4
+		"local":
+			menu.set_page("local")
+		"bahia":
+			if arena or bay_map or online or menu.page=="loading_bay": return
+			menu.set_page("loading_bay")
+			await get_tree().process_frame
+			await get_tree().process_frame
+			if closing or menu.page!="loading_bay": return
+			bay_map=load("res://bahia/escenario.gd").new()
+			add_child(bay_map)
+			bay_map.mount_survival(graphics.values.foliage)
+			game=load("res://bahia/survival_local.gd").new(bay_map)
+			id=game.add(menu.nickname.text)
+			_receive(game.snapshot(),id)
 		"offline":
 			game=Simulation.new()
 			id=game.add(menu.nickname.text)
@@ -149,6 +170,7 @@ func _resume():
 func _reset_input():
 	tap=false
 	firing=false
+	aiming=false
 	sticks.clear()
 	touch_move=Vector2.ZERO
 	touch_aim=Vector2.ZERO
@@ -156,6 +178,11 @@ func _reset_input():
 
 func _leave():
 	net.leave()
+	hud.close_inventory()
+	hud.local_bay=null
+	if bay_map:
+		bay_map.queue_free()
+		bay_map=null
 	if arena:
 		arena.queue_free()
 		arena=null
@@ -191,10 +218,16 @@ func _receive(frame:Dictionary,who:int):
 	if not arena:
 		arena=Arena.new()
 		arena.online=online
+		if not online:arena.local_body=menu.local_body
+		if bay_map:
+			arena.local_bay=game
+			hud.local_bay=game
+			hud.inventory_body=arena.local_body
 		graphics.apply(get_viewport(),arena)
 		add_child(arena)
 		arena.footfall.connect(_walk)
 		arena.danger.connect(_infected)
+		arena.creature.connect(_creature)
 		hud.online=online
 		sound.ambient("game")
 		_resume()
@@ -229,6 +262,9 @@ func _walk(surface:String,running:bool,offset:Vector3):
 func _infected(offset:Vector3):
 	if not menu.visible:sound.play_sfx("infected",offset.length(),_pan(offset))
 
+func _creature(kind:String,offset:Vector3):
+	if not menu.visible:sound.play_sfx(kind,offset.length(),_pan(offset))
+
 func _event(e):
 	match e.type:
 		"shot":
@@ -244,6 +280,8 @@ func _event(e):
 		"message":
 			if e.id==id:
 				if e.text.contains("+"):sound.play_sfx("loot")
+				if e.text.begins_with("+ ") and arena.actors.has(id):
+					arena.actors[id].actions.play("loot")
 				_notify(e.text)
 		"kill":
 			if e.victimId==id:killer=e.killer
@@ -256,7 +294,7 @@ func _notify(message:String):
 
 func _pause():
 	_reset_input()
-	menu.stats="El mundo sigue activo mientras estás en el menú." if online else "Entrenamiento en pausa"
+	menu.stats="El mundo sigue activo mientras estás en el menú." if online else ("Bahía del Vigía en pausa" if bay_map else "Entrenamiento en pausa")
 	menu.set_page("pause")
 	hud.hide()
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
@@ -267,7 +305,7 @@ func _notification(what):
 		if not online and menu.page=="":_pause()
 
 func _unhandled_input(event):
-	if dedicated:return
+	if dedicated or not hud or hud.inventory_open:return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_F11:
 			_choose("fullscreen")
@@ -287,10 +325,19 @@ func _unhandled_input(event):
 			if event.keycode==KEY_M:
 				hud.show_map=not hud.show_map
 				_reset_input()
+			elif bay_map and not hud.show_map and event.keycode==KEY_Z:pending="prone"
+			elif bay_map and not hud.show_map and event.keycode>=KEY_0 and event.keycode<=KEY_9:
+				pending="k"+str((event.keycode-KEY_0+9)%10)
 			elif not hud.show_map and ACTIONS.has(event.keycode):pending=ACTIONS[event.keycode]
 	if not arena or menu.visible or hud.show_map:return
 	if event is InputEventMouseButton:
+		if bay_map and event.button_index==MOUSE_BUTTON_RIGHT:aiming=event.pressed
 		if event.button_index==MOUSE_BUTTON_LEFT:
+			if bay_map and me.get("held_item","") in ["food","water","med","ammo"]:
+				firing=false
+				tap=false
+				if event.pressed:pending="use_hand"
+				return
 			firing=event.pressed
 			tap=tap or firing
 		if event.pressed:
@@ -315,7 +362,7 @@ func _physics_process(dt):
 	timer+=dt
 	if timer<1.0/30:return
 	timer-=1.0/30
-	var control=not menu.visible and not hud.show_map and get_window().has_focus()
+	var control=not menu.visible and not hud.show_map and not hud.inventory_open and get_window().has_focus()
 	var move=Vector2.ZERO
 	if control:
 		mouse_aim=arena.aim_at(_cursor(),me)
@@ -328,6 +375,7 @@ func _physics_process(dt):
 	if online:
 		net.send_input(cmd)
 	else:
+		if bay_map:cmd["aim"]=control and aiming
 		game.input(id,cmd)
 		game.step(1.0/30)
 		_receive(game.snapshot(),id)
@@ -340,7 +388,7 @@ func _cursor():
 func _process(delta):
 	if dedicated or not arena or (not online and menu.page=="pause"):return
 	var cursor=_cursor()
-	if not menu.visible:mouse_aim=arena.aim_at(cursor,me)
+	if not menu.visible and not hud.inventory_open:mouse_aim=arena.aim_at(cursor,me)
 	arena.render(state,me,delta,mouse_aim)
 	toast_time-=delta
 	if toast_time<=0:hud.toast=""

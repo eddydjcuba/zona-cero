@@ -1,4 +1,4 @@
-"""Original removable chest equipment. Fit in the same coordinates as athletes.py."""
+"""Original removable chest equipment. Local chest coordinates."""
 import bpy, bmesh
 from pathlib import Path
 from math import atan2, hypot

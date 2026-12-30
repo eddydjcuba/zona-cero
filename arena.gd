@@ -401,7 +401,6 @@ func _supply(item):
 	var box:AABB=supply_bounds[item.type]
 	var center=box.get_center()
 	mesh.position-=Vector3(center.x,box.position.y,center.z)
-	node.set_meta("bottom",mesh.position.y+box.position.y)
 	var turn=posmod(hash(Vector3i(roundi(item.x*100),roundi(item.y*100),item.type.hash())),1000)/999.-.5
 	node.rotation.y=(.82 if item.type in ["rifle","shotgun"] else 0.)+turn*(.46 if inside else 1.14)
 	if item.type!="pistol":

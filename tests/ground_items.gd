@@ -15,6 +15,17 @@ func check(ok,label):
 
 func _initialize():run.call_deferred()
 
+func floor_y(node):
+	var model=node.get_child(0)
+	var parts=model.find_children("*","MeshInstance3D",true,false)
+	if model is MeshInstance3D:parts.append(model)
+	var y=INF
+	for part in parts:
+		for surface in part.mesh.get_surface_count():
+			for vertex in part.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				y=minf(y,(part.global_transform*vertex).y)
+	return y
+
 func run():
 	root.content_scale_mode=Window.CONTENT_SCALE_MODE_VIEWPORT
 	root.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_KEEP
@@ -71,7 +82,7 @@ func run():
 	print(profile," nodos ",count," -> ",arena.get_child_count()," ms ",elapsed," muestras ",samples," pico RAM Godot ",OS.get_static_memory_peak_usage())
 	if not before:
 		for node in arena.supplies.values():
-			check(absf(node.position.y)<.001 and absf(node.get_meta("bottom"))<.002,"Apoyo exterior")
+			check(absf(floor_y(node))<.002,"Apoyo exterior")
 		check(arena.supplies.values().filter(func(n):return n.get_node("Acento").visible).size()==1,"Un acento")
 		sim._loot(p)
 		arena.sync_items(sim.snapshot(),p)
@@ -81,7 +92,7 @@ func run():
 		p.x=58.
 		p.y=61.6
 		arena.sync_items(sim.snapshot(),p)
-		check(arena.supplies.size()==1 and absf(arena.supplies.values()[0].position.y-.13)<.001,"Apoyo interior")
+		check(arena.supplies.size()==1 and absf(floor_y(arena.supplies.values()[0])-.13)<.002,"Apoyo interior")
 		p.x=55.
 		sim._items[0].x=55.
 		arena.sync_items(sim.snapshot(),p)
@@ -93,6 +104,12 @@ func run():
 		sim._items[0].x=58.
 		sim._loot(p)
 		check(p.water==water+1,"Recoger por puerta")
+		p.y=60.25
+		sim._items=[{"x":58.,"y":61.6,"type":"water","ready":0.}]
+		arena.sync_items(sim.snapshot(),p)
+		check(arena.supplies.size()==1 and arena.supplies.values()[0].get_node("Acento").visible,"Selección desde dentro")
+		sim._loot(p)
+		check(p.water==water+2,"Recoger desde dentro")
 	app.sound.shutdown()
 	print("ZC-03 ",profile," pruebas ",checks," errores ",errors)
 	quit(int(errors>0))

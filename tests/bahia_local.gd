@@ -193,12 +193,19 @@ func check():
 	if DisplayServer.get_name()!="headless":
 		var room_image=root.get_texture().get_image()
 		var dims=room_image.get_size()
-		var leaks=0
-		for x in range(dims.x/10,dims.x*9/10,5):
-			for y in range(dims.y/10,dims.y/4,5):
-				if room_image.get_pixel(x,y).v>.15:leaks+=1
-		expect(leaks==0,"Sin detalles del exterior detrás de la pared norte")
+		var shadow=room_image.get_pixel(dims.x/2,dims.y/8)
+		expect(shadow.v>.04 and shadow.s<.55,"Exterior atenuado conserva paisaje")
 		expect(room_image.get_pixel(dims.x/2,dims.y/2).v>.1,"Centro del interior visible")
+		var occluded=sim.snapshot()
+		var hidden=occluded.players.filter(func(row):return row.bot)[0]
+		var outside=blocked+dir*1.5
+		hidden.x=outside.x
+		hidden.y=outside.z
+		hidden.alive=true
+		main.arena.render(occluded,main.me,.033,p.angle)
+		expect(not main.arena.actors[hidden.id].visible,"Enemigo tras la fachada oculto")
+		main.arena.sync_items({"loot":[{"x":outside.x,"y":outside.z,"type":"med"}]},main.me)
+		expect(main.arena.supplies.is_empty(),"Sin loot tras la fachada")
 	sim._damage(p,null,200)
 	main._receive(sim.snapshot(),p.id)
 	main.arena.render(main.state,main.me,.35,p.angle)

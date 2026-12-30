@@ -43,7 +43,6 @@ var growl_time=1.45
 var listener=Vector3.ZERO
 var quality={"foliage":2,"lighting":2,"post":2}
 var lens_mat:ShaderMaterial
-var blind_mat:ShaderMaterial
 var glow_material=ShaderMaterial.new()
 var glow_quad=QuadMesh.new()
 
@@ -122,16 +121,6 @@ func _ready():
 		lens.extra_cull_margin=120
 		lens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		camera.add_child(lens)
-		# La lectura de pantalla se hace antes de las transparencias. La máscara
-		# se aplica al final para cubrir también cristales, reflejos y partículas.
-		var blind=lens.duplicate()
-		blind_mat=ShaderMaterial.new()
-		blind_mat.shader=preload("res://blind.gdshader")
-		# Bahía es plana. La profundidad del follaje no debe perforar la máscara.
-		blind_mat.set_shader_parameter("flat_view",local_bay!=null)
-		blind_mat.render_priority=127
-		blind.material_override=blind_mat
-		camera.add_child(blind)
 	sun.rotation_degrees = Vector3(-37,-52,0)
 	sun.light_color = Color("ffe0bf")
 	sun.light_energy = 1.14
@@ -548,8 +537,6 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 	if lens_mat:
 		lens_mat.set_shader_parameter("ortho_height",smooth_zoom)
 		lens_mat.set_shader_parameter("center_xz",Vector2(here.x,here.z))
-		blind_mat.set_shader_parameter("ortho_height",smooth_zoom)
-		blind_mat.set_shader_parameter("center_xz",Vector2(here.x,here.z))
 	if local_bay: local_bay.map.follow_player(here,camera)
 	materials.locate(here)
 	cars.locate(here)
@@ -608,12 +595,12 @@ func _update_visibility(eye: Vector3):
 	else:_training_distances(eye)
 	if visibility_texture == null:
 		visibility_texture = ImageTexture.create_from_image(distances)
-		if blind_mat:
-			blind_mat.set_shader_parameter("visibility",visibility_texture)
-			blind_mat.set_shader_parameter("view_range",VIEW_RANGE)
+		if lens_mat:
+			lens_mat.set_shader_parameter("visibility",visibility_texture)
+			lens_mat.set_shader_parameter("view_range",VIEW_RANGE)
 	else:
 		visibility_texture.update(distances)
-	if blind_mat:blind_mat.set_shader_parameter("eye_xz",Vector2(eye.x,eye.z))
+	if lens_mat:lens_mat.set_shader_parameter("eye_xz",Vector2(eye.x,eye.z))
 
 func _training_distances(eye:Vector3):
 	distances.fill(Color(1,0,0))

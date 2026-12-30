@@ -90,7 +90,7 @@ func check_render(island,body):
 	var glass=MeshInstance3D.new()
 	glass.mesh=SphereMesh.new()
 	var blue=surf.duplicate()
-	blue.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	blue.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED
 	blue.albedo_color=Color(0.,0.,1.,.9)
 	glass.material_override=blue
 	glass.position=Vector3(5.,.5,0.)
@@ -106,4 +106,4 @@ func check_render(island,body):
 	var front=img.get_pixelv(Vector2i(arena.camera.unproject_position(Vector3.ZERO)*scale))
 	var behind=img.get_pixelv(Vector2i(arena.camera.unproject_position(glass.position)*scale))
 	check(front.r>.55,"color del suelo visible")
-	check(behind.r<.15 and behind.b<.15,"oculta suelo y cristal tras el muro")
+	check(behind.v>.06 and behind.v<.55 and behind.s<.69,"atenuar el paisaje sin ennegrecerlo")

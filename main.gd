@@ -58,8 +58,10 @@ func _ready():
 	get_window().close_requested.connect(_quit)
 	graphics=preload("res://graphics.gd").new()
 	var layer=CanvasLayer.new()
+	layer.layer=20
 	add_child(layer)
 	hud=HUD.new()
+	hud.inventory_started.connect(_reset_input)
 	layer.add_child(hud)
 	hud.hide()
 	hud.toast=""
@@ -176,6 +178,7 @@ func _reset_input():
 
 func _leave():
 	net.leave()
+	hud.close_inventory()
 	hud.local_bay=null
 	if bay_map:
 		bay_map.queue_free()
@@ -219,10 +222,12 @@ func _receive(frame:Dictionary,who:int):
 		if bay_map:
 			arena.local_bay=game
 			hud.local_bay=game
+			hud.inventory_body=arena.local_body
 		graphics.apply(get_viewport(),arena)
 		add_child(arena)
 		arena.footfall.connect(_walk)
 		arena.danger.connect(_infected)
+		arena.creature.connect(_creature)
 		hud.online=online
 		sound.ambient("game")
 		_resume()
@@ -256,6 +261,9 @@ func _walk(surface:String,running:bool,offset:Vector3):
 
 func _infected(offset:Vector3):
 	if not menu.visible:sound.play_sfx("infected",offset.length(),_pan(offset))
+
+func _creature(kind:String,offset:Vector3):
+	if not menu.visible:sound.play_sfx(kind,offset.length(),_pan(offset))
 
 func _event(e):
 	match e.type:
@@ -297,7 +305,7 @@ func _notification(what):
 		if not online and menu.page=="":_pause()
 
 func _unhandled_input(event):
-	if dedicated:return
+	if dedicated or not hud or hud.inventory_open:return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_F11:
 			_choose("fullscreen")
@@ -347,7 +355,7 @@ func _physics_process(dt):
 	timer+=dt
 	if timer<1.0/30:return
 	timer-=1.0/30
-	var control=not menu.visible and not hud.show_map and get_window().has_focus()
+	var control=not menu.visible and not hud.show_map and not hud.inventory_open and get_window().has_focus()
 	var move=Vector2.ZERO
 	if control:
 		mouse_aim=arena.aim_at(_cursor(),me)
@@ -373,7 +381,7 @@ func _cursor():
 func _process(delta):
 	if dedicated or not arena or (not online and menu.page=="pause"):return
 	var cursor=_cursor()
-	if not menu.visible:mouse_aim=arena.aim_at(cursor,me)
+	if not menu.visible and not hud.inventory_open:mouse_aim=arena.aim_at(cursor,me)
 	arena.render(state,me,delta,mouse_aim)
 	toast_time-=delta
 	if toast_time<=0:hud.toast=""

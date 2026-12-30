@@ -103,6 +103,7 @@ func pose(p:Dictionary,delta:float,speed:float,flash:float)->void:
 	var phase:float=p.get("attack_phase",0.)
 	var wind:=smoothstep(0.,.35,phase)-smoothstep(.36,.49,phase)
 	var hit:=smoothstep(.36,.48,phase)-smoothstep(.58,1.,phase)
+	var recoil:=sin(PI*smoothstep(.57,.9,phase))
 	var dt:=clampf(delta,0.,.10)
 	elapsed+=dt
 	var pace:=minf(speed,6.3) if alive and not stunned else 0.
@@ -130,6 +131,8 @@ func pose(p:Dictionary,delta:float,speed:float,flash:float)->void:
 	else:
 		lean+=.12-.43*wind+.64*hit
 		twist+=.08*sin(stride*TAU)
+	lean-=recoil*(.19 if role in ["pesado","coraza"] else .1)
+	twist+=recoil*(.26 if role=="corredor" else .08)
 	if not alive or stunned:lean=-.30
 	_turn("Spine",Basis(Vector3.UP,twist)*Basis(Vector3.RIGHT,lean))
 	var scan:=.38 if brain=="busca" else .12*(1.-motion)
@@ -148,7 +151,7 @@ func pose(p:Dictionary,delta:float,speed:float,flash:float)->void:
 	else:
 		for side in ["Left","Right"]:
 			var sign_x=1. if side=="Left" else -1.
-			var wave=sin(stride*TAU+sign_x*.8)
+			var wave=sin(stride*TAU+sign_x*.8)+.45*sign_x*sin(elapsed*3.1)
 			var hand=Vector3(.21*sign_x,-.16+.065*wave,.42)
 			if role=="caminante":
 				hand+=Vector3(.14*wind*sign_x,.14*wind+.15*hit,.27*hit)
@@ -158,4 +161,5 @@ func pose(p:Dictionary,delta:float,speed:float,flash:float)->void:
 				else:hand.z-=.42*hit
 			else:
 				hand=Vector3(sign_x*(.36-.26*wind-.22*hit),-.48+1.08*wind+.41*hit,.21+.55*hit)
+			hand+=Vector3(.08*sign_x,-.13,-.09)*recoil
 			_reach(side,chest+hand,.78+.22*minf(1.,wind+hit))

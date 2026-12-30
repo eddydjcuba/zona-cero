@@ -193,6 +193,14 @@ func run():
 		else:check_attack(key)
 		check_interruptions(key)
 	check_angles()
+	for key in ["salto","embestida","escupitajo","mazazo","golpe"]:
+		var spec=CASES[key]
+		reset(spec[0],minf(6.,spec[4]-.17))
+		advance(spec[1]*.78)
+		check(enemy.attack==key,key+" prepara ataque")
+		place(player,ORIGIN+Vector2.UP*1.5)
+		advance(spec[1]*.22+spec[2]+.09)
+		check(player.hp==100 and absf(enemy.angle)<.01,key+" permite esquivar al final del aviso")
 	for kind in sim.fauna.ZOMBIES:
 		reset(kind,8.)
 		var rounds=enemy.guns.pistol.mag
@@ -205,6 +213,15 @@ func run():
 	enemy.route=PackedVector2Array([Vector2(99.,100.)])
 	sim._fire(player)
 	check(enemy.alert>sim._clock and enemy.route.is_empty() and enemy.goal.distance_to(sim._pos(player))<.01,"Disparo desvía una patrulla")
+	var left=actor("corredor",ORIGIN+Vector2(1,2))
+	var right=actor("pesado",ORIGIN+Vector2(3,2))
+	var far=actor("rastrero",ORIGIN+Vector2(70,2))
+	sim._gather(sim._pos(player))
+	check(enemy.horde>0 and enemy.horde==left.horde and left.horde==right.horde,"Horda por ruido")
+	check(not far.get("horde",0) and left.goal!=right.goal,"Radio y flancos de búsqueda")
+	sim._clock+=11.
+	sim.step(1./60.)
+	check(not enemy.horde and not left.horde and not right.horde,"Dispersión al expirar la alerta")
 
 
 	print("Combate de Bahía · semilla 1407 · 60 Hz · ",checks," comprobaciones, ",errors," fallos")

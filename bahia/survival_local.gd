@@ -4,6 +4,36 @@ var map
 var focus=Vector2.ZERO
 var human=0
 var grid={}
+var sight_grid={}
+var pack_id=0
+var last_pack=-INF
+
+func rally_scream(caller):
+	_gather(caller.aim_point,caller)
+
+func _gather(point:Vector2,caller=null):
+	if caller==null and _clock-last_pack<1.5:return
+	var group=[]
+	for bot in _players.values():
+		if not bot.alive or not bot.infected or not bot.bot:continue
+		if caller!=null:
+			if _pos(bot).distance_to(_pos(caller))>65. or not _visible(caller,bot):continue
+		elif _pos(bot).distance_to(point)>38.:continue
+		group.append(bot)
+	if group.size()<3:return
+	last_pack=_clock
+	pack_id+=1
+	group.sort_custom(func(a,b):return _pos(a).distance_squared_to(point)<_pos(b).distance_squared_to(point))
+	# Los flancos buscan la última fuente audible, nunca la posición futura.
+	var count=mini(9,group.size())
+	for i in count:
+		var bot=group[i]
+		bot.horde=pack_id
+		bot.alert=_clock+(14. if caller!=null else 10.)
+		var flank=point+Vector2.from_angle(TAU*i/count)*(1.6 if i%2 else .85)
+		bot.goal=flank if _pos(bot).distance_to(point)<45. and _free(flank) else point
+		bot.route.clear()
+		bot.rethink=minf(bot.rethink,_clock+.06*i)
 var boxes={}
 var buildings={}
 var nav_cache={}
@@ -32,8 +62,10 @@ func _init(scene):
 		for tile in tiles(rect.grow(2.2)):
 			if not grid.has(tile):
 				grid[tile]=[]
+				sight_grid[tile]=[]
 				boxes[tile]=[]
 			grid[tile].append(rect.grow(RADIUS))
+			sight_grid[tile].append(bounds)
 			boxes[tile].append(wall)
 	for bridge in map.island.get_node("Puentes").spans:
 		var line=bridge[0]
@@ -149,6 +181,7 @@ func _emit(kind:String,data:Dictionary):
 				listener.goal=source
 				listener.alert=_clock+6.
 				listener.route.clear()
+		_gather(source)
 	super(kind,data)
 
 func _shot_limit(p,origin,direction,reach_m):
@@ -194,6 +227,7 @@ func _random_pos()->Vector2:
 
 func _spawn(p,first:bool):
 	if p.bot:
+		p.horde=0
 		super(p,first)
 		var role=p.get("species",fauna.ZOMBIES[(p.id-1)%3] if p.id<=10 else fauna.MUTANTS[(p.id-11)%4])
 		fauna.setup(p,role)
@@ -316,6 +350,7 @@ func snapshot() -> Dictionary:
 		if row.bot:
 			var bot=_players[row.id]
 			row.species=bot.species
+			row.horde=bot.get("horde",0)
 			row.attack=bot.attack if bot.alive else ""
 			row.attack_phase=fauna.phase(bot,_clock) if bot.alive else 0.
 			row.stunned=bot.alive and bot.stun_until>_clock
@@ -330,5 +365,10 @@ func step(dt:float):
 	if _players.has(human):focus=_pos(_players[human])
 	super(dt)
 	fauna.tick_pools(self)
+	for bot in _players.values():
+		if bot.get("horde",0) and (not bot.alive or _clock>=bot.alert):
+			bot.horde=0
+			bot.patrol=0.
+			bot.route.clear()
 	if _players.has(human) and not _hands_busy(_players[human]):
 		_players[human].bandaging=false

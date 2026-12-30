@@ -44,6 +44,11 @@ const ICON_STEP = 46.0
 const VITAL_GROUP_GAP = 5.0
 
 var show_map := false
+signal inventory_started
+var inventory_body=0
+var inventory_open=false
+var inventory
+var _near_loot=[]
 var local_bay
 var online := false
 var toast := ""
@@ -59,7 +64,35 @@ var _trend_at := 0.0
 var _trend_values := {}
 var _trends := {}
 
+func close_inventory():
+	if inventory_open:
+		inventory_open=false
+		inventory.close_inventory()
+		if is_visible_in_tree():Input.set_default_cursor_shape(Input.CURSOR_CROSS)
+
+func _input(event):
+	if not event is InputEventKey or not event.pressed or event.echo:return
+	if not is_visible_in_tree() or not local_bay or show_map or not _p.get("alive",false):return
+	if event.keycode!=KEY_TAB and not (inventory_open and event.keycode==KEY_ESCAPE):return
+	get_viewport().set_input_as_handled()
+	if inventory_open:
+		close_inventory()
+		return
+	if not inventory:
+		var layer=CanvasLayer.new()
+		layer.layer=19
+		add_child(layer)
+		inventory=preload("res://inventory.tscn").instantiate()
+		layer.add_child(inventory)
+	inventory_started.emit()
+	inventory_open=true
+	inventory.open_inventory(_p)
+	inventory.sync_bay(_p,_near_loot,local_bay.walls_at(_pos),inventory_body)
+
 func _ready():
+	visibility_changed.connect(func():
+		if not is_visible_in_tree():close_inventory()
+	)
 	for icon in STANCES.values():
 		_load_hud_icon("movement", icon)
 	for icon in STATUS_ICONS.values():
@@ -80,11 +113,14 @@ func _process(_delta: float):
 func refresh(player: Dictionary, state: Dictionary):
 	_update_trends(player)
 	_p = player
+	_near_loot=state.get("loot",[])
+	if inventory_open and (not local_bay or show_map or not _p.get("alive",false)):close_inventory()
 	_roster = state.get("players", [])
 	_pickup = ""
 	_pickup_note = ""
 	if _p.get("alive",false) and _p.has_all(Sim.PUBLIC):
 		_pos=Vector2(_p.x,_p.y)
+		if inventory_open:inventory.sync_bay(_p,_near_loot,local_bay.walls_at(_pos),inventory_body)
 		var chosen=Loot.choose(_pos,state.get("loot",[]),0.0,local_bay.walls_at(_pos) if local_bay else _walls)
 		if not chosen.is_empty():
 			_pickup=ItemText.NAMES.get(chosen.type,"")
@@ -104,6 +140,7 @@ func _draw():
 	_player_panel()
 	_belt()
 	_vitals()
+	if inventory_open:return
 	if not _pickup.is_empty():_pickup_hint()
 	if not toast.is_empty():_toast_hint()
 	if online and Input.is_key_pressed(KEY_TAB):
@@ -358,7 +395,7 @@ func _held_item_panel(origin: Vector2):
 
 func _stamina_bar(at: Vector2):
 	var stance: String = str(_p.get("stance", "standing")).to_lower()
-	var movement: String = str(_p.get("movement_state", "")).to_lower()
+	var movement: String = str(_p.get("movement_state", _p.get("movement", ""))).to_lower()
 	var pose: String = STANCES.get(movement, STANCES.get(stance, "idle"))
 	# Posture takes precedence over a generic locomotion state.
 	if stance in ["crouched", "crouch", "crouch_idle", "crouch_walk"]:
@@ -374,18 +411,23 @@ func _stamina_bar(at: Vector2):
 	var bar := at + Vector2(44, -2)
 	var remaining := clampf(_p.stamina / 100.0, 0.0, 1.0)
 	_box(bar - Vector2.ONE, 194, 6, SHADOW)
-	_box(bar, 192, 4, Color(WHITE, 0.25))
-	_box(bar, roundf(192 * remaining), 4, WHITE)
+	var capacity := roundf(192 * clampf(_p.get("stamina_max",100.0)/100.0,0.0,1.0))
+	_box(bar, capacity, 4, Color(WHITE, 0.25))
+	if capacity < 192:
+		_box(bar + Vector2(capacity,0), 192-capacity, 4, Color("#986d42aa"))
+	_box(bar, minf(capacity,roundf(192 * remaining)), 4, WHITE)
+
+static func belt_rect(view:Vector2,i:int) -> Rect2:
+	var width := SLOT_COUNT * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP
+	return Rect2(roundf((view.x-width)*.5)+i*(SLOT_SIZE+SLOT_GAP),view.y-SLOT_SIZE-30,SLOT_SIZE,SLOT_SIZE)
 
 func _belt():
 	# Slots 1–5 match main.gd actions. A future inventory can supply ordered item IDs.
 	var slots: Array = _p.get("belt", ["pistol", _p.primary, "med", "food", "water"])
-	var width := SLOT_COUNT * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP
-	var start := Vector2(roundf((size.x - width) * 0.5), size.y - SLOT_SIZE - 30)
 	for i in SLOT_COUNT:
-		var at := start + Vector2(i * (SLOT_SIZE + SLOT_GAP), 0)
+		var at := belt_rect(size,i).position
 		var item = slots[i] if i < slots.size() else null
-		var selected: bool = item != null and item == _p.weapon
+		var selected: bool = item != null and item == _p.get("held_item",_p.weapon)
 		var rect := Rect2(at, Vector2(SLOT_SIZE, SLOT_SIZE))
 		draw_rect(rect, Color("#adbbb763") if selected else Color("#11161980"))
 		draw_rect(rect, Color("#f5f8f8dd") if selected else Color("#f5f8f822"), false, 1)

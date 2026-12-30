@@ -2,6 +2,37 @@ extends Node3D
 
 signal footfall(surface:String,running:bool,relative:Vector3)
 signal danger(relative:Vector3)
+signal creature(kind:String,relative:Vector3)
+var calls={}
+var last_chorus=0.
+
+func _voices(players,dt):
+	last_chorus-=dt
+	var next={}
+	var nearest=null
+	var radius=18.
+	var impacts={}
+	for p in players:
+		if not p.alive or not p.has("species"):continue
+		var offset=Vector3(p.x,0,p.y)-listener
+		var distance=offset.length()
+		if distance>65.:continue
+		var old=calls.get(p.id,{})
+		var action=p.attack
+		var fresh=old.get("attack","")!=action or old.get("phase",0.)>p.attack_phase
+		var rallied=p.get("horde",0)!=0 and old.get("pack",0)==0
+		next[p.id]={"attack":action,"phase":p.attack_phase,"pack":p.get("horde",0)}
+		if action!="" and p.attack_phase>=.45 and p.attack_phase<.65 and (fresh or old.get("phase",0.)<.45):
+			if not impacts.has(action) or impacts[action].length()>distance:impacts[action]=offset
+		if distance<radius and not p.stunned and ((fresh and action!="") or rallied or growl_time<=0):
+			nearest=[p.species,offset]
+			radius=distance
+	calls=next
+	for action in impacts:creature.emit(action,impacts[action])
+	if nearest and last_chorus<=0.:
+		creature.emit(nearest[0],nearest[1])
+		last_chorus=.32
+		growl_time=rng.randf_range(2.6,5.25)
 var lodge=preload("res://lodge.gd").new()
 var cars=preload("res://vehicle.gd").new()
 var field=preload("res://field.gd").new()
@@ -24,6 +55,9 @@ const FNT = preload("res://public/BarlowCondensed-SemiBold.ttf")
 const ANGLE = 37.0
 const DIR = Vector3(0.56472,0.601815,0.56472)
 var world = World.new()
+const Sight=preload("res://sight.gd")
+var sight=Sight.new(world.obstacles)
+var camera_elevation=0.
 var local_bay
 var local_body=-1
 var camera = Camera3D.new()
@@ -73,7 +107,7 @@ func _ready():
 		# Avoid allocating a panorama for an arena closed before its first draw.
 		RenderingServer.frame_pre_draw.connect(_prepare_sky,CONNECT_ONE_SHOT)
 	camera.environment = env
-	if quality.post>0:
+	if not DisplayServer.get_name()=="headless":
 		var lens=MeshInstance3D.new()
 		var quad=QuadMesh.new()
 		quad.size=Vector2(2,2)
@@ -356,6 +390,7 @@ func sync_items(state,me):
 	for i in state.loot:
 		if absf(i.x-me.x)>26 or absf(i.y-me.y)>26: continue
 		if not Catalog.is_ground(i.type):continue
+		if not sight.clear(sight.eye(me),Vector3(i.x,.16,i.y)):continue
 		var k=Vector3(i.x,i.y,Catalog.GROUND_ORDER.find(i.type))
 		if not supplies.has(k): supplies[k]=_supply(i)
 		kept[k]=true
@@ -401,7 +436,9 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 	if local_bay:_show_pools(state.get("pools",[]))
 	var localpos=Vector3(me.x,0,me.y)
 	listener=localpos
+	if lens_mat:_update_visibility(sight.eye(me))
 	growl_time-=dt
+	if local_bay:_voices(state.players,dt)
 	var closest=Vector3.ONE*100
 	var remaining=actors.keys()
 	for event in pending_fire:shots[event.id]=.12
@@ -427,6 +464,7 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 			var pace=0. if travel>1.8 else enemy.position.distance_to(advance)/maxf(dt,.001)
 			enemy.position=advance
 			enemy.pose(p,dt,pace,shots.get(id,0.))
+			enemy.visible=enemy.visible and local_bay._visible(me,p)
 			shots[id]=maxf(0.,shots.get(id,0.)-dt)
 			continue
 		if not actors.has(id):
@@ -462,6 +500,7 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 		var disp:Vector3=unit.position-old
 		var speed=Vector2(disp.x,disp.z).length()/maxf(.0001,dt)
 		if p.alive: unit.pose(p,dt,minf(6.3,speed),aim if id==me.id and p.stance!="prone" else p.angle,shots.get(id,0.0))
+		if id!=me.id:unit.visible=unit.visible and sight.sees(me,p)
 		shots[id]=maxf(0,shots.get(id,0)-dt)
 	for id in remaining:
 		actors[id].queue_free()
@@ -471,10 +510,12 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 	for event in pending_fire:
 		var shooter=actors.get(event.id)
 		if not shooter:shots.erase(event.id)
+		if event.id!=me.id and (not shooter or not shooter.visible):continue
 		effects.fire(event,shooter.muzzle() if shooter and shooter.visible else null)
 	pending_fire.clear()
 	var here=actors[me.id].position
-	camera.position=here+DIR*49+Vector3.UP*.79
+	camera_elevation=lerpf(camera_elevation,float(me.get("elevation",here.y)),1.-exp(-5.*dt))
+	camera.position=Vector3(here.x,camera_elevation,here.z)+DIR*49+Vector3.UP*.79
 	smooth_zoom=lerpf(smooth_zoom,zoom,1-exp(-12*dt))
 	camera.size=smooth_zoom
 	if lens_mat:
@@ -485,7 +526,7 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 	cars.locate(here)
 	trees.locate(here)
 	effects.track(here,dt)
-	if growl_time<=0 and closest.length()<14:
+	if not local_bay and growl_time<=0 and closest.length()<14:
 		danger.emit(closest)
 		growl_time=rng.randf_range(2.6,5.25)
 	for ob in obscurers:
@@ -499,3 +540,47 @@ func render(state:Dictionary,me:Dictionary,dt:float,aim:float):
 				if not ob[3] and piece.position.y<1.3:continue
 				piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if open else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	focused=true
+
+const RAYS := 768
+const VIEW_RANGE := 27.0
+var last_eye := Vector3.INF
+var distances := Image.create(RAYS,1,false,Image.FORMAT_RF)
+var visibility_texture: ImageTexture
+
+func _update_visibility(eye: Vector3):
+	if eye.distance_squared_to(last_eye) < .0004: return
+	last_eye = eye
+	if local_bay:
+		sight.boxes.clear()
+		var nearby={}
+		for tile in local_bay.tiles(Rect2(eye.x-VIEW_RANGE,eye.z-VIEW_RANGE,VIEW_RANGE*2,VIEW_RANGE*2)):
+			for bounds in local_bay.sight_grid.get(tile,[]):
+				if not nearby.has(bounds):
+					nearby[bounds]=true
+					sight.boxes.append(bounds)
+	distances.fill(Color(1,0,0))
+	# Only cast across each obstacle's angular extent, wrapping at 360 degrees.
+	for box in sight.boxes:
+		if box.end.y < eye.y: continue
+		var delta: Vector3 = box.get_center()-eye
+		var center := Vector2(delta.x,delta.z)
+		var radius := Vector2(box.size.x,box.size.z).length()*.5
+		var d := center.length()
+		if d > VIEW_RANGE+radius: continue
+		var mid := center.angle()*RAYS/TAU
+		var spread := asin(radius/d)*RAYS/TAU if d>radius else RAYS*.5
+		for i in range(floori(mid-spread),ceili(mid+spread)+1):
+			var dir := Vector2.from_angle(TAU*i/RAYS)
+			var hit = box.intersects_segment(eye,eye+Vector3(dir.x,0,dir.y)*VIEW_RANGE)
+			if hit == null: continue
+			var idx := posmod(i,RAYS)
+			var value := eye.distance_to(hit)/VIEW_RANGE
+			if value < distances.get_pixel(idx,0).r:
+				distances.set_pixel(idx,0,Color(value,0,0))
+	if visibility_texture == null:
+		visibility_texture = ImageTexture.create_from_image(distances)
+		lens_mat.set_shader_parameter("visibility",visibility_texture)
+		lens_mat.set_shader_parameter("view_range",VIEW_RANGE)
+	else:
+		visibility_texture.update(distances)
+	lens_mat.set_shader_parameter("eye_xz",Vector2(eye.x,eye.z))

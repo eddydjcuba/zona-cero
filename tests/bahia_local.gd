@@ -46,6 +46,18 @@ func check():
 	var outfit=actor.wardrobe
 	expect(actor.visual.scene_file_path.ends_with("adult_ines.glb") and outfit.worn.is_empty(),"Base adulta sin equipo")
 	await capture("Inicio")
+	main.hud.refresh(main.me,main.state)
+	var panel_event=InputEventKey.new()
+	panel_event.keycode=KEY_TAB
+	panel_event.pressed=true
+	main.firing=true
+	main.hud._input(panel_event)
+	expect(main.hud.inventory_open and not main.firing,"Tab abre el inventario y corta el disparo")
+	await process_frame
+	await capture("Inventario")
+	panel_event.keycode=KEY_ESCAPE
+	main.hud._input(panel_event)
+	expect(not main.hud.inventory_open and not main.menu.visible,"Esc vuelve a la partida")
 	# Place a snapshot of each live role in view without changing simulation spawns.
 	var roster=sim.snapshot()
 	var seen={}

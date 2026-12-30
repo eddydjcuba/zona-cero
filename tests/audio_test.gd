@@ -39,6 +39,26 @@ func _run():
 	print("Generación completa en segundo plano (ms) ",(Time.get_ticks_usec()-t)*.001)
 	_check(not mixer._builder.is_started(),"Preparación")
 	_check(mixer._bank.size()==Mixer.CUES.size(),"Biblioteca completa")
+	var arena=preload("res://arena.gd").new()
+	var calls=[]
+	arena.creature.connect(func(kind,offset):calls.append(kind);mixer.play_sfx(kind,offset.length(),.8))
+	var rules=preload("res://bahia/fauna_combat.gd")
+	for species in rules.CHOICES:
+		for attack in rules.CHOICES[species]:
+			var p={"id":12,"alive":true,"species":species,"x":2.,"y":1.,"attack":attack,"attack_phase":.12,"stunned":false}
+			calls.clear()
+			arena._voices([],.5)
+			arena._voices([p],.03)
+			p.attack_phase=.48
+			arena._voices([p],.03)
+			arena._voices([p],.03)
+			_check(calls==[species,attack],"Aviso y ejecución únicos "+attack)
+			for cue in [species,attack]:
+				_check(mixer._bank[cue][0].has(2),"Estéreo "+cue)
+	arena.sun.free()
+	arena.camera.free()
+	arena.effects.free()
+	arena.free()
 	_check(mixer._beds.menu.playing and mixer._beds.game.stream!=null,"Ambientes de menú y partida")
 	var total=0
 	for kind in mixer._bank:

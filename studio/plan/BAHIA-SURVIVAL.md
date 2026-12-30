@@ -102,4 +102,10 @@ Simular 10 000 cajas por nivel. Verificar límites, pesos antes de garantías, f
 
 ## Prioridad autorizada por dirección
 
+En la fase 2 se incorpora por petición de dirección la presentación de inventario y visión de `gameplay/inventario-movil` (0c2165c) en Bahía PC. Conservar los cuerpos y la simulación aprobados. Tab abre el visor, Esc lo cierra y E recoge. El mundo sigue activo. La consulta de equipo no habilita transferencias entre ranuras. La niebla utiliza 768 muestras en 27 m. Comprobar paredes, esquinas, cambio de postura y retorno a partida. La máscara visual no autoriza impactos.
+
+Las hordas reúnen de 3 a 9 infectados existentes. Un disparo convoca hasta 38 m durante 10 s. El Vocero alcanza 65 m con línea de visión y convoca durante 14 s. Los miembros se dirigen a la última posición oída y buscan por los flancos. Al extinguirse la alerta se recupera la patrulla salvo contacto directo. No se generan enemigos por ruido. Salto, embestida, escupitajo, mazazo y golpe fijan dirección al 68 % del aviso. El audio espacial diferencia siete voces y once ejecuciones.
+
+Repetir con Godot 4.6.3 mediante `--headless --path . --script res://tests/<nombre>.gd` para `fauna_combat_test`, `audio_test`, `inventory_bahia`, `sight_test`, `bahia_posturas`, `sim_test` y `net_test`. Para revisar el conjunto ejecutar `--windowed --path . --script res://tests/bahia_local.gd` sin quitar el foco a la ventana. Revisar las capturas y el registro de errores además del código de salida.
+
 Desde c9aeb35 se aprueba una excepción para Survival local de PC antes del servidor y Battle Royale. El orden obligatorio es 1 jugadores, 2 zombis y mutantes, 3 territorios y cajas. Trabajar exclusivamente en la primera etapa pendiente. La aprobación requiere comprobar en partida y revisar evidencias antes de pasar a la siguiente. Se mantienen ZC-03 abierto y la cola general sin cierres implícitos.

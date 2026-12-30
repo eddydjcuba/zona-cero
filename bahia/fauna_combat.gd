@@ -100,6 +100,7 @@ func _scream(sim,p):
 			other.alert=sim._clock+8.
 			other.goal=p.aim_point
 			other.route.clear()
+	if sim.has_method("rally_scream"):sim.rally_scream(p)
 
 func _spit(sim,p,spec):
 	var origin=sim._pos(p)
@@ -134,7 +135,9 @@ func _advance(sim,p)->Dictionary:
 	var elapsed=sim._clock-p.began
 	var target=sim._players.get(p.target)
 	if not p.locked:
-		if target and _valid(p,target) and sim._visible(p,target):
+		# Al cargar peso o lanzar saliva ya no pueden girar detrás de quien esquiva.
+		var commit_time=spec[0]*.68 if p.attack in ["salto","embestida","escupitajo","mazazo","golpe"] else spec[0]
+		if elapsed<commit_time and target and _valid(p,target) and sim._visible(p,target):
 			p.aim_point=sim._pos(target)
 			p.angle=sim._pos(p).direction_to(p.aim_point).angle()
 		if elapsed+.00001<spec[0]:return {}

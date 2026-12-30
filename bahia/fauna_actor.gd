@@ -57,7 +57,8 @@ func pose(p,dt:float,speed:float,flash:float):
 	fall=0. if p.alive else minf(fall+dt,1.4)
 	visible=fall<1.35
 	if not visible:return
-	rotation.y=PI*.5-p.angle
+	var heading=PI*.5-p.angle
+	rotation.y=lerp_angle(rotation.y,heading,1.-exp(-dt*(28. if p.attack!="" else 13.)))
 	var dying=smoothstep(.0,.84,fall)
 	var walking=p.alive and not p.stunned and p.attack.is_empty()
 	stride=lerpf(stride,clampf(speed/1.6,0.,1.) if walking else 0.,1.-exp(-14.*dt))
@@ -69,7 +70,8 @@ func pose(p,dt:float,speed:float,flash:float):
 	var wind=smoothstep(.0,.43,phase)*(1.-smoothstep(.43,.54,phase))
 	var strike=smoothstep(.41,.54,phase)*(1.-smoothstep(.6,.97,phase))
 	var hit=1. if p.stunned else 0.
-	var breath=sin(clock*2.9)
+	var breath=sin(clock*2.9+p.id*1.73)
+	var rebound=sin(PI*smoothstep(.6,.88,phase))
 	var quad=species in ["rastrero","salobre"]
 	var lift=.0
 	if warning:
@@ -87,7 +89,9 @@ func pose(p,dt:float,speed:float,flash:float):
 		var sweep=strike if attack=="barrido" else 0.
 		var jump=attack=="salto"
 		var spit=attack=="escupitajo"
-		if jump:lift=.48*sin(PI*smoothstep(.45,.6,phase))
+		if jump:
+			var flight=clampf((phase-.45)/.15,0.,1.)
+			lift=1.92*flight*(1.-flight)-.085*rebound
 		_turn("Body",.023*breath-.105*wind+.11*strike+.14*hit,(.045 if wolf else .18)*sway+.43*sweep,.035*sway)
 		_turn("Head",-.035*breath+.34*wind-.32*strike+.13*absf(sway),-.068*sway-.2*sweep,.08*hit)
 		_turn("Jaw",.04+.06*stride+(.52 if spit else .36)*(wind+.27*strike))
@@ -96,15 +100,15 @@ func pose(p,dt:float,speed:float,flash:float):
 		for side in ["L","R"]:
 			var sign_side=1. if side=="L" else -1.
 			var leg=sign_side*sway*(.66 if wolf else .48)
-			_turn("Front"+side,leg-.45*lift,0.,sign_side*.19*wind)
-			_turn("Rear"+side,-leg+.55*lift,0.,sign_side*.12*wind)
+			_turn("Front"+side,leg-.92*lift+.21*rebound,0.,sign_side*.19*wind)
+			_turn("Rear"+side,-sign_side*sin(cycle-.52)*stride*(.66 if wolf else .48)+.9*lift,0.,sign_side*.12*wind)
 		lift+=.012*absf(sway)-(.11 if wolf else .04)*wind
 	else:
 		var step=sin(cycle)*stride
 		var scream=p.attack=="grito"
 		var claw=0. if scream else strike
 		var shout=strike if scream else 0.
-		_turn("Body",.04*stride,.12*step)
+		_turn("Body",.04*stride+.17*rebound,.12*step-.16*claw)
 		_turn("Chest",.09+.04*breath-.26*wind+.33*claw-.31*hit,.32*wind-.55*claw-.18*step)
 		_turn("Head",-.09-.04*breath-.51*shout-.14*wind,.13*sin(clock)*float(p.brain=="busca"),.1*hit)
 		var neck=rest.Head[0]

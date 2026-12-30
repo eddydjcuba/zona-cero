@@ -1,0 +1,120 @@
+id,nombre,familia,tier_min,gramos,ancho,alto,pila_max,peso,afinidad,ranura
+water,Agua embotellada,viveres,1,1000,1,2,5,12,civil,manos
+soda,Refresco,viveres,1,350,1,1,4,7,civil,manos
+apple,Manzana,viveres,1,180,1,1,4,6,civil,manos
+food,Conserva,viveres,1,400,1,1,5,9,civil,manos
+cracker,Galletas,viveres,1,130,1,1,4,8,civil,manos
+canteen,Cantimplora llena,viveres,2,1100,2,2,1,5,civil,manos
+ration,Ración militar,viveres,3,650,2,2,2,6,civil,manos
+coffee,Café en lata,viveres,2,220,1,1,3,3,civil,manos
+bandage,Venda,medicina,1,60,1,1,5,10,sanitaria,manos
+gauze,Gasa,medicina,1,40,1,1,4,7,sanitaria,manos
+med,Botiquín,medicina,2,500,2,2,5,6,sanitaria,manos
+saline,Suero,medicina,2,550,1,2,2,4,sanitaria,manos
+antiseptic,Desinfectante,medicina,2,250,1,2,2,7,sanitaria,manos
+splint,Férula,medicina,2,350,1,3,1,4,sanitaria,manos
+antibiotic,Antibiótico,medicina,2,50,1,1,2,3,sanitaria,manos
+analgesic,Analgésico,medicina,2,40,1,1,3,5,sanitaria,manos
+test_kit,Prueba de infección,medicina,3,100,1,1,2,3,sanitaria,manos
+trauma,Bolsa de trauma,medicina,3,920,3,2,1,3,sanitaria,manos
+filter_mask,Filtro de recambio,medicina,3,120,1,1,2,2,sanitaria,mascara
+cap,Gorra,ropa,1,90,2,1,1,6,civil,cabeza
+beanie,Gorro,ropa,1,85,1,1,1,4,civil,cabeza
+shirt,Camiseta,ropa,1,200,2,2,1,8,civil,torso
+hoodie,Sudadera,ropa,1,480,3,2,1,5,civil,torso
+jeans,Vaqueros,ropa,1,650,3,2,1,7,civil,piernas
+shorts,Pantalón corto,ropa,1,240,2,2,1,5,civil,piernas
+shoes,Zapatillas,ropa,1,650,2,2,1,6,civil,pies
+schoolbag,Mochila escolar,ropa,1,520,3,3,1,5,civil,espalda
+belt_civil,Cinturón,ropa,1,180,2,1,1,4,civil,cintura
+raincoat,Impermeable,ropa,2,680,3,2,1,5,civil,torso
+boots,Botas,ropa,2,1200,3,2,1,5,civil,pies
+gloves,Guantes de trabajo,ropa,2,180,2,1,1,5,civil,manos_ropa
+hiking,Mochila de senderismo,ropa,2,1050,3,4,1,5,civil,espalda
+armor,Chaleco civil,ropa,2,3500,3,3,1,4,civil,chaleco
+mask,Pasamontañas,ropa,2,80,1,1,1,3,civil,cara
+glasses,Gafas de seguridad,ropa,2,60,2,1,1,4,civil,ojos
+jacket_mil,Guerrera militar,ropa,3,900,3,2,1,6,tactica,torso
+pants_mil,Pantalón militar,ropa,3,780,3,2,1,6,tactica,piernas
+boots_mil,Botas de combate,ropa,3,1500,3,2,1,5,tactica,pies
+gloves_mil,Guantes tácticos,ropa,3,230,2,1,1,5,tactica,manos_ropa
+helmet,Casco,ropa,3,1450,3,3,1,5,tactica,cabeza
+vest_mil,Chaleco táctico,ropa,3,4300,3,3,1,4,tactica,chaleco
+plate,Placa de protección,ropa,3,2200,3,2,1,4,tactica,placa
+milbag,Mochila militar,ropa,3,1600,4,4,1,4,tactica,espalda
+gas_mask,Máscara filtrante,ropa,3,660,2,2,1,3,tactica,cara
+vest_heavy,Chaleco reforzado,ropa,4,5800,4,3,1,3,tactica,chaleco
+night,Visor nocturno,ropa,4,650,2,2,1,2,tactica,ojos
+expedition,Mochila de expedición,ropa,4,2200,4,5,1,3,tactica,espalda
+knife,Cuchillo,herramienta,1,240,1,2,1,9,agricola,manos
+bat,Bate,herramienta,1,950,1,4,1,6,agricola,manos
+crowbar,Palanca,herramienta,1,1600,1,4,1,5,agricola,manos
+axe,Hacha,herramienta,2,2100,2,4,1,6,agricola,manos
+machete,Machete,herramienta,2,930,1,4,1,5,agricola,manos
+hammer,Martillo,herramienta,2,900,2,2,1,8,agricola,manos
+saw,Sierra,herramienta,2,830,1,3,1,7,agricola,manos
+shovel,Pala,herramienta,3,2150,2,5,1,5,agricola,manos
+sledge,Maza pesada,herramienta,3,4300,2,5,1,3,agricola,manos
+rope,Cuerda,herramienta,1,450,2,2,3,6,agricola,manos
+seed,Semillas,herramienta,1,30,1,1,6,5,agricola,manos
+hook,Anzuelo,herramienta,1,15,1,1,5,5,agricola,manos
+rod,Caña de pesca,herramienta,2,880,1,5,1,4,agricola,manos
+torch,Linterna,herramienta,1,210,1,2,1,7,civil,manos
+match,Cerillas,herramienta,1,30,1,1,4,6,civil,manos
+battery,Pila,herramienta,1,45,1,1,6,6,civil,manos
+map,Mapa,herramienta,1,70,2,1,1,3,civil,manos
+compass,Brújula,herramienta,2,85,1,1,1,4,civil,manos
+sewing,Costurero,herramienta,1,125,1,1,2,6,civil,manos
+opener,Abrelatas,herramienta,1,90,1,1,1,5,civil,manos
+pot,Olla,herramienta,2,800,2,2,1,4,civil,manos
+radio,Radio,herramienta,2,330,1,2,1,3,civil,manos
+cleaning,Estuche de mantenimiento de armas,herramienta,2,365,2,2,2,5,civil,manos
+purifier,Purificador,herramienta,2,120,1,1,2,4,civil,manos
+binoculars,Prismáticos,herramienta,3,850,2,2,1,4,civil,manos
+plank,Tablón,herramienta,1,1400,1,5,5,9,industrial,manos
+nail,Clavos,herramienta,1,8,1,1,40,14,industrial,manos
+hinge,Herrajes,herramienta,2,240,1,1,4,10,industrial,manos
+wire,Alambre,herramienta,1,260,1,2,4,6,industrial,manos
+tape,Cinta,herramienta,1,170,1,1,3,6,industrial,manos
+scrap,Chatarra,herramienta,1,500,2,1,5,5,industrial,manos
+lock,Candado,herramienta,2,430,1,1,1,4,industrial,manos
+wrench,Llave de taller,herramienta,2,820,1,3,1,5,industrial,manos
+patch,Kit de parches,herramienta,2,325,2,2,2,5,industrial,manos
+car_battery,Batería de coche,herramienta,2,9500,3,3,1,4,industrial,coche
+wheel,Rueda,herramienta,2,11000,4,4,1,5,industrial,coche
+plug,Bujía,herramienta,2,50,1,1,4,7,industrial,motor
+fuel,Bidón lleno de combustible,herramienta,2,4400,2,3,1,6,industrial,motor
+radiator,Radiador,herramienta,2,4300,4,3,1,3,industrial,coche
+propeller,Hélice,herramienta,2,2800,3,3,1,4,industrial,lancha
+paddle,Remo,herramienta,1,910,1,5,1,3,industrial,lancha
+bilge,Bomba de achique,herramienta,2,1250,3,2,1,3,industrial,lancha
+pistol,Pistola compacta,arma,1,900,3,2,1,10,tactica,funda
+shotgun,Escopeta de corredera,arma,2,3200,5,2,1,8,tactica,hombro
+hunter,Rifle de caza,arma,2,3400,6,2,1,7,tactica,hombro
+smg,Subfusil,arma,3,2600,4,2,1,7,tactica,hombro
+rifle,Fusil de servicio,arma,3,3800,6,2,1,9,tactica,hombro
+precision,Fusil de precisión,arma,4,5000,7,2,1,4,tactica,hombro
+box9,Caja 9 mm ×20,municion,1,240,2,1,1,10,tactica,manos
+box12,Caja calibre 12 ×10,municion,2,400,2,1,1,8,tactica,manos
+box308,Caja .308 ×10,municion,2,250,2,1,1,7,tactica,manos
+box556,"Caja 5,56 ×30",municion,3,360,2,1,1,9,tactica,manos
+round9,Cartucho 9 mm,municion,1,12,1,1,40,0,tactica,manos
+round12,Cartucho calibre 12,municion,2,40,1,1,20,0,tactica,manos
+round308,Cartucho .308,municion,2,25,1,1,20,0,tactica,manos
+round556,"Cartucho 5,56",municion,3,12,1,1,60,0,tactica,manos
+ammo,Caja antigua genérica,municion,1,300,2,1,1,0,tactica,manos
+mag12,Cargador compacto de 12,accesorio,1,90,1,2,1,9,tactica,cargador
+mag25,Cargador de subfusil de 25,accesorio,3,180,1,3,1,6,tactica,cargador
+mag30,Cargador de servicio de 30,accesorio,3,210,2,2,1,8,tactica,cargador
+mag10,Cargador de precisión de 10,accesorio,4,200,1,2,1,4,tactica,cargador
+light_s,Linterna corta,accesorio,1,110,1,1,1,6,tactica,luz
+dot_s,Punto rojo compacto,accesorio,1,60,1,1,1,4,tactica,mira
+light_l,Linterna larga,accesorio,2,230,1,2,1,6,tactica,luz
+saddle,Banda portacartuchos,accesorio,2,140,2,1,1,5,tactica,lateral
+scope4,Mira 4×,accesorio,2,420,2,1,1,4,tactica,mira
+sling,Correa,accesorio,2,160,2,1,1,5,tactica,correa
+dot,Punto rojo,accesorio,3,180,1,1,1,6,tactica,mira
+stock,Culata,accesorio,3,550,2,2,1,5,tactica,culata
+grip,Empuñadura,accesorio,3,125,1,1,1,5,tactica,inferior
+scope8,Mira 8×,accesorio,4,690,3,1,1,2,tactica,mira
+bipod,Bípode,accesorio,4,550,3,1,1,3,tactica,inferior

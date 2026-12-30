@@ -91,7 +91,8 @@ func setup(p:Dictionary,local:bool):
 	if _crouch_samples.is_empty():
 		# Muestrear una vez el clip de Blender y liberar su rig auxiliar.
 		var clip:Node3D=CROUCH_CLIP.instantiate()
-		get_tree().root.add_child(clip)
+		# La raíz aún está agregando la escena al arrancar con --training.
+		add_child(clip)
 		var player:AnimationPlayer=clip.find_children("*","AnimationPlayer",true,false)[0]
 		var skeleton:Skeleton3D=clip.find_children("*","Skeleton3D",true,false)[0]
 		var hip=skeleton.find_bone("pelvis")

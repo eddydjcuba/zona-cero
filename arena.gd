@@ -372,32 +372,60 @@ func _contact(point:Vector3,running:bool,who:int):
 	if home:effects.step(point,surface,running)
 	footfall.emit(surface,running,Vector3.ZERO if home else delta)
 
+const Pickup=preload("res://loot_selector.gd")
+var supply_walls:Array[AABB]=[]
+var supply_bounds={}
+
 func _supply(item):
+	var node=Node3D.new()
+	add_child(node)
 	var at=Vector3(item.x,0,item.y)
-	if surface_at(at)=="wood":at.y=.14
+	var inside=surface_at(at)=="wood"
+	if inside:at.y=.139 if local_bay else .13
+	node.position=at
 	var art=ItemArt.item(item.type)
-	var node
-	if item.type=="pistol":
-		node=Node3D.new()
-		add_child(node)
-		node.position=at
-		var pistol=load(art.held_model).instantiate()
-		node.add_child(pistol)
-		pistol.rotation.z=PI*.5
-		pistol.position.y=.055
-	else:
-		node=_model(art.ground_model,at)
-	node.scale=Vector3.ONE*art.scale
-	var gun=Catalog.WEAPONS.has(item.type)
-	materials.shadow(node,Vector3.ZERO,2.05 if gun else 1.13,1.19,.78)
-	var ptr=_box(node,Vector3(0,.716,0),Vector3(.103,.103,.031),art.color,true)
-	ptr.rotation_degrees=Vector3(-37,45,45)
+	var mesh=load(art.held_model if item.type=="pistol" else art.ground_model).instantiate()
+	node.add_child(mesh)
+	if item.type=="pistol":mesh.rotation.z=PI*.5
+	mesh.scale=Vector3.ONE*art.scale
+	# Medir una sola vez en el espacio del pivote, antes del giro en el plano.
+	var parts=mesh.find_children("*","MeshInstance3D",true,false)
+	if mesh is MeshInstance3D:parts.append(mesh)
+	if not supply_bounds.has(item.type):
+		var merged=null
+		for part in parts:
+			var local=node.global_transform.affine_inverse()*part.global_transform
+			var bounds=local*part.get_aabb()
+			merged=bounds if merged==null else merged.merge(bounds)
+		supply_bounds[item.type]=merged
+	var box:AABB=supply_bounds[item.type]
+	var center=box.get_center()
+	mesh.position-=Vector3(center.x,box.position.y,center.z)
+	node.set_meta("bottom",mesh.position.y+box.position.y)
+	var turn=posmod(hash(Vector3i(roundi(item.x*100),roundi(item.y*100),item.type.hash())),1000)/999.-.5
+	node.rotation.y=(.82 if item.type in ["rifle","shotgun"] else 0.)+turn*(.46 if inside else 1.14)
+	if item.type!="pistol":
+		var tint="f5d5b3" if item.type=="shotgun" else "eff6ff" if item.type=="rifle" else "ffffff"
+		for part in parts:part.material_override=materials.finish("salvage",tint)
+	var shadow=materials.shadow(node,Vector3.ZERO,box.size.x*1.44,box.size.z*1.44,.48 if inside else .57)
+	shadow.position.y=.005
+	var ptr=_box(node,Vector3(0,box.size.y+.26,0),Vector3(.105,.105,.032),"ffad54",true)
+	ptr.name="Acento"
+	ptr.visible=false
+	ptr.global_rotation_degrees=Vector3(-37,45,45)
 	ptr.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
 
 func sync_items(state,me):
 	var kept={}
 	var eye=_eye(me)
+	var origin=Vector2(me.x,me.y)
+	if not local_bay and supply_walls.is_empty():
+		for obstacle in world.obstacles:
+			var extent=Vector3(obstacle.w,obstacle.h,1.)
+			supply_walls.append(AABB(Vector3(obstacle.x,obstacle.y,0.)-extent*.5,extent))
+	var walls=local_bay.walls_at(origin) if local_bay else supply_walls
+	var chosen=Pickup.choose(origin,state.loot,0.,walls) if me.get("alive",true) else {}
 	for i in state.loot:
 		if absf(i.x-me.x)>26 or absf(i.y-me.y)>26: continue
 		if not Catalog.is_ground(i.type) and not (local_bay and i.type=="pistol"):continue
@@ -408,6 +436,7 @@ func sync_items(state,me):
 		elif not sight.clear(eye,target):continue
 		var k=Vector3(i.x,i.y,Catalog.GROUND_ORDER.find(i.type))
 		if not supplies.has(k): supplies[k]=_supply(i)
+		supplies[k].get_node("Acento").visible=is_same(i,chosen)
 		kept[k]=true
 	for k in supplies.keys():
 		if not kept.has(k):

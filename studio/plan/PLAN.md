@@ -76,8 +76,8 @@ Esta tabla en `main` es la única fuente del orden y el estado. Las fichas descr
 | [ZC-01](M01.md#zc-01) | M01 | Una elección común para la señal y la recogida | CERRADO | [Acta](actas/ZC-01.md) |
 | [ZC-02](M01.md#zc-02) | M01 | Catálogo único de tipos | CERRADO | [Acta](actas/ZC-02.md) |
 | [ZC-03](M01.md#zc-03) | M01 | Objetos apoyados en el escenario | CERRADO | [Acta](actas/ZC-03.md) |
-| [ZC-04](M02.md#zc-04) | M02 | Versión de sesión y datos privados | EN_CURSO | — |
-| [ZC-05](M02.md#zc-05) | M02 | Identidad del ejemplar y su origen | PENDIENTE | — |
+| [ZC-04](M02.md#zc-04) | M02 | Versión de sesión y datos privados | CERRADO | [Acta](actas/ZC-04.md) |
+| [ZC-05](M02.md#zc-05) | M02 | Identidad del ejemplar y su origen | LISTO | — |
 | [ZC-06](M02.md#zc-06) | M02 | Recogida dirigida y única bajo disputa | PENDIENTE | — |
 | [ZC-07](M02.md#zc-07) | M02 | Guardado consistente y recuperación | PENDIENTE | — |
 | [ZC-08](M03.md#zc-08) | M03 | Bolsa, pilas y carga | PENDIENTE | — |

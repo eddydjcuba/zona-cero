@@ -10,6 +10,8 @@ const RADIUS = 0.35
 const REFILL_SECONDS = 45.0
 const DROP_SECONDS = 40.0
 const RESERVE_LIMIT = 9999
+const OP_HISTORY := 32
+const DISCRETE := ["loot","reload","med","food","water","1","2","respawn","crouch"]
 const weapons = Catalog.WEAPONS
 const LABELS = ItemText.NAMES
 const CONSUMABLES = Catalog.CONSUMABLES
@@ -158,6 +160,8 @@ func _spawn(p, first: bool):
 		"weapon":"pistol", "primary":null, "guns":{"pistol":{"mag":12, "reserve":36}},
 		"reload":0.0, "cooldown":0.0, "use_delay":0.0, "exhausted":false,
 		"stance":"standing",
+		"life_id":Crypto.new().generate_random_bytes(16).hex_encode() if not p.bot else "",
+		"last_op":0, "operations":{},
 		"carried":{}, "intent":{}, "action":"", "tap":false, "target":0, "goal":point, "rethink":0.0,
 		"route":PackedVector2Array(), "next_shot":0.0, "alert":0.0, "patrol":0.0
 	}, true)
@@ -193,6 +197,90 @@ func input(id, data: Dictionary):
 		p.action = action
 
 
+func _valid_request(request: Dictionary) -> bool:
+	if request.size() != 5 or not request.get("life_id") is String or request.life_id.length() != 32:
+		return false
+	if not request.get("op_id") is int or request.op_id <= 0 or request.op_id >= 9223372036854775807:
+		return false
+	if not request.get("action") is String or request.action not in DISCRETE:
+		return false
+	if not request.get("item_id") is String or not request.get("rev") is int:
+		return false
+	if request.action == "loot":
+		return not request.item_id.is_empty() and request.item_id.length() <= 96 and request.rev > 0
+	return request.item_id.is_empty() and request.rev == 0
+
+
+# El servidor entrega intenciones fiables en orden y decide el actor por conexión.
+# La marca last_op sobrevive al descarte de entradas y a una reconexión normal.
+func operation(id: int, request: Dictionary) -> Dictionary:
+	var result := {"life_id":"", "op_id":0, "ok":false, "text":"Solicitud inválida"}
+	var p = _players.get(id)
+	if not p or p.bot:
+		return result
+	if request.get("life_id") is String and request.life_id.length() == 32:
+		result.life_id = request.life_id
+	if request.get("op_id") is int:
+		result.op_id = request.op_id
+	if not _valid_request(request):
+		return result
+	if request.life_id != p.life_id:
+		result.text = "Vida anterior"
+		return result
+	var op: int = request.op_id
+	if p.operations.has(op):
+		var entry: Dictionary = p.operations[op]
+		if entry.request == request:
+			return entry.result.duplicate()
+		result.text = "Operación reutilizada con otros datos"
+		return result
+	if op <= p.last_op:
+		result.text = "Operación antigua. Actualiza el estado"
+		return result
+
+	var error := ""
+	result.text = ""
+	if request.action == "respawn":
+		if not p.alive:
+			_spawn(p, false)
+			result.ok = true
+			return result # La vida nueva comienza sin reclamos pendientes.
+		error = "Sigues con vida"
+	elif not p.alive:
+		error = "Has muerto"
+	elif request.action == "loot":
+		error = _requested_loot(p, request, result)
+	else:
+		error = _apply_action(p, request.action)
+	if not error.is_empty():
+		result.text = error
+	result.ok = error.is_empty()
+	p.last_op = op
+	p.operations[op] = {"request":request.duplicate(), "result":result.duplicate()}
+	if p.operations.size() > OP_HISTORY:
+		p.operations.erase(p.operations.keys().front())
+	return result
+
+
+func _requested_loot(p, request: Dictionary, result: Dictionary) -> String:
+	for it in _items:
+		if it.get("item_id") != request.item_id:
+			continue
+		if it.ready > _clock or it.get("expires", INF) <= _clock:
+			break
+		if it.get("rev",1) != request.rev:
+			return "El objeto cambió. Actualiza el estado"
+		# Aplicar la misma regla de distancia y obstáculos a ese único ejemplar.
+		if Loot.choose(_pos(p),[it],_clock,_loot_walls).is_empty():
+			return "Objeto fuera de alcance o bloqueado"
+		var reason := _collect(p,it)
+		if reason.is_empty():
+			result.text = "+ " + LABELS[it.type]
+			_message(p,result.text)
+		return reason
+	return "Ya se lo llevaron"
+
+
 func _equip(p, kind):
 	p.primary = kind
 	p.weapon = kind
@@ -204,12 +292,15 @@ func _equip(p, kind):
 func _slot(point: Dictionary, generation: int, ready: float) -> Dictionary:
 	var row := point.duplicate()
 	row.generation = generation
+	row.rev = 1
 	row.ready = ready
 	row.item_id = "%s:%d" % [point.spawn_id, generation]
 	return row
 
 
 func _identify(it: Dictionary) -> void:
+	if not it.has("rev"):
+		it.rev = 1
 	if not it.has("item_id"):
 		it.item_id = "extra-" + Crypto.new().generate_random_bytes(16).hex_encode()
 		it.spawn_id = ""
@@ -220,7 +311,7 @@ func _remember(p, it):
 	_identify(it)
 	if it.type in ["armor", "rifle", "shotgun"] or not p.carried.has(it.type):
 		p.carried[it.type] = []
-	p.carried[it.type].append({"item_id":it.item_id,"spawn_id":it.spawn_id,"def_id":it.type})
+	p.carried[it.type].append({"item_id":it.item_id,"spawn_id":it.spawn_id,"def_id":it.type,"rev":it.rev})
 
 
 func _take_origin(p, kind):
@@ -242,7 +333,10 @@ func _drop(p, kind: String, offset: Vector2):
 		it.armor = p.armor
 	elif kind in ["rifle","shotgun"]:
 		it.gun = p.guns[kind].duplicate()
-	it.merge(_take_origin(p,kind))
+	var origin = _take_origin(p,kind)
+	if not origin.is_empty():
+		it.merge(origin)
+		it.rev = origin.get("rev",1) + 1
 	_identify(it)
 	_items.append(it)
 
@@ -252,15 +346,22 @@ func _loot(p):
 	if chosen.is_empty():
 		_message(p, "Sin suministros al alcance")
 		return
+	var reason := _collect(p,chosen)
+	_message(p,reason if not reason.is_empty() else "+ " + LABELS[chosen.type])
+
+
+# Una negativa no consume el punto ni produce un aviso positivo.
+func _collect(p, chosen: Dictionary) -> String:
 	var kind = chosen.type
 	match kind:
 		"ammo":
+			if p.guns.values().all(func(gun): return gun.reserve >= RESERVE_LIMIT):
+				return "Sin munición aprovechable"
 			for w in p.guns:
 				p.guns[w].reserve = mini(RESERVE_LIMIT,p.guns[w].reserve + weapons[w].capacity * 2)
 		"armor":
 			if p.armor >= chosen.get("armor",100):
-				_message(p, "Tu chaleco está en igual o mejor estado")
-				return
+				return "Tu chaleco está en igual o mejor estado"
 			p.armor = chosen.get("armor",100)
 			_remember(p, chosen)
 		"rifle", "shotgun":
@@ -268,8 +369,7 @@ func _loot(p):
 				# A duplicate dropped weapon only contributes its remaining rounds.
 				var extra = chosen.gun.mag + chosen.gun.reserve if chosen.has("gun") else weapons[kind].capacity * 2
 				if extra == 0 or p.guns[kind].reserve >= RESERVE_LIMIT:
-					_message(p, "Sin munición aprovechable")
-					return
+					return "Sin munición aprovechable"
 				p.guns[kind].reserve = mini(RESERVE_LIMIT, p.guns[kind].reserve + extra)
 			else:
 				if p.primary:
@@ -281,8 +381,7 @@ func _loot(p):
 					p.guns[kind] = chosen.gun.duplicate()
 		_:
 			if p[kind] >= Catalog.definition(kind).max_stack:
-				_message(p, "Inventario lleno")
-				return
+				return "Inventario lleno"
 			p[kind] += 1
 			_remember(p, chosen)
 	if chosen.has("expires"):
@@ -294,7 +393,7 @@ func _loot(p):
 			chosen.item_id = "%s:%d" % [chosen.spawn_id, chosen.generation]
 		else:
 			chosen.erase("item_id")
-	_message(p, "+ " + LABELS[kind])
+	return ""
 
 
 func _reload(p):
@@ -305,28 +404,39 @@ func _reload(p):
 
 
 func _perform(p, action):
+	if action == "loot":
+		_loot(p)
+		return
+	var reason := _apply_action(p,action)
+	if not reason.is_empty() and action != "reload":
+		_message(p,reason)
+
+
+func _apply_action(p, action) -> String:
 	match action:
 		"crouch":
 			p.stance = "standing" if p.stance == "crouched" else "crouched"
-		"loot":
-			_loot(p)
 		"reload":
+			if p.reload > 0:
+				return "Ya estás recargando"
 			_reload(p)
+			if p.reload <= 0:
+				return "No se puede recargar"
 		"1", "2":
 			var next = "pistol" if action == "1" else p.primary
 			if not next:
-				_message(p, "Busca un arma principal")
+				return "Busca un arma principal"
 			elif next != p.weapon:
 				p.reload = 0.0
 				p.weapon = next
 		"water", "med", "food":
 			if p.use_delay > 0:
-				return
+				return "Espera antes de usar otro objeto"
 			var stat = CONSUMABLES[action][0]
 			if p[action] <= 0:
-				_message(p, "Sin existencias")
+				return "Sin existencias"
 			elif p[stat] >= 100:
-				_message(p, "No lo necesitas")
+				return "No lo necesitas"
 			else:
 				var amount = minf(CONSUMABLES[action][1], 100 - p[stat])
 				p[stat] += amount
@@ -335,6 +445,7 @@ func _perform(p, action):
 				p.use_delay = 1.5
 				_emit("use", {"id":p.id, "action":action})
 				_message(p, LABELS[action] + " +" + str(roundi(amount)))
+	return ""
 
 
 func _die(p, killer = null):
@@ -567,6 +678,9 @@ func snapshot() -> Dictionary:
 	var state = {"players":[], "loot":[], "events":_events.duplicate(true)}
 	for p in _players.values():
 		var row = {"mag":p.guns[p.weapon].mag, "reserve":p.guns[p.weapon].reserve}
+		if not p.bot:
+			row.life_id = p.life_id
+			row.last_op = p.last_op
 		for field in PUBLIC:
 			row[field] = p[field]
 		state.players.append(row)
@@ -574,7 +688,7 @@ func snapshot() -> Dictionary:
 		if it.ready <= _clock:
 			_identify(it)
 			state.loot.append({"x":it.x, "y":it.y, "type":it.type, "def_id":it.def_id,
-				"spawn_id":it.spawn_id, "item_id":it.item_id})
+				"spawn_id":it.spawn_id, "item_id":it.item_id, "rev":it.rev})
 	return state
 
 
@@ -613,6 +727,9 @@ func _identity_ok(it, kind, used: Dictionary) -> bool:
 	if not it is Dictionary or it.get("def_id") != kind or not it.get("spawn_id") is String:
 		return false
 	var key = it.get("item_id")
+	var rev = it.get("rev",1)
+	if not rev is int or rev < 1 or rev >= 9223372036854775807:
+		return false
 	if not key is String or key.is_empty() or used.has(key):
 		return false
 	used[key] = true
@@ -685,6 +802,7 @@ func load_world(data: Dictionary) -> bool:
 					return false
 			elif not it.item_id.begins_with("extra-"):
 				return false
+			drop.rev = it.get("rev",1)
 			for field in ["def_id","spawn_id","item_id"]:
 				drop[field] = it[field]
 		if it.type == "armor":
@@ -716,7 +834,38 @@ func save_character(id: int) -> Dictionary:
 			data[field] = p[field]
 		data.stance = p.stance
 		data.carried = p.carried
+		data.life_id = p.life_id
+		data.last_op = p.last_op
+		data.operations = p.operations
 	return data.duplicate(true)
+
+
+func _valid_history(data: Dictionary) -> bool:
+	# Una ficha anterior a ZC-06 se incorpora sin aceptar reclamos anteriores.
+	if not data.has("life_id"):
+		return not data.has("last_op") and not data.has("operations")
+	if not data.life_id is String or data.life_id.length() != 32 or not data.life_id.is_valid_hex_number():
+		return false
+	if not data.get("last_op") is int or data.last_op < 0:
+		return false
+	if not data.get("operations") is Dictionary or data.operations.size() > OP_HISTORY:
+		return false
+	var last := 0
+	for op in data.operations:
+		var entry = data.operations[op]
+		if not op is int or op <= last or not entry is Dictionary:
+			return false
+		if not entry.get("request") is Dictionary or not _valid_request(entry.request):
+			return false
+		if entry.request.op_id != op or entry.request.life_id != data.life_id:
+			return false
+		var result = entry.get("result")
+		if not result is Dictionary or result.get("op_id") != op or result.get("life_id") != data.life_id:
+			return false
+		if not result.get("ok") is bool or not result.get("text") is String or result.size() != 4:
+			return false
+		last = op
+	return last == data.last_op
 
 
 func load_character(id: int, data: Dictionary) -> void:
@@ -761,6 +910,11 @@ func load_character(id: int, data: Dictionary) -> void:
 		for origin in carried[kind]:
 			if not _identity_ok(origin,kind,used):
 				return
+	if not _valid_history(data):
+		return
+	p.life_id = data.get("life_id",p.life_id)
+	p.last_op = data.get("last_op",0)
+	p.operations = data.get("operations",{}).duplicate(true)
 	p.carried = carried.duplicate(true)
 	var spawn_position = _pos(p)
 	for field in SAVE:

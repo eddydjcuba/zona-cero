@@ -231,6 +231,7 @@ func _world_loot():
 	var ground = h.snapshot().loot
 	for row in ground:
 		row.erase("item_id")
+		row.erase("rev")
 	_check(ground == h.world.loot, "caducidad de último intercambio")
 	scavenger.med = 0
 	scavenger.water = 0

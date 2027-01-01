@@ -3,14 +3,22 @@ extends Node
 ## y el daño. El cliente solo transmite sus controles, nunca la posición ni el blanco.
 signal received(snapshot: Dictionary, player_id: int)
 signal failed(reason: String)
+signal resolved(action: String, result: Dictionary)
+
+const MAX_ACTIONS := 16
+const RETRY_MS := 500
+var _life := ""
+var _sequence := 0
+var _waiting := {}
+var _orders := []
 
 const Sim = preload("res://sim.gd")
 const STEP := 1.0 / 30.0
 const TIMEOUT_MS := 8500
 const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn", "crouch"]
-enum { LEGACY_LOGIN = 1, CONTROL, FRAME, REJECT, LOGIN }
+enum { LEGACY_LOGIN = 1, CONTROL, FRAME, REJECT, LOGIN, ORDER, RESULT }
 # El tipo nuevo evita que un host antiguo trate la cabecera como identidad.
-const SESSION := "4|1|survival|arena|" # protocolo, catálogo, modo, mundo
+const SESSION := "5|1|survival|arena|" # protocolo, catálogo, modo, mundo
 const VISIBLE := ["id","name","bot","infected","x","y","angle","alive","weapon","reload","stance"]
 var save_dir := "user://jugadores"
 var _peer: ENetMultiplayerPeer
@@ -93,6 +101,7 @@ func _connected(peer_id: int) -> void:
 
 func _departed(peer_id: int) -> void:
 	_pending.erase(peer_id)
+	_orders = _orders.filter(func(order): return order.peer != peer_id)
 	if _users.has(peer_id):
 		_finish_save()
 		var user: Dictionary = _users[peer_id]
@@ -140,6 +149,10 @@ func leave() -> void:
 	_peer = null
 	_users.clear()
 	_pending.clear()
+	_waiting.clear()
+	_orders.clear()
+	_life = ""
+	_sequence = 0
 	_game = null
 	_login.clear()
 
@@ -178,7 +191,15 @@ func _physics_process(delta: float) -> void:
 		if _game:
 			_command(sender, data)
 		elif sender == 1:
-			_read_frame(data)
+			if data[0] == RESULT:
+				_read_result(data)
+			else:
+				_read_frame(data)
+	if _peer and not _game:
+		for pending in _waiting.values():
+			if Time.get_ticks_msec() >= pending.retry:
+				_send(1, pending.packet, true)
+				pending.retry = Time.get_ticks_msec() + RETRY_MS
 	if _game:
 		_time += delta
 		while _time >= STEP:
@@ -195,13 +216,58 @@ func _send(id: int, data: PackedByteArray, reliable: bool) -> void:
 func send_input(data: Dictionary) -> void:
 	if not _peer or _game or _last_frame < 0 or _peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return
-	var action := maxi(ACTIONS.find(data.get("action", "")), 0)
-	var packet := PackedByteArray([CONTROL, action, int(data.get("fire", false)), int(data.get("sprint", false))])
+	if not data.get("action","").is_empty():
+		request_action(data.action, data.get("target",{}))
+	var packet := PackedByteArray([CONTROL, 0, int(data.get("fire", false)), int(data.get("sprint", false))])
 	packet.resize(16)
 	packet.encode_float(4, data.get("dx", 0.0))
 	packet.encode_float(8, data.get("dy", 0.0))
 	packet.encode_float(12, data.get("angle", 0.0))
-	_send(1, packet, action != 0)
+	_send(1, packet, false)
+
+
+func request_action(action: String, target: Dictionary = {}) -> int:
+	var code := ACTIONS.find(action)
+	if not _peer or _game or _life.is_empty() or code <= 0 or _waiting.size() >= MAX_ACTIONS:
+		return 0
+	var item: String = target.get("item_id","") if action == "loot" else ""
+	if action == "loot" and (item.is_empty() or item.length() > 96):
+		return 0
+	_sequence += 1
+	# Mensaje de tamaño limitado. No se deserializan variantes del cliente.
+	var packet := PackedByteArray([ORDER,code])
+	packet.resize(18)
+	packet.encode_s64(2,_sequence)
+	packet.encode_s64(10,target.get("rev",0) if action == "loot" else 0)
+	packet.append_array(_life.hex_decode())
+	packet.append_array(item.to_ascii_buffer())
+	_waiting[_sequence] = {"action":action,"packet":packet,"retry":Time.get_ticks_msec()+RETRY_MS}
+	_send(1,packet,true)
+	return _sequence
+
+
+func _read_result(packet: PackedByteArray) -> void:
+	if packet.size() < 2 or packet.size() > 2048:
+		return
+	var result: Variant = bytes_to_var(packet.slice(1))
+	if not result is Dictionary or result.get("life_id") != _life or not _waiting.has(result.get("op_id")):
+		return
+	var action: String = _waiting[result.op_id].action
+	_waiting.erase(result.op_id)
+	resolved.emit(action,result)
+
+
+func _queue_order(sender: int, packet: PackedByteArray) -> void:
+	if packet.size() < 34 or packet.size() > 130 or packet[1] == 0 or packet[1] >= ACTIONS.size():
+		return
+	var user: Dictionary = _users[sender]
+	if user.queued >= MAX_ACTIONS:
+		return
+	var request := {"action":ACTIONS[packet[1]],"op_id":packet.decode_s64(2),
+		"rev":packet.decode_s64(10),"life_id":packet.slice(18,34).hex_encode(),
+		"item_id":packet.slice(34).get_string_from_ascii()}
+	user.queued += 1
+	_orders.append({"peer":sender,"request":request})
 
 
 func _command(sender: int, packet: PackedByteArray) -> void:
@@ -214,7 +280,12 @@ func _command(sender: int, packet: PackedByteArray) -> void:
 			return
 		_register(sender, packet)
 		return
-	if not _users.has(sender) or packet[0] != CONTROL or packet.size() != 16 or packet[1] >= ACTIONS.size():
+	if not _users.has(sender):
+		return
+	if packet[0] == ORDER:
+		_queue_order(sender,packet)
+		return
+	if packet[0] != CONTROL or packet.size() != 16 or packet[1] != 0:
 		return
 	var direction := Vector2(packet.decode_float(4), packet.decode_float(8))
 	var angle := packet.decode_float(12)
@@ -226,8 +297,7 @@ func _command(sender: int, packet: PackedByteArray) -> void:
 	var previous: Dictionary = user.input
 	user.input = {
 		"dx": direction.x, "dy": direction.y, "angle": wrapf(angle, -PI, PI),
-		"fire": packet[2] != 0 or previous.get("fire", false), "sprint": packet[3] != 0,
-		"action": ACTIONS[packet[1]] if packet[1] else previous.get("action", "")
+		"fire": packet[2] != 0 or previous.get("fire", false), "sprint": packet[3] != 0
 	}
 
 
@@ -249,7 +319,7 @@ func _register(sender: int, packet: PackedByteArray) -> void:
 			if saved is Dictionary and saved.get("v") == 1 and saved.get("character") is Dictionary:
 				_game.load_character(id, saved.character)
 	_pending.erase(sender)
-	_users[sender] = {"id": id, "key": key, "input": {}}
+	_users[sender] = {"id": id, "key": key, "input": {}, "queued":0}
 
 
 func _save(user: Dictionary) -> void:
@@ -279,6 +349,13 @@ func _advance() -> void:
 			_game.input(user.id, user.input)
 			user.input = {}
 	_game.step(STEP)
+	# Movimiento, caducidad y daño letal prevalecen sobre la recogida del mismo paso.
+	for order in _orders:
+		var user: Dictionary = _users[order.peer]
+		user.queued -= 1
+		var result: Dictionary = _game.operation(user.id,order.request)
+		_send(order.peer,PackedByteArray([RESULT]) + var_to_bytes(result),true)
+	_orders.clear()
 	if _tick % 240 == 0:
 		_schedule_save()
 	if _tick % 2 or _users.is_empty():
@@ -398,6 +475,11 @@ func _read_frame(data: PackedByteArray) -> void:
 		return
 	for i in state.players.size():
 		if state.players[i].id == owner:
+			if _life != personal.player.life_id:
+				_life = personal.player.life_id
+				_waiting.clear()
+				_sequence = 0
+			_sequence = maxi(_sequence,personal.player.last_op)
 			state.players[i] = personal.player
 			for event in state.events:
 				if event.type == "shot" and personal.hits.has(event.seq):

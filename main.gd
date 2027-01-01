@@ -19,6 +19,7 @@ var game
 var me:Dictionary={}
 var state:Dictionary={}
 var pending=""
+var queued_actions := []
 var online=false
 var dedicated=false
 var firing=false
@@ -78,6 +79,7 @@ func _ready():
 	menu.hover.connect(func():sound.play_sfx("hover"))
 	net.received.connect(_receive)
 	net.failed.connect(_failed)
+	net.resolved.connect(_resolved)
 	if args.has("--training"): _choose("offline")
 	if args.has("--connect"): _choose("connect")
 
@@ -135,7 +137,25 @@ func _choose(key):
 		"resume":
 			_resume()
 		"respawn":
-			pending="respawn"
+			_queue_action("respawn")
+
+func _queue_action(action:String):
+	if queued_actions.size() >= Network.MAX_ACTIONS:
+		return
+	pending=action
+	# Fijar el objeto mostrado al pulsar, antes de que llegue otra instantánea.
+	queued_actions.append({"action":action,"target":hud.pickup_target if action=="loot" else {}})
+
+
+func _resolved(action:String,result:Dictionary):
+	if action=="loot":
+		hud.pickup_pending=maxi(0,hud.pickup_pending-1)
+		if result.ok:
+			sound.play_sfx("loot")
+		_notify(result.text)
+	elif not result.ok and not result.text.is_empty():
+		_notify(result.text)
+
 
 func _resume():
 	menu.set_page("")
@@ -153,9 +173,11 @@ func _reset_input():
 	touch_move=Vector2.ZERO
 	touch_aim=Vector2.ZERO
 	pending=""
+	queued_actions.clear()
 
 func _leave():
 	net.leave()
+	hud.pickup_pending=0
 	if arena:
 		arena.queue_free()
 		arena=null
@@ -201,6 +223,7 @@ func _receive(frame:Dictionary,who:int):
 		arena.render(state,me,.016,me.angle)
 		print("Entrada al mapa. Jugador ",id,". Red ",online)
 	if not old.is_empty():
+		if old.get("life_id") != me.get("life_id"):hud.pickup_pending=0
 		if me.hp<old.hp:
 			sound.play_sfx("hurt")
 		if me.reload>0 and old.reload==0:sound.play_sfx("reload")
@@ -254,6 +277,7 @@ func _event(e):
 					label.create_tween().tween_callback(label.queue_free).set_delay(1.5)
 		"message":
 			if e.id==id:
+				if online and e.text.begins_with("+ "):return
 				if e.text.contains("+"):sound.play_sfx("loot")
 				_notify(e.text)
 		"kill":
@@ -298,7 +322,7 @@ func _unhandled_input(event):
 			if event.keycode==KEY_M:
 				hud.show_map=not hud.show_map
 				_reset_input()
-			elif not hud.show_map and ACTIONS.has(event.keycode):pending=ACTIONS[event.keycode]
+			elif not hud.show_map and ACTIONS.has(event.keycode):_queue_action(ACTIONS[event.keycode])
 	if not arena or menu.visible or hud.show_map:return
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT:
@@ -333,7 +357,7 @@ func _physics_process(dt):
 		move=Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		move=(move+touch_move).limit_length().rotated(-PI/4)
 	var sprint=Input.is_key_pressed(KEY_SHIFT) or touch_move.length()>.96
-	var cmd={"dx":move.x,"dy":move.y,"angle":mouse_aim,"sprint":sprint,"fire":control and (firing or tap or touch_aim.length()>.35),"action":pending if control else ""}
+	var cmd={"dx":move.x,"dy":move.y,"angle":mouse_aim,"sprint":sprint,"fire":control and (firing or tap or touch_aim.length()>.35),"action":""}
 	tap=false
 	pending=""
 	if online:
@@ -341,6 +365,24 @@ func _physics_process(dt):
 	else:
 		game.input(id,cmd)
 		game.step(1.0/30)
+	for order in queued_actions:
+		if not control and not (menu.page=="dead" and order.action=="respawn"):
+			continue
+		if order.action=="loot" and order.target.is_empty():
+			_notify("Sin suministros al alcance")
+			continue
+		if online:
+			if net.request_action(order.action,order.target)==0:
+				_notify("Espera la actualización del servidor")
+			elif order.action=="loot":
+				hud.pickup_pending+=1
+		else:
+			var actor=game._players[id]
+			var result=game.operation(id,{"life_id":actor.life_id,"op_id":actor.last_op+1,
+				"action":order.action,"item_id":order.target.get("item_id",""),"rev":order.target.get("rev",0)})
+			if not result.ok:_notify(result.text)
+	queued_actions.clear()
+	if not online:
 		_receive(game.snapshot(),id)
 
 func _cursor():

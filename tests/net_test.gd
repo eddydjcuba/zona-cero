@@ -191,15 +191,15 @@ func _exercise() -> void:
 	if hint_a._pickup!="Agua" or hint_b._pickup!="Agua":
 		_error("Los avisos de ambos clientes no coinciden")
 		return
-	a.send_input({"action":"loot"})
-	b.send_input({"action":"loot"})
+	a.request_action("loot",hint_a.pickup_target)
+	b.request_action("loot",hint_b.pickup_target)
 	if not await _until(func(): return (state[0].get("loot",[1]).is_empty() and state[1].get("loot",[1]).is_empty() and
 		state[0].self.water+state[1].self.water==3 and
 		second.water==state[1].self.water and first.water==state[0].self.water),
 		"Dos clientes disputan una unidad sin duplicarla"):
 		return
-	a.send_input({"action":"loot"})
-	b.send_input({"action":"loot"})
+	a.request_action("loot",hint_a.pickup_target)
+	b.request_action("loot",hint_b.pickup_target)
 	await create_timer(0.18).timeout
 	if first.water+second.water!=3:
 		_error("E repetida duplicó el suministro")
@@ -224,7 +224,7 @@ func _exercise() -> void:
 	if ids[0] == ids[1] or state[1].loot.any(func(it):return it.item_id not in ids or it.has("gun")):
 		_error("Identificadores o privacidad de fusiles")
 		return
-	a.send_input({"action":"loot"})
+	a.request_action("loot",state[0].loot.filter(func(it):return it.item_id == ids[0])[0])
 	if not await _until(func(): return state.all(func(s): return s.loot.size()==1 and s.loot[0].item_id==ids[1]), "Solo queda el segundo ID en ambos clientes"):
 		return
 	print("RED ",ids," -> ",state[1].loot[0].item_id)

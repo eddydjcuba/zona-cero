@@ -50,6 +50,8 @@ var _p := {}
 var _pos := Vector2.ZERO
 var _world := World.new()
 var _roster := []
+var pickup_target := {}
+var pickup_pending := 0
 var _pickup := ""
 var _pickup_note := ""
 var _walls:Array[AABB] = []
@@ -80,11 +82,13 @@ func refresh(player: Dictionary, state: Dictionary):
 	_update_trends(player)
 	_p = player
 	_roster = state.get("roster", state.get("players", []))
+	pickup_target = {}
 	_pickup = ""
 	_pickup_note = ""
 	if _p.get("alive",false) and _p.has_all(Sim.PUBLIC):
 		_pos=Vector2(_p.x,_p.y)
 		var chosen=Loot.choose(_pos,state.get("loot",[]),0.0,_walls)
+		pickup_target = chosen
 		if not chosen.is_empty():
 			_pickup=ItemText.NAMES.get(chosen.type,"")
 			if chosen.type in Catalog.CONSUMABLES and _p.get(chosen.type,0)>=Catalog.definition(chosen.type).max_stack:
@@ -101,13 +105,14 @@ func _draw():
 	_player_panel()
 	_belt()
 	_vitals()
-	if not _pickup.is_empty():_pickup_hint()
+	if pickup_pending or not _pickup.is_empty():_pickup_hint()
 	if not toast.is_empty():_toast_hint()
 	if online and Input.is_key_pressed(KEY_TAB):
 		_scoreboard()
 
 func _pickup_hint():
 	var label=_pickup_note if not _pickup_note.is_empty() else "RECOGER   "+_pickup.to_upper()
+	if pickup_pending:label="RECOGIENDO…"
 	var width=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+66
 	var origin=Vector2((size.x-width)*0.5,size.y-150).round()
 	_cut(origin,width,40,Color("#0d1413ee"))

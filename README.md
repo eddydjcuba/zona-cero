@@ -35,7 +35,7 @@ Abre `project.godot` en [Godot 4.6.3](https://godotengine.org/download/archive/4
 - `graphics.gd` define los perfiles y guarda sus seis parámetros. Se aplican al crear la escena, sin afectar al servidor. `optics.gdshader` ajusta el color y la oclusión en pantalla.
 - `materials.gd`, `forest.gd` y `effects.gd` gestionan las superficies, el arbolado y las partículas. `public/materials/` contiene texturas de [Poly Haven](https://polyhaven.com/license). El inventario está en [PolyHaven.txt](PC/licencias/PolyHaven.txt).
 - `public/` incluye la ilustración, fuentes e iconos. `PC/licencias/` contiene las licencias de los recursos externos.
-- `export_presets.cfg` define la exportación. `PC/` reúne los ejecutables, lanzadores, guía y licencias.
+- `export_presets.cfg` define la exportación. `PC/` contiene lanzadores, guía y licencias. Los ejecutables se generan al exportar y no se incluyen al clonar.
 - `studio/`, `.agents/` y `.codex/` contienen las herramientas de coordinación de [Codex Game Studio](https://github.com/R3DPL4N3/chatgpt-game-studio) instaladas desde 13df3b9.
 
 ## Comandos desde la raíz
@@ -61,4 +61,4 @@ Las pruebas gráficas necesitan una ventana activa. Escriben capturas con prefij
 
 ## Alcance
 
-Un mapa de 128 × 128 metros con nueve emplazamientos, edificios accesibles y partidas continuas. El cliente recibe el estado completo para una red local de confianza. El protocolo aún no tiene protección contra clientes modificados que lean información del mundo. No está preparado para publicarse directamente en Internet. El servidor se ejecuta localmente y no se ha desplegado en la nube.
+Un mapa de 128 × 128 metros con nueve emplazamientos, edificios accesibles y partidas continuas. Cada cliente recibe un bloque público y sus datos personales. Solo se admite una red local de confianza. El protocolo aún no tiene protección contra clientes modificados que lean información del mundo. No está preparado para publicarse directamente en Internet. El servidor se ejecuta localmente y no se ha desplegado en la nube.

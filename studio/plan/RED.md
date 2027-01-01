@@ -4,7 +4,7 @@
 
 ## Límite actual
 
-En la alfa, `network.gd:serve` crea ENet para 16 clientes y un `Sim`. El cliente envía movimientos y acciones. El servidor avanza a 30 Hz. Cada dos pasos, `_advance` comprime una instantánea completa y la reparte a todos en fragmentos. La identidad local se vincula al servidor. Es una base para una LAN de confianza. El filtro visual de `arena.gd` no impide que los datos ya hayan llegado.
+En la alfa, `network.gd:serve` crea ENet para 16 clientes y un `Sim`. El cliente envía movimientos y acciones. El servidor avanza a 30 Hz. Cada dos pasos, `_advance` comprime un bloque común y adjunta una extensión privada para cada destinatario. Desde ZC-05 el mapa registra generaciones y los ejemplares conservan identidad. La lista pública sigue incluyendo posiciones fuera de la vista. La identidad local se vincula al servidor. Es una base para una LAN de confianza. El filtro visual de `arena.gd` no impide que los datos ya hayan llegado.
 
 `_store` utiliza temporal y renombrado para cada archivo. `flush` escribe mapa y personajes por separado. Un cierre entre escrituras puede dejar partidas de instantes distintos. `_departed` tampoco ofrece una transacción entre el mapa y la persona. La prueba de reinicio normal no cubre una caída intermedia.
 

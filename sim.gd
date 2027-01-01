@@ -290,6 +290,7 @@ func _perform(p, action):
 				p[stat] += amount
 				p[action] -= 1
 				p.use_delay = 1.5
+				_emit("use", {"id":p.id, "action":action})
 				_message(p, LABELS[action] + " +" + str(roundi(amount)))
 
 

@@ -241,6 +241,17 @@ func _event(e):
 				if contact.length()<17:sound.play_sfx("impact",contact.length(),_pan(contact))
 			if e.id==id and e.hit!=null:
 				sound.play_sfx("hit")
+		"use":
+			if e.id != id and e.action == "med" and arena.actors.has(e.id):
+				var actor = arena.actors[e.id]
+				if actor.visible:
+					var label := Label3D.new()
+					label.text = "Curándose"
+					label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+					label.position.y = 2.2
+					label.pixel_size = 0.008
+					actor.add_child(label)
+					label.create_tween().tween_callback(label.queue_free).set_delay(1.5)
 		"message":
 			if e.id==id:
 				if e.text.contains("+"):sound.play_sfx("loot")

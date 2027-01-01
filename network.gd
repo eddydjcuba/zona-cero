@@ -8,11 +8,15 @@ const Sim = preload("res://sim.gd")
 const STEP := 1.0 / 30.0
 const TIMEOUT_MS := 8500
 const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn", "crouch"]
-enum { LOGIN = 1, CONTROL, FRAME, REJECT }
+enum { LEGACY_LOGIN = 1, CONTROL, FRAME, REJECT, LOGIN }
+# El tipo nuevo evita que un host antiguo trate la cabecera como identidad.
+const SESSION := "3|1|survival|arena|" # protocolo, catálogo, modo, mundo
+const VISIBLE := ["id","name","bot","infected","x","y","angle","alive","weapon","reload","stance"]
 var save_dir := "user://jugadores"
 var _peer: ENetMultiplayerPeer
 var _game
 var _users := {}
+var _autosave := Thread.new()
 var _pending := {}
 var _time := 0.0
 var _tick := 0
@@ -62,6 +66,7 @@ func join_server(address: String, nickname: String, token: String, port: int = 2
 	_partial_tick = -1
 	_parts.clear()
 	_login = PackedByteArray([LOGIN])
+	_login.append_array(SESSION.to_ascii_buffer())
 	_login.append_array(token.hex_decode())
 	_login.append_array(nickname.left(18).to_utf8_buffer())
 	_deadline = Time.get_ticks_msec() + TIMEOUT_MS
@@ -75,6 +80,7 @@ func _connected(peer_id: int) -> void:
 func _departed(peer_id: int) -> void:
 	_pending.erase(peer_id)
 	if _users.has(peer_id):
+		_finish_save()
 		var user: Dictionary = _users[peer_id]
 		_save(user)
 		_store(save_dir.path_join("mapa.dat"), _game.save_world())
@@ -82,7 +88,30 @@ func _departed(peer_id: int) -> void:
 		_users.erase(peer_id)
 
 
+func _finish_save() -> void:
+	if _autosave.is_started():
+		_autosave.wait_to_finish()
+
+
+func _schedule_save() -> void:
+	# El hilo solo consume copias. Una salida o guardado manual debe escribir después.
+	_finish_save()
+	var batch := {}
+	batch[save_dir.path_join("mapa.dat")] = _game.save_world().duplicate(true)
+	for user in _users.values():
+		var path := save_dir.path_join(user.key + ".dat")
+		batch[path] = {"v":1, "character":_game.save_character(user.id).duplicate(true)}
+	if _autosave.start(_write_batch.bind(batch)) != OK:
+		_write_batch(batch)
+
+
+func _write_batch(batch: Dictionary) -> void:
+	for path in batch:
+		_store(path, batch[path])
+
+
 func flush() -> void:
+	_finish_save()
 	if _game:
 		_store(save_dir.path_join("mapa.dat"), _game.save_world())
 		for user in _users.values():
@@ -116,7 +145,7 @@ func _physics_process(delta: float) -> void:
 	_peer.poll()
 	if _game:
 		for id in _pending.keys():
-			if Time.get_ticks_msec() > _pending[id]:
+			if Time.get_ticks_msec() > absi(_pending[id]):
 				_peer.disconnect_peer(id, true)
 				_pending.erase(id)
 	else:
@@ -162,7 +191,13 @@ func send_input(data: Dictionary) -> void:
 
 
 func _command(sender: int, packet: PackedByteArray) -> void:
-	if packet[0] == LOGIN and _pending.has(sender) and packet.size() >= 33 and packet.size() <= 105:
+	if packet[0] in [LOGIN, LEGACY_LOGIN] and _pending.get(sender, 0) > 0:
+		var header := SESSION.to_ascii_buffer()
+		if packet[0] != LOGIN or packet.size() < 33 + header.size() or packet.size() > 105 + header.size() or packet.slice(1, 1 + header.size()) != header:
+			_send(sender, PackedByteArray([REJECT, 1]), true)
+			# Plazo negativo fijo hasta desconectar. Solo se admite otra conexión.
+			_pending[sender] = -(Time.get_ticks_msec() + 2000)
+			return
 		_register(sender, packet)
 		return
 	if not _users.has(sender) or packet[0] != CONTROL or packet.size() != 16 or packet[1] >= ACTIONS.size():
@@ -183,13 +218,14 @@ func _command(sender: int, packet: PackedByteArray) -> void:
 
 
 func _register(sender: int, packet: PackedByteArray) -> void:
-	var key := packet.slice(1, 33).hex_encode().sha256_text()
+	var start := 1 + SESSION.length()
+	var key := packet.slice(start, start + 32).hex_encode().sha256_text()
 	for user in _users.values():
 		if user.key == key:
 			_send(sender, PackedByteArray([REJECT]), true)
-			_pending[sender] = Time.get_ticks_msec() + 2000
+			_pending[sender] = -(Time.get_ticks_msec() + 2000)
 			return
-	var nickname := packet.slice(33).get_string_from_utf8().strip_escapes().strip_edges().left(18)
+	var nickname := packet.slice(start + 32).get_string_from_utf8().strip_escapes().strip_edges().left(18)
 	var id: int = _game.add("Superviviente" if nickname.is_empty() else nickname)
 	var path := save_dir.path_join(key + ".dat")
 	if FileAccess.file_exists(path):
@@ -230,30 +266,95 @@ func _advance() -> void:
 			user.input = {}
 	_game.step(STEP)
 	if _tick % 240 == 0:
-		flush()
+		_schedule_save()
 	if _tick % 2 or _users.is_empty():
 		return
-	# Una compresión por paso compartida por todos los jugadores. Las pérdidas
-	# de paquetes se recuperan con el siguiente estado completo a 15 Hz.
-	var raw := var_to_bytes(_game.snapshot())
-	var compressed = raw.compress(FileAccess.COMPRESSION_ZSTD)
+	var state: Dictionary = _game.snapshot()
+	var common := _public_view(state)
+	# Un bloque público por paso. La extensión personal viaja en el mismo cuadro.
+	var shared := _pack(common)
+	var owners := {}
+	for player in state.players:
+		owners[player.id] = player
+	for peer in _users:
+		var owner: int = _users[peer].id
+		_send_frame(peer, owner, shared, _pack(_personal_view(state, owners[owner])))
+
+
+func _public_view(state: Dictionary) -> Dictionary:
+	var common := {"players":[], "roster":[], "loot":state.loot}
+	for p in state.players:
+		var row := {"armor":int(p.armor > 0)}
+		for field in VISIBLE:
+			row[field] = p[field]
+		common.players.append(row)
+		if not p.bot:
+			common.roster.append({"id":p.id, "name":p.name, "alive":p.alive, "kills":p.kills})
+	common.events = []
+	for event in state.events:
+		match event.type:
+			"shot":
+				var shot: Dictionary = event.duplicate()
+				shot.hit = true if event.hit != null else null
+				common.events.append(shot)
+			"use", "kill":
+				common.events.append(event)
+	return common
+
+
+func _personal_view(state: Dictionary, player: Dictionary) -> Dictionary:
+	var owner: int = player.id
+	var view := {"player":player, "messages":[], "hits":{}}
+	for event in state.events:
+		if event.get("id") != owner:
+			continue
+		if event.type == "message":
+			view.messages.append(event)
+		elif event.type == "shot" and event.hit != null:
+			view.hits[event.seq] = event.hit
+	return view
+
+
+func _pack(view: Dictionary) -> PackedByteArray:
+	var raw := var_to_bytes(view)
+	var block := PackedByteArray()
+	block.resize(4)
+	block.encode_u32(0, raw.size())
+	block.append_array(raw.compress(FileAccess.COMPRESSION_ZSTD))
+	return block
+
+
+func _unpack(block: PackedByteArray) -> Dictionary:
+	if block.size() <= 4:
+		return {}
+	var length := block.decode_u32(0)
+	if length < 1 or length > 1048576:
+		return {}
+	var raw := block.slice(4).decompress(length, FileAccess.COMPRESSION_ZSTD)
+	if raw.size() != length:
+		return {}
+	var value: Variant = bytes_to_var(raw)
+	return value if value is Dictionary else {}
+
+
+func _send_frame(peer: int, owner: int, shared: PackedByteArray, personal: PackedByteArray) -> void:
+	var compressed := shared + personal
 	var total = ceili(float(compressed.size()) / CHUNK)
 	for part in total:
 		var packet := PackedByteArray([FRAME])
 		packet.resize(15)
 		packet.encode_u32(1, _tick)
-		packet.encode_u32(5, raw.size())
+		packet.encode_u32(5, shared.size())
 		packet[13] = part
 		packet[14] = total
 		packet.append_array(compressed.slice(part*CHUNK,(part+1)*CHUNK))
-		for id in _users:
-			packet.encode_u32(9, _users[id].id)
-			_send(id, packet, false)
+		packet.encode_u32(9, owner)
+		_send(peer, packet, false)
 
 
 func _read_frame(data: PackedByteArray) -> void:
 	if data[0] == REJECT:
-		_error("Este personaje ya está conectado al servidor.")
+		_error("Sesión incompatible. Revisa versión, catálogo, modo y mundo." if data.size() > 1 else "Este personaje ya está conectado al servidor.")
 		return
 	if data[0] != FRAME or data.size() <= 15 or data.size()>CHUNK+15:
 		return
@@ -272,11 +373,25 @@ func _read_frame(data: PackedByteArray) -> void:
 	_parts.append_array(data.slice(15))
 	_next_part+=1
 	if _next_part < data[14]:return
-	var raw := _parts.decompress(size, FileAccess.COMPRESSION_ZSTD)
-	if raw.size() != size:
+	if size >= _parts.size():
 		return
-	var state: Variant = bytes_to_var(raw)
-	if state is Dictionary and state.get("players") is Array and state.get("loot") is Array and state.get("events") is Array:
-		_last_frame = tick
-		_deadline = Time.get_ticks_msec() + TIMEOUT_MS
-		received.emit(state, data.decode_u32(9))
+	var state := _unpack(_parts.slice(0, size))
+	var personal := _unpack(_parts.slice(size))
+	var owner := data.decode_u32(9)
+	if not (state.get("players") is Array and state.get("loot") is Array and state.get("roster") is Array):
+		return
+	if not (state.get("events") is Array and personal.get("messages") is Array and personal.get("hits") is Dictionary and personal.get("player") is Dictionary and personal.player.get("id") == owner):
+		return
+	for i in state.players.size():
+		if state.players[i].id == owner:
+			state.players[i] = personal.player
+			for event in state.events:
+				if event.type == "shot" and personal.hits.has(event.seq):
+					event.hit = personal.hits[event.seq]
+			if not personal.messages.is_empty():
+				state.events.append_array(personal.messages)
+				state.events.sort_custom(func(a, b): return a.seq < b.seq)
+			_last_frame = tick
+			_deadline = Time.get_ticks_msec() + TIMEOUT_MS
+			received.emit(state, owner)
+			return

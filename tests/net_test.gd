@@ -11,6 +11,58 @@ var duplicate := Net.new()
 var state := [{}, {}]
 var failures := []
 var denied := false
+var incompatible := false
+var delivered := 0
+
+class Capture extends Net:
+	var packets := []
+
+	func rejection_test(token: String) -> bool:
+		_pending[2] = Time.get_ticks_msec() + TIMEOUT_MS
+		_game = Sim.new(0, 0)
+		_command(2, PackedByteArray([LEGACY_LOGIN]))
+		var deadline = _pending[2]
+		_command(2, PackedByteArray([LEGACY_LOGIN]))
+		_command(2, PackedByteArray([LOGIN]) + SESSION.to_ascii_buffer() + token.hex_decode())
+		return packets.size() == 1 and _users.is_empty() and _pending.get(2) == deadline and deadline < 0
+	func _send(_id: int, data: PackedByteArray, _reliable: bool) -> void:
+		packets.append(data)
+
+
+func _loss_test() -> void:
+	var refused := Capture.new()
+	if not refused.rejection_test(tokens[0]):
+		_error("Reintento en el mismo canal rechazado")
+	refused.free()
+	var writer := Capture.new()
+	var reader := Net.new()
+	reader.received.connect(func(_s, _id): delivered += 1)
+	var game = Sim.new()
+	var owner = game.add("Test")
+	var snapshot = game.snapshot()
+	var shared = writer._pack(writer._public_view(snapshot))
+	var personal = writer._pack(writer._personal_view(snapshot, game.snapshot().players.back()))
+	writer._tick = 2
+	writer._send_frame(1, owner, shared, personal)
+	if writer.packets.size() < 2:
+		_error("La muestra debe ocupar varios fragmentos")
+	else:
+		for i in writer.packets.size():
+			if i != 1:
+				reader._read_frame(writer.packets[i])
+		if delivered != 0:
+			_error("Se aceptó un cuadro incompleto")
+		writer.packets.clear()
+		writer._tick = 4
+		writer._send_frame(1, owner, shared, personal)
+		for packet in writer.packets:
+			reader._read_frame(packet)
+		if delivered != 1 or reader._last_frame != 4:
+			_error("No se recuperó el cuadro completo")
+		else:
+			print("PASS Descarte y recuperación de fragmentos")
+	writer.free()
+	reader.free()
 var tokens := ["tester-a".sha256_text(), "tester-b".sha256_text()]
 
 
@@ -26,7 +78,10 @@ func _run() -> void:
 	b.received.connect(_receive.bind(1))
 	a.failed.connect(_error)
 	b.failed.connect(_error)
-	duplicate.failed.connect(func(reason): denied = reason.contains("conectado"))
+	duplicate.failed.connect(func(reason):
+		denied = reason.contains("conectado")
+		incompatible = reason.contains("incompatible"))
+	_loss_test()
 	await _exercise()
 	for node in [a, b, duplicate, server]:
 		node.leave()
@@ -49,6 +104,18 @@ func _receive(snapshot: Dictionary, id: int, slot: int) -> void:
 	var all := {}
 	for p in snapshot.players:
 		all[p.id] = p
+		if p.id != id:
+			for key in p:
+				if key not in Net.VISIBLE and key != "armor":
+					_error("Dato ajeno " + key)
+	for row in snapshot.roster:
+		if row.size() != 4 or not row.has_all(["id","name","alive","kills"]):
+			_error("Marcador incorrecto")
+	for event in snapshot.events:
+		if event.type == "shot" and event.id != id and event.hit != null and event.hit is not bool:
+			_error("Identificador de blanco ajeno")
+		if event.type == "message" and event.id != id:
+			_error("Mensaje ajeno")
 	if all.has(id):
 		state[slot] = {"self": all[id], "players": all, "events": snapshot.events,"loot":snapshot.loot}
 
@@ -71,6 +138,15 @@ func _exercise() -> void:
 		return
 	# Prueba controlada sin IA, mismo mapa y físicas.
 	server._game = Sim.new(0, 0)
+	for offset in [0, 1, 3, 5, 14]:
+		incompatible = false
+		duplicate.join_server("127.0.0.1", "Viejo", tokens[0], port)
+		if offset == 0:
+			duplicate._login = PackedByteArray([Net.LEGACY_LOGIN]) + tokens[0].hex_decode()
+		else:
+			duplicate._login[offset] ^= 1
+		if not await _until(func(): return incompatible and server._users.is_empty() and server._game._players.is_empty() and DirAccess.get_files_at(server.save_dir).is_empty(), "Rechazo sin escritura " + str(offset)):
+			return
 	if a.join_server("127.0.0.1", "Ana", tokens[0], port) != OK or b.join_server("127.0.0.1", "Ben", tokens[1], port) != OK:
 		_error("Inicio de los clientes")
 		return
@@ -86,6 +162,12 @@ func _exercise() -> void:
 		return
 	a.send_input({"action":"crouch"})
 	if not await _until(func(): return state[0].self.stance == "standing" and state[1].players[aid].stance == "standing", "Postura de pie replicada a ambos clientes"):
+		return
+	incompatible = false
+	var last_tick = b._last_frame
+	duplicate.join_server("127.0.0.1", "Antiguo", tokens[1], port)
+	duplicate._login[1] ^= 1
+	if not await _until(func(): return incompatible and server._users.size() == 2 and b._last_frame > last_tick, "Validación antes de identidad y continuidad"):
 		return
 	duplicate.join_server("127.0.0.1", "Clon", tokens[0], port)
 	if not await _until(func(): return denied and server._users.size() == 2, "Rechazo de identidad duplicada"):
@@ -113,7 +195,7 @@ func _exercise() -> void:
 	b.send_input({"action":"loot"})
 	if not await _until(func(): return (state[0].get("loot",[1]).is_empty() and state[1].get("loot",[1]).is_empty() and
 		state[0].self.water+state[1].self.water==3 and
-		state[0].players[bid].water==state[1].self.water and state[1].players[aid].water==state[0].self.water),
+		second.water==state[1].self.water and first.water==state[0].self.water),
 		"Dos clientes disputan una unidad sin duplicarla"):
 		return
 	a.send_input({"action":"loot"})
@@ -130,6 +212,10 @@ func _exercise() -> void:
 	hint_a.free()
 	hint_b.free()
 	server._game._items=old_items
+	first.hp = 95
+	a.send_input({"action":"med"})
+	if not await _until(func(): return first.hp == 100 and state[0].self.hp == 100 and state[0].self.med == 0 and state[0].events.any(func(e): return e.type == "message" and e.text.contains("+5")) and state[1].events.any(func(e): return e.type == "use" and e.id == aid and e.action == "med"), "Cura visible, mensaje y cantidades privados"):
+		return
 
 	# Situar a la víctima a un metro, en algún lado libre, sin escudo.
 	var shooter: Dictionary = server._game._players[aid]
@@ -153,12 +239,22 @@ func _exercise() -> void:
 	a.send_input({"angle": direction.angle(), "fire": false})
 	await create_timer(0.15).timeout
 	b.set_physics_process(true)
-	if not await _until(func(): return state[1].self.hp == 74 and state[0].players[bid].hp == 74 and state[0].self.mag == 11, "Daño PvP y munición replicados al tirador y la víctima"):
+	if not await _until(func(): return state[1].self.hp == 74 and victim.hp == 74 and state[0].events.any(func(e): return e.type == "shot" and e.hit == bid) and state[0].self.mag == 11, "Daño exacto en servidor y víctima, impacto y cargador en tirador"):
 		return
 	if shooter.hp != 100 or Vector2(shooter.x, shooter.y).distance_to(origin) > 0.01:
 		_error("Autoridad del servidor")
 		return
-	server.flush()
+	server._schedule_save()
+	server._finish_save()
+	var saved = FileAccess.open(server.save_dir.path_join(tokens[1].sha256_text() + ".dat"), FileAccess.READ)
+	if not saved or saved.get_var(false).character.hp != 74:
+		_error("Guardado automático de víctima")
+		return
+	saved.close()
+	# La salida debe prevalecer sobre una instantánea anterior aún en escritura.
+	victim.hp = 73.0
+	server._schedule_save()
+	victim.hp = 74.0
 	b.leave()
 	if not await _until(func(): return server._users.size() == 1 and state[0].players.size() == 1, "Salida del segundo cliente"):
 		return
@@ -173,10 +269,17 @@ func _exercise() -> void:
 	state = [{}, {}]
 	b.join_server("127.0.0.1", "Ben", tokens[1], port)
 	a.join_server("127.0.0.1", "Ana", tokens[0], port)
-	if not await _until(func(): return state[0].get("self", {}).get("mag") == 11 and state[1].get("self", {}).get("hp") == 74, "Identidad, salud y munición tras reinicio y reconexión"):
+	if not await _until(func(): return state[0].get("self", {}).get("mag") == 11 and state[0].self.med == 0 and state[0].self.water == first.water and state[1].get("self", {}).get("water") == second.water and state[1].get("self", {}).get("hp") == 74, "Identidad, salud y munición tras reinicio y reconexión"):
 		return
 	if Vector2(state[1].self.x, state[1].self.y).distance_to(origin + direction) > 0.01:
 		_error("Posición tras reinicio")
+		return
+	var again = server._game._players[state[0].self.id]
+	again.use_delay = 0.0
+	again.hp = 95.0
+	again.med = 1
+	a.send_input({"action":"med"})
+	if not await _until(func(): return again.med == 0 and state[0].self.hp == 100 and state[1].events.any(func(e): return e.type == "use" and e.action == "med" and e.id == again.id), "Cura privada tras reinicio"):
 		return
 	for i in 3:
 		await create_timer(0.35).timeout

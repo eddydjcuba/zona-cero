@@ -1,7 +1,6 @@
 extends SceneTree
 # Lanzar con -- <rol> <puerto> <directorio temporal vacío>, roles host, A y B.
 const Net = preload("res://network.gd")
-const Sim = preload("res://sim.gd")
 var args = OS.get_cmdline_user_args()
 var role = args[0]
 var port = int(args[1])
@@ -23,13 +22,15 @@ func _run():
 		if server.serve(port) != OK:
 			quit(1)
 			return
-		server._game = Sim.new(0, 0)
+		for actor in server._game._players.values():
+			if actor.bot:
+				server._game.remove(actor.id)
 		while server._users.size() < 2:
 			await physics_frame
 		var players = server._game._players.values()
 		var a = players[0] if players[0].name == "A" else players[1]
 		var b = players[1] if a == players[0] else players[0]
-		a.hp = 95
+		a.hp = 95.0
 		b.x = a.x - 1.2
 		b.y = a.y - 1.2
 		while a.med != 0:

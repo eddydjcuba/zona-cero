@@ -6,7 +6,7 @@
 
 En la alfa, `network.gd:serve` crea ENet para 16 clientes y un `Sim`. El cliente envía movimientos y acciones. El servidor avanza a 30 Hz. Cada dos pasos, `_advance` comprime un bloque común y adjunta una extensión privada para cada destinatario. Desde ZC-05 el mapa registra generaciones y los ejemplares conservan identidad. La lista pública sigue incluyendo posiciones fuera de la vista. La identidad local se vincula al servidor. Es una base para una LAN de confianza. El filtro visual de `arena.gd` no impide que los datos ya hayan llegado.
 
-`_store` utiliza temporal y renombrado para cada archivo. `flush` escribe mapa y personajes por separado. Un cierre entre escrituras puede dejar partidas de instantes distintos. `_departed` tampoco ofrece una transacción entre el mapa y la persona. La prueba de reinicio normal no cubre una caída intermedia.
+ZC-07 sustituye las escrituras separadas por una publicación conjunta en `save_store.gd`. El protocolo de red se mantiene en 5. Véase la garantía y la restauración más abajo.
 
 Lo siguiente especifica objetivos de implementación, no API existentes.
 
@@ -46,6 +46,20 @@ Lo siguiente especifica objetivos de implementación, no API existentes.
 | Marcador, grupo, chat y voz | Solo campos o canales permitidos a cada destinatario. | Posiciones de rivales y datos de canales ajenos, incluso tras expulsión. |
 
 M02 separa estado personal y de terceros. M05 aplica el límite de visión en el piloto. M10 valida relevancia espacial y bordes en todo el mundo. Comprobar lo que llegó al receptor, además de lo dibujado. Adaptar las aserciones de `tests/net_test.gd` sobre vida ajena y el conteo de `tests/capacity.gd` sin perder la validación de daño ni las 16 conexiones. Una instantánea incompleta se descarta y la siguiente debe recuperar la vista autorizada.
+
+## Garantía de confirmación de ZC-07
+
+Solo un proceso servidor puede escribir una carpeta de mundo. El límite de la alfa es de 16 conexiones simultáneas y 4096 fichas persistentes. Con el cupo de fichas lleno se rechazan identidades nuevas. Las existentes pueden volver.
+
+1. El servidor procesa hasta 16 intenciones fiables por conexión y paso. Después de simular daño y movimiento aplica las operaciones ordenadas. Antes de enviar los resultados o la instantánea siguiente captura mundo v2, fichas activas e inactivas, objetos, revisiones y los últimos 32 resultados por vida.
+2. Cada lote de operaciones produce una generación completa, sin intervalo de cambios confirmados pendientes de registrar. Se validan relaciones y límites, se escriben dos temporales dentro de la carpeta del mundo y se vacían los búferes. Se publica primero el archivo `.cut`, después la marca `.commit` con SHA256, y se releen ambos para compararlos con los bytes validados. El formato del corte es 1, catálogo 1, protocolo 5, Survival en arena. La huella detecta corrupción accidental. Un escritor malicioso queda fuera de la garantía.
+3. Solo entonces se permite enviar RESULT. Sin respuesta, una operación puede haber quedado entera antes o después del corte. Reintentar con igual identidad, vida, número y contenido devuelve el resultado guardado dentro de la ventana. Una operación expulsada se rechaza sin aplicarla. La reconexión recupera el estado del servidor. Si falla la escritura, se bloquean nuevos cambios, se informa de la indisponibilidad y se cierra el transporte. No sobrescribir los archivos del fallo.
+4. Se conserva la generación completa anterior. Sin acciones discretas, movimiento, disparos y efectos periódicos se guardan cada 240 pasos o al salir. Estos cambios continuos pueden volver al último corte tras una caída. La garantía es ante interrupción del proceso, sin promesa ante corte eléctrico, pérdida física del disco o borrado de una carpeta completa.
+5. Al abrir, comprobar la generación más alta. Si solo falta la publicación de su sello y el temporal coincide, completar tras validar. Si faltan componentes, hay corrupción o un esquema incompatible, detener admisiones. No seleccionar una versión antigua en silencio. En una carpeta sin generaciones se admiten solo archivos anteriores reconocibles o una carpeta nueva. La conversión deja los originales intactos. No arrancar el servidor antiguo sobre la carpeta activa.
+
+### Procedimiento para restaurar
+
+Detener el servidor y copiar la carpeta completa en dos ubicaciones independientes. Conservar una como evidencia. En la copia de trabajo, inspeccionar el último par de archivos y su marca. Si se recupera un corte anterior, usar únicamente un par verificado en una carpeta vacía. Para volver al ejecutable anterior usar su respaldo de mapa y todas las fichas previas en otra carpeta limpia. Si hay operaciones posteriores sin reconciliar, mantener el mundo cerrado. Comparar IDs, propietarios, consumibles, vidas e historial con dos cuentas de ensayo antes de reabrir.
 
 ## Guardar, restaurar y volver atrás
 

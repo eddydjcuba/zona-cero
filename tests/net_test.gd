@@ -85,11 +85,8 @@ func _run() -> void:
 	await _exercise()
 	for node in [a, b, duplicate, server]:
 		node.leave()
-	for token in tokens:
-		var path := server.save_dir.path_join(token.sha256_text() + ".dat")
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(path)
-	DirAccess.remove_absolute(server.save_dir.path_join("mapa.dat"))
+	for name in DirAccess.get_files_at(server.save_dir):
+		DirAccess.remove_absolute(server.save_dir.path_join(name))
 	DirAccess.remove_absolute(server.save_dir)
 	print("ENet: ", "PASS" if failures.is_empty() else "FAIL " + str(failures))
 	quit(0 if failures.is_empty() else 1)
@@ -131,13 +128,24 @@ func _until(check: Callable, label: String, ms := 2500) -> bool:
 	return true
 
 
+func _without_bots() -> void:
+	# Conservar el mapa y la generación recuperada por serve().
+	for actor in server._game._players.values():
+		if actor.bot:
+			server._game.remove(actor.id)
+
+
+func _matching(frame: Dictionary, ids: Array) -> Array:
+	return frame.get("loot",[]).filter(func(it):return it.item_id in ids)
+
+
 func _exercise() -> void:
 	var port := randi_range(34000, 47000)
 	if server.serve(port) != OK:
 		_error("No se pudo abrir el puerto de prueba")
 		return
 	# Prueba controlada sin IA, mismo mapa y físicas.
-	server._game = Sim.new(0, 0)
+	_without_bots()
 	for offset in [0, 1, 3, 5, 14]:
 		incompatible = false
 		duplicate.join_server("127.0.0.1", "Viejo", tokens[0], port)
@@ -175,11 +183,16 @@ func _exercise() -> void:
 	# Dos clientes disputan una unidad. El servidor recalcula la selección.
 	var first:Dictionary=server._game._players[aid]
 	var second:Dictionary=server._game._players[bid]
-	var old_items=server._game._items.duplicate(true)
+	# Zona sin puntos estáticos al alcance, para probar desaparición del aviso.
+	first.x=64.0
+	first.y=71.0
 	second.x=first.x
 	second.y=first.y
-	server._game._items=[{"x":first.x+0.5,"y":first.y,"type":"water","ready":0.0}]
-	if not await _until(func(): return state[0].get("loot",[]).size()==1 and state[1].get("loot",[]).size()==1,
+	var water={"x":first.x+0.5,"y":first.y,"type":"water","ready":server._game._clock,
+		"expires":server._game._clock + 20.0}
+	server._game._identify(water)
+	server._game._items.append(water)
+	if not await _until(func(): return state.all(func(s):return _matching(s,[water.item_id]).size()==1),
 		"Ambos clientes reciben la misma unidad cercana"):
 		return
 	var hint_a=Hud.new()
@@ -188,12 +201,12 @@ func _exercise() -> void:
 	root.add_child(hint_b)
 	hint_a.refresh(state[0].self,{"players":state[0].players.values(),"loot":state[0].loot})
 	hint_b.refresh(state[1].self,{"players":state[1].players.values(),"loot":state[1].loot})
-	if hint_a._pickup!="Agua" or hint_b._pickup!="Agua":
+	if hint_a._pickup!="Agua" or hint_b._pickup!="Agua" or hint_a.pickup_target.item_id!=water.item_id or hint_b.pickup_target.item_id!=water.item_id:
 		_error("Los avisos de ambos clientes no coinciden")
 		return
 	a.request_action("loot",hint_a.pickup_target)
 	b.request_action("loot",hint_b.pickup_target)
-	if not await _until(func(): return (state[0].get("loot",[1]).is_empty() and state[1].get("loot",[1]).is_empty() and
+	if not await _until(func(): return (state.all(func(s):return _matching(s,[water.item_id]).is_empty()) and
 		state[0].self.water+state[1].self.water==3 and
 		second.water==state[1].self.water and first.water==state[0].self.water),
 		"Dos clientes disputan una unidad sin duplicarla"):
@@ -211,28 +224,27 @@ func _exercise() -> void:
 		return
 	hint_a.free()
 	hint_b.free()
-	server._game._items.clear()
+	var ids := []
 	for rounds in [4,0]:
 		var gun = {"x":first.x,"y":first.y,"type":"rifle","gun":{"mag":rounds,"reserve":0},
 			"ready":0.0,"expires":server._game._clock + 20.0}
 		server._game._identify(gun)
 		server._game._items.append(gun)
-	if not await _until(func(): return state.all(func(s): return s.loot.size() == 2), "Dos fusiles superpuestos en ambos clientes"):
+		ids.append(gun.item_id)
+	if not await _until(func(): return state.all(func(s): return _matching(s,ids).size() == 2), "Dos fusiles superpuestos en ambos clientes"):
 		return
-	var ids = state[0].loot.map(func(it):return it.item_id)
 	ids.sort()
-	if ids[0] == ids[1] or state[1].loot.any(func(it):return it.item_id not in ids or it.has("gun")):
+	if ids[0] == ids[1] or state.any(func(s):return _matching(s,[ids[0]]).size()!=1 or _matching(s,[ids[1]]).size()!=1 or s.loot.any(func(it):return it.has("gun"))):
 		_error("Identificadores o privacidad de fusiles")
 		return
-	a.request_action("loot",state[0].loot.filter(func(it):return it.item_id == ids[0])[0])
-	if not await _until(func(): return state.all(func(s): return s.loot.size()==1 and s.loot[0].item_id==ids[1]), "Solo queda el segundo ID en ambos clientes"):
+	a.request_action("loot",_matching(state[0],[ids[0]])[0])
+	if not await _until(func(): return state.all(func(s): return _matching(s,ids).size()==1 and _matching(s,ids)[0].item_id==ids[1]), "Solo queda el segundo ID en ambos clientes"):
 		return
-	print("RED ",ids," -> ",state[1].loot[0].item_id)
+	print("RED ",ids," -> ",_matching(state[1],ids)[0].item_id)
 	a.send_input({"action":"1"})
 	if not await _until(func(): return state[0].self.weapon == "pistol", "Volver al arma inicial"):
 		return
-	server._game._items=old_items
-	first.hp = 95
+	first.hp = 95.0
 	a.send_input({"action":"med"})
 	if not await _until(func(): return first.hp == 100 and state[0].self.hp == 100 and state[0].self.med == 0 and state[0].events.any(func(e): return e.type == "message" and e.text.contains("+5")) and state[1].events.any(func(e): return e.type == "use" and e.id == aid and e.action == "med"), "Cura visible, mensaje y cantidades privados"):
 		return
@@ -266,11 +278,10 @@ func _exercise() -> void:
 		return
 	server._schedule_save()
 	server._finish_save()
-	var saved = FileAccess.open(server.save_dir.path_join(tokens[1].sha256_text() + ".dat"), FileAccess.READ)
-	if not saved or saved.get_var(false).character.hp != 74:
+	var saved = server.storage.read_latest()
+	if saved.get("characters",{}).get(tokens[1].sha256_text(),{}).get("hp") != 74:
 		_error("Guardado automático de víctima")
 		return
-	saved.close()
 	# La salida debe prevalecer sobre una instantánea anterior aún en escritura.
 	victim.hp = 73.0
 	server._schedule_save()
@@ -285,12 +296,21 @@ func _exercise() -> void:
 	if server.serve(port) != OK:
 		_error("Reinicio del servidor")
 		return
-	server._game = Sim.new(0, 0)
+	_without_bots()
 	state = [{}, {}]
 	b.join_server("127.0.0.1", "Ben", tokens[1], port)
 	a.join_server("127.0.0.1", "Ana", tokens[0], port)
 	if not await _until(func(): return state[0].get("self", {}).get("mag") == 11 and state[0].self.med == 0 and state[0].self.water == first.water and state[1].get("self", {}).get("water") == second.water and state[1].get("self", {}).get("hp") == 74, "Identidad, salud y munición tras reinicio y reconexión"):
 		return
+	for frame in state:
+		var remaining = _matching(frame, ids)
+		if remaining.size()!=1 or remaining[0].item_id!=ids[1] or not _matching(frame,[water.item_id]).is_empty():
+			_error("El mapa recuperado duplicó o perdió un objeto")
+			return
+	if server._game._players[state[0].self.id].carried.get("rifle",[{}])[0].get("item_id") != ids[0]:
+		_error("Fusil equipado perdido al reiniciar")
+		return
+	print("PASS Reinicio conserva fusiles de suelo y equipado por ID")
 	if Vector2(state[1].self.x, state[1].self.y).distance_to(origin + direction) > 0.01:
 		_error("Posición tras reinicio")
 		return

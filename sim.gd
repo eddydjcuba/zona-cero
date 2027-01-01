@@ -712,7 +712,7 @@ func save_world() -> Dictionary:
 
 
 func _valid_gun(kind, gun) -> bool:
-	return gun is Dictionary and gun.get("mag") is int and gun.get("reserve") is int \
+	return gun is Dictionary and gun.size() == 2 and gun.get("mag") is int and gun.get("reserve") is int \
 		and gun.mag >= 0 and gun.mag <= weapons[kind].capacity \
 		and gun.reserve >= 0 and gun.reserve <= RESERVE_LIMIT
 
@@ -723,14 +723,36 @@ func _valid_item(it, timer: String, limit: float) -> bool:
 		and it.get(timer) is float and it[timer] > 0.0 and it[timer] <= limit + 0.001
 
 
+const MAX_CHARACTERS := 4096
+const MAX_REVISION := 2147483647
+
+
+func _hex_id(value, length: int) -> bool:
+	return value is String and value.length() == length and value.is_valid_hex_number() \
+		and value == value.to_lower() and not value.begins_with("-") and not value.begins_with("+")
+
+
+# La generación del punto ya debe haber avanzado al retirar un ejemplar estático.
+func _origin_ok(item_id: String, spawn_id: String, kind: String, points: Dictionary, generations: Dictionary) -> bool:
+	if spawn_id.is_empty():
+		return item_id.begins_with("extra-") and _hex_id(item_id.substr(6),32)
+	if not points.has(spawn_id) or points[spawn_id].type != kind:
+		return false
+	var suffix = item_id.get_slice(":",1)
+	if suffix.length() > 10 or not suffix.is_valid_int():
+		return false
+	var index = suffix.to_int()
+	return index >= 0 and index < generations[spawn_id] and item_id == "%s:%d" % [spawn_id,index]
+
+
 func _identity_ok(it, kind, used: Dictionary) -> bool:
-	if not it is Dictionary or it.get("def_id") != kind or not it.get("spawn_id") is String:
+	if not it is Dictionary or not it.get("def_id") is String or it.def_id != kind or not it.get("spawn_id") is String:
 		return false
 	var key = it.get("item_id")
 	var rev = it.get("rev",1)
-	if not rev is int or rev < 1 or rev >= 9223372036854775807:
+	if not rev is int or rev < 1 or rev >= MAX_REVISION:
 		return false
-	if not key is String or key.is_empty() or used.has(key):
+	if not key is String or key.is_empty() or key.length() > 96 or it.spawn_id.length() > 80 or used.has(key):
 		return false
 	used[key] = true
 	return true
@@ -739,17 +761,35 @@ func _identity_ok(it, kind, used: Dictionary) -> bool:
 var load_error := ""
 
 
+# Sin índice de fila. Solo dos copias indistinguibles comparten la misma firma.
+func _legacy_drop_id(drop: Dictionary, counts: Dictionary) -> String:
+	var gun = drop.get("gun",{})
+	var signature = var_to_bytes([drop.type, drop.x, drop.y, drop.expires,
+		drop.get("armor",0), gun.get("mag",0), gun.get("reserve",0)]).hex_encode()
+	var copy = counts.get(signature,0)
+	counts[signature] = copy + 1
+	return "extra-" + (signature + ":" + str(copy)).sha256_text().left(32)
+
+
 func load_world(data: Dictionary) -> bool:
+	return _read_world(data,false,{})
+
+
+func _read_world(data: Dictionary, native: bool, points: Dictionary) -> bool:
 	load_error = "Datos de mundo inválidos"
+	if not data.get("version") is int or (native and data.version != 2):
+		load_error = "Versión de mapa incompatible"
+		return false
 	if data.get("version") not in [1,2] or not data.get("depleted") is Array or not data.get("drops") is Array:
 		return false
 	if data.drops.size() > 4096 or data.depleted.size() > 4096:
 		return false
 	var legacy = data.version == 1
 	var generations = {} if legacy else data.get("generations")
-	if not generations is Dictionary:
+	if data.size() != (3 if legacy else 4) or not generations is Dictionary or generations.size() > world.loot.size():
 		return false
-	var points = {}
+	if data.depleted.size() > world.loot.size():
+		return false
 	var delays = {}
 	var rebuilt = []
 	var used = {}
@@ -762,10 +802,12 @@ func load_world(data: Dictionary) -> bool:
 		load_error = "Faltan generaciones de puntos"
 		return false
 	for key in generations:
-		if not points.has(key) or not generations[key] is int or generations[key] < 0 or generations[key] >= 9223372036854775807:
+		if not key is String or not points.has(key) or not generations[key] is int or generations[key] < 0 or generations[key] >= MAX_REVISION:
 			return false
 	for it in data.depleted:
 		if not it is Dictionary or not it.get("wait") is float or not (it.wait > 0 and it.wait <= REFILL_SECONDS + 0.001):
+			return false
+		if it.size() != (4 if legacy else 3) or not it.get("type") is String:
 			return false
 		var key = it.get("spawn_id")
 		if legacy:
@@ -777,30 +819,32 @@ func load_world(data: Dictionary) -> bool:
 				return false
 			key = matches[0].spawn_id
 			generations[key] = 1
-		if not points.has(key) or delays.has(key) or points[key].type != it.get("type"):
+		if not key is String or not points.has(key) or delays.has(key) or points[key].type != it.type:
 			return false
 		delays[key] = it.wait
-	for point in world.loot:
-		var row = _slot(point, generations.get(point.spawn_id,0), _clock + delays.get(point.spawn_id,0.0))
-		used[row.item_id] = true
-		rebuilt.append(row)
+	# La comprobación de cortes ya excluye las generaciones activas en _origin_ok.
+	# Solo reconstruir la lista de juego al cargar, nunca en cada confirmación.
+	if not native:
+		for point in world.loot:
+			var row = _slot(point, generations.get(point.spawn_id,0), _clock + delays.get(point.spawn_id,0.0))
+			rebuilt.append(row)
+	var counts = {}
 	for it in data.drops:
 		if not _valid_item(it,"expires",DROP_SECONDS) or it.type == "ammo" or not _free(_pos(it)):
 			return false
 		var drop = {"type":it.type,"x":it.x,"y":it.y,"ready":_clock,"expires":_clock + it.expires}
-		if legacy:
-			_identify(drop)
-		else:
+		var expected = 4 + int(it.type in ["armor","rifle","shotgun"])
+		if not legacy:
+			expected += 3 + int(it.has("rev"))
+			if native and not it.has("rev"):
+				return false
+		if it.size() != expected:
+			return false
+		if not legacy:
 			if not _identity_ok(it,it.type,used):
 				return false
-			if not it.spawn_id.is_empty():
-				if not points.has(it.spawn_id) or points[it.spawn_id].type != it.type:
-					return false
-				var index = it.item_id.get_slice(":",1).to_int()
-				if index < 0 or index >= generations[it.spawn_id] or it.item_id != "%s:%d" % [it.spawn_id,index]:
-					load_error = "Generación inválida de objeto soltado"
-					return false
-			elif not it.item_id.begins_with("extra-"):
+			if not _origin_ok(it.item_id,it.spawn_id,it.type,points,generations):
+				load_error = "Generación inválida de objeto soltado"
 				return false
 			drop.rev = it.get("rev",1)
 			for field in ["def_id","spawn_id","item_id"]:
@@ -813,8 +857,15 @@ func load_world(data: Dictionary) -> bool:
 			if not _valid_gun(it.type,it.get("gun")):
 				return false
 			drop.gun = {"mag":it.gun.mag,"reserve":it.gun.reserve}
-		rebuilt.append(drop)
-	_items = rebuilt
+		if legacy:
+			drop.item_id = _legacy_drop_id(it, counts)
+			drop.spawn_id = ""
+			drop.def_id = drop.type
+			drop.rev = 1
+		if not native:
+			rebuilt.append(drop)
+	if not native:
+		_items = rebuilt
 	load_error = ""
 	return true
 
@@ -844,7 +895,7 @@ func _valid_history(data: Dictionary) -> bool:
 	# Una ficha anterior a ZC-06 se incorpora sin aceptar reclamos anteriores.
 	if not data.has("life_id"):
 		return not data.has("last_op") and not data.has("operations")
-	if not data.life_id is String or data.life_id.length() != 32 or not data.life_id.is_valid_hex_number():
+	if not _hex_id(data.life_id,32):
 		return false
 	if not data.get("last_op") is int or data.last_op < 0:
 		return false
@@ -855,75 +906,155 @@ func _valid_history(data: Dictionary) -> bool:
 		var entry = data.operations[op]
 		if not op is int or op <= last or not entry is Dictionary:
 			return false
-		if not entry.get("request") is Dictionary or not _valid_request(entry.request):
+		if entry.size() != 2 or not entry.get("request") is Dictionary or not _valid_request(entry.request):
 			return false
 		if entry.request.op_id != op or entry.request.life_id != data.life_id:
 			return false
 		var result = entry.get("result")
-		if not result is Dictionary or result.get("op_id") != op or result.get("life_id") != data.life_id:
+		if not result is Dictionary or not result.get("op_id") is int or not result.get("life_id") is String:
 			return false
-		if not result.get("ok") is bool or not result.get("text") is String or result.size() != 4:
+		if result.op_id != op or result.life_id != data.life_id:
+			return false
+		if not result.get("ok") is bool or not result.get("text") is String or result.text.length() > 256 or result.size() != 4:
 			return false
 		last = op
 	return last == data.last_op
 
 
-func load_character(id: int, data: Dictionary) -> void:
-	var p = _players.get(id)
-	if not p or p.bot or not data.has_all(SAVE):
-		return
-	for field in SAVE:
-		var value = data[field]
-		if field == "primary":
-			if value != null and (not value is String or value not in ["rifle", "shotgun"]):
-				return
-		elif typeof(value) != typeof(p[field]) or (value is float and not is_finite(value)):
-			return
-	if data.has("stance") and data.stance not in ["standing", "crouched"]:
-		return
-	if data.weapon != "pistol" and data.weapon != data.primary:
-		return
-	for field in ["hp", "armor", "hunger", "thirst", "stamina"]:
+# Validación pura. No se crea un personaje ni se reconstruye navegación por ficha.
+func _valid_character(data: Dictionary, native: bool) -> bool:
+	if not data.has_all(SAVE):
+		return false
+	var extra := 0
+	for key in ["stance","carried","life_id","last_op","operations"]:
+		extra += int(data.has(key))
+	if data.size() != SAVE.size() + extra or (native and extra != 5):
+		return false
+	for field in ["x","y","angle","hp","hunger","thirst","stamina","time","reload","shield","cooldown","use_delay"]:
+		if not data[field] is float or not is_finite(data[field]):
+			return false
+	if not _free(_pos(data)) or absf(data.angle) > TAU + 0.001 or data.time < 0 or data.time > 315360000.0:
+		return false
+	if not data.alive is bool or not data.exhausted is bool or not data.armor is int:
+		return false
+	if not data.kills is int or data.kills < 0 or data.kills > 2147483647:
+		return false
+	for field in ["hp","armor","hunger","thirst","stamina"]:
 		if data[field] < 0 or data[field] > 100:
-			return
+			return false
 	if data.alive != (data.hp > 0):
-		return
-	var slots = ["pistol"]
-	if data.primary:
-		slots.append(data.primary)
-	if not data.guns.has_all(slots) or data.guns.size() != slots.size():
-		return
-	for w in slots:
-		var gun = data.guns[w]
-		if not _valid_gun(w,gun):
-			return
+		return false
+	if not data.get("stance","standing") is String or data.get("stance","standing") not in ["standing","crouched"]:
+		return false
+	if data.primary != null and (not data.primary is String or data.primary not in ["rifle","shotgun"]):
+		return false
+	if not data.weapon is String or (data.weapon != "pistol" and data.weapon != data.primary):
+		return false
+	if data.reload < 0 or data.reload > weapons[data.weapon].reload + 0.001 or data.shield < 0 or data.shield > 4.0:
+		return false
+	if data.cooldown < 0 or data.cooldown > 0.801 or data.use_delay < 0 or data.use_delay > 1.5:
+		return false
+	if not data.alive and (data.primary != null or data.armor or data.reload or data.shield):
+		return false
+	for kind in CONSUMABLES:
+		var amount = data[kind]
+		if not amount is int or amount < 0 or amount > Catalog.definition(kind).max_stack or (not data.alive and amount):
+			return false
+	if not data.guns is Dictionary or data.guns.size() != 1 + int(data.primary != null):
+		return false
+	if not _valid_gun("pistol",data.guns.get("pistol")):
+		return false
+	if data.primary != null and not _valid_gun(data.primary,data.guns.get(data.primary)):
+		return false
 	var carried = data.get("carried",{})
-	if not carried is Dictionary:
-		return
+	if not carried is Dictionary or carried.size() > 6:
+		return false
 	var used = {}
 	for kind in carried:
-		if kind not in ["med","food","water","rifle","shotgun","armor"] or not carried[kind] is Array:
-			return
-		var limit = data[kind] if kind in ["med","food","water"] else int(data.primary == kind or (kind == "armor" and data.armor > 0))
-		if carried[kind].size() > limit:
-			return
+		if not kind is String or kind not in ["med","food","water","rifle","shotgun","armor"] or not carried[kind] is Array:
+			return false
+		var limit = data[kind] if kind in CONSUMABLES else int(data.primary == kind or (kind == "armor" and data.armor > 0))
+		if carried[kind].is_empty() or carried[kind].size() > limit:
+			return false
 		for origin in carried[kind]:
 			if not _identity_ok(origin,kind,used):
-				return
-	if not _valid_history(data):
-		return
+				return false
+			if (native and not origin.has("rev")) or origin.size() != 3 + int(origin.has("rev")):
+				return false
+	return _valid_history(data)
+
+
+func load_character(id: int, data: Dictionary) -> bool:
+	var p = _players.get(id)
+	if not p or p.bot or not _valid_character(data,false):
+		load_error = "Ficha de personaje inválida"
+		return false
+	var carried = data.get("carried",{})
 	p.life_id = data.get("life_id",p.life_id)
 	p.last_op = data.get("last_op",0)
 	p.operations = data.get("operations",{}).duplicate(true)
 	p.carried = carried.duplicate(true)
-	var spawn_position = _pos(p)
+	for stack in p.carried.values():
+		for origin in stack:
+			origin.rev = origin.get("rev",1)
 	for field in SAVE:
 		p[field] = data[field]
-	p.stance = data.get("stance", "standing") if data.get("stance", "standing") in ["standing", "crouched"] else "standing"
+	p.stance = data.get("stance","standing")
 	p.guns = data.guns.duplicate(true)
-	if not _free(_pos(p)):
-		p.x = spawn_position.x
-		p.y = spawn_position.y
 	p.tap = false
 	p.intent = {}
 	p.action = ""
+	load_error = ""
+	return true
+
+
+# Usar sobre una instancia aislada. Un manifiesto solo se acepta en conjunto.
+func validate_cut(world_data: Dictionary, characters: Dictionary) -> bool:
+	if characters.size() > MAX_CHARACTERS:
+		load_error = "Demasiadas fichas en el corte"
+		return false
+	var points = {}
+	if not _read_world(world_data,true,points):
+		return false
+	var owners = {}
+	for drop in world_data.drops:
+		owners[drop.item_id] = {"life":"","rev":drop.rev}
+	var lives = {}
+	var claims = {}
+	for key in characters:
+		if not _hex_id(key,64) or not characters[key] is Dictionary or not _valid_character(characters[key],true):
+			load_error = "Ficha o identificador de personaje inválido"
+			return false
+		var data = characters[key]
+		if lives.has(data.life_id):
+			load_error = "Vida duplicada entre fichas"
+			return false
+		lives[data.life_id] = true
+		for stack in data.carried.values():
+			for item in stack:
+				if owners.has(item.item_id) or not _origin_ok(item.item_id,item.spawn_id,item.def_id,points,world_data.generations):
+					load_error = "Ejemplar repetido o de origen inválido"
+					return false
+				owners[item.item_id] = {"life":data.life_id,"rev":item.rev}
+		for entry in data.operations.values():
+			var request = entry.request
+			if not entry.result.ok or request.action != "loot":
+				continue
+			var item_id = request.item_id
+			var spawn_id = "" if item_id.begins_with("extra-") else item_id.get_slice(":",0)
+			var kind = points.get(spawn_id,{}).get("type","")
+			if not _origin_ok(item_id,spawn_id,kind,points,world_data.generations) or request.rev >= MAX_REVISION:
+				load_error = "Recogida confirmada sin origen válido"
+				return false
+			var claim = [item_id,request.rev]
+			if claims.has(claim):
+				load_error = "Recogida repetida de la misma revisión"
+				return false
+			claims[claim] = data.life_id
+	for claim in claims:
+		var owner = owners.get(claim[0])
+		if owner and (owner.rev < claim[1] or (owner.rev == claim[1] and owner.life != claims[claim])):
+			load_error = "La revisión actual contradice el historial"
+			return false
+	load_error = ""
+	return true

@@ -228,7 +228,10 @@ func _world_loot():
 	_ticks(h,150)
 	_check(h.save_world().depleted.is_empty(), "reposición tras reinicio")
 	_ticks(h,180)
-	_check(h.snapshot().loot == h.world.loot, "caducidad de último intercambio")
+	var ground = h.snapshot().loot
+	for row in ground:
+		row.erase("item_id")
+	_check(ground == h.world.loot, "caducidad de último intercambio")
 	scavenger.med = 0
 	scavenger.water = 0
 	scavenger.food = 0
@@ -240,8 +243,7 @@ func _world_loot():
 	var other = h._players[h.add("C")]
 	other.x = drops[0].x
 	other.y = drops[0].y
-	# Two shotguns at identical coordinates share the same label until ZC-06
-	# gives instances an ID. Isolate the dropped gun to verify its ammunition.
+	# Isolate the dropped gun to verify its ammunition independently of selection.
 	h._items=h._items.filter(func(item):return item.has("expires"))
 	h._loot(other)
 	_check(other.guns.shotgun == {"mag":0,"reserve":0}, "escopeta vacía sigue vacía")

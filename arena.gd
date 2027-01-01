@@ -329,12 +329,14 @@ const Pickup=preload("res://loot_selector.gd")
 var supply_walls:Array[AABB]=[]
 var supply_bounds={}
 
-func _supply(item):
+func _supply(item, rank=0, lift=0.0):
 	var node=Node3D.new()
 	add_child(node)
 	var at=Vector3(item.x,0,item.y)
 	var inside=surface_at(at)=="wood"
 	if inside:at.y=.13
+	node.set_meta("stack_rank",rank)
+	node.set_meta("lift",lift)
 	node.position=at
 	var art=ItemArt.item(item.type)
 	var mesh=load(art.ground_model).instantiate()
@@ -353,13 +355,15 @@ func _supply(item):
 	var box:AABB=supply_bounds[item.type]
 	var center=box.get_center()
 	mesh.position-=Vector3(center.x,box.position.y,center.z)
+	# Apoyar el modelo en el anterior sin mover el punto de interacción.
+	mesh.position.y += lift
 	var turn=posmod(hash(Vector3i(roundi(item.x*100),roundi(item.y*100),item.type.hash())),1000)/999.-.5
-	node.rotation.y=(.82 if item.type in ["rifle","shotgun"] else 0.)+turn*(.46 if inside else 1.14)
+	node.rotation.y=(.82 if item.type in ["rifle","shotgun"] else 0.)+turn*(.46 if inside else 1.14)+rank*0.26
 	var tint="f5d5b3" if item.type=="shotgun" else "eff6ff" if item.type=="rifle" else "ffffff"
 	for part in parts:part.material_override=materials.finish("salvage",tint)
 	var shadow=materials.shadow(node,Vector3.ZERO,box.size.x*1.44,box.size.z*1.44,.48 if inside else .57)
-	shadow.position.y=.005
-	var ptr=_box(node,Vector3(0,box.size.y+.26,0),Vector3(.105,.105,.032),"ffad54",true)
+	shadow.position.y=.005+lift
+	var ptr=_box(node,Vector3(0,box.size.y+lift+.26,0),Vector3(.105,.105,.032),"ffad54",true)
 	ptr.name="Acento"
 	ptr.visible=false
 	ptr.global_rotation_degrees=Vector3(-37,45,45)
@@ -375,18 +379,41 @@ func sync_items(state,me):
 			supply_walls.append(AABB(Vector3(obstacle.x,obstacle.y,0.)-extent*.5,extent))
 	var walls=supply_walls
 	var chosen=Pickup.choose(origin,state.loot,0.,walls) if me.get("alive",true) else {}
-	for i in state.loot:
-		if absf(i.x-me.x)>26 or absf(i.y-me.y)>26: continue
-		if not Catalog.is_ground(i.type):continue
-		if not Pickup._clear(origin,Vector2(i.x,i.y),walls):continue
-		var k=Vector3(i.x,i.y,Catalog.GROUND_ORDER.find(i.type))
-		if not supplies.has(k): supplies[k]=_supply(i)
-		supplies[k].get_node("Acento").visible=is_same(i,chosen)
-		kept[k]=true
+	var stacks={}
+	for item in state.loot:
+		var point=Vector2(item.x,item.y)
+		if not stacks.has(point): stacks[point]=[]
+		stacks[point].append(item)
+	for stack in stacks.values():
+		if stack.size()>1:
+			stack.sort_custom(func(a,b): return a.item_id>b.item_id)
+	for stack in stacks.values():
+		_sync_stack(stack,kept,origin,walls,chosen)
 	for k in supplies.keys():
 		if not kept.has(k):
 			supplies[k].queue_free()
 			supplies.erase(k)
+
+
+func _sync_stack(stack,kept,origin,walls,chosen):
+	var lift=0.0
+	for rank in stack.size():
+		var i=stack[rank]
+		if absf(i.x-origin.x)>26 or absf(i.y-origin.y)>26: continue
+		if not Catalog.is_ground(i.type):continue
+		if not Pickup._clear(origin,Vector2(i.x,i.y),walls):continue
+		var k=i.item_id
+		if supplies.has(k):
+			var at = supplies[k].position
+			if Vector2(at.x,at.z) != Vector2(i.x,i.y) or supplies[k].get_meta("stack_rank") != rank or supplies[k].get_meta("lift") != lift:
+				# Si se perdió el cuadro de retirada, recalcular apoyo y sombra.
+				supplies[k].visible = false
+				supplies[k].queue_free()
+				supplies.erase(k)
+		if not supplies.has(k): supplies[k]=_supply(i,rank,lift)
+		lift+=supply_bounds[i.type].size.y
+		supplies[k].get_node("Acento").visible=is_same(i,chosen)
+		kept[k]=true
 
 func tracer(e):
 	pending_fire.append(e)

@@ -26,4 +26,5 @@ static func _clear(origin:Vector2,point:Vector2,walls:Array[AABB])->bool:
 static func _before(left:Dictionary,right:Dictionary)->bool:
 	if left.x!=right.x:return left.x<right.x
 	if left.y!=right.y:return left.y<right.y
-	return String(left.type)<String(right.type)
+	if left.type!=right.type:return String(left.type)<String(right.type)
+	return left.get("item_id","")<right.get("item_id","")

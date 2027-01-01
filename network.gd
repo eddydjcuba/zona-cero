@@ -10,7 +10,7 @@ const TIMEOUT_MS := 8500
 const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn", "crouch"]
 enum { LEGACY_LOGIN = 1, CONTROL, FRAME, REJECT, LOGIN }
 # El tipo nuevo evita que un host antiguo trate la cabecera como identidad.
-const SESSION := "3|1|survival|arena|" # protocolo, catálogo, modo, mundo
+const SESSION := "4|1|survival|arena|" # protocolo, catálogo, modo, mundo
 const VISIBLE := ["id","name","bot","infected","x","y","angle","alive","weapon","reload","stance"]
 var save_dir := "user://jugadores"
 var _peer: ENetMultiplayerPeer
@@ -45,9 +45,23 @@ func serve(port: int = 27740) -> Error:
 	var world_path = save_dir.path_join("mapa.dat")
 	if FileAccess.file_exists(world_path):
 		var file = FileAccess.open(world_path,FileAccess.READ)
+		var data = file.get_var(false) if file else null
 		if file:
-			var data = file.get_var(false)
-			if data is Dictionary: _game.load_world(data)
+			file.close()
+		var valid = data is Dictionary and _game.load_world(data)
+		if valid and data.version == 1:
+			var backup = world_path + ".v1.bak"
+			if not FileAccess.file_exists(backup):
+				valid = DirAccess.copy_absolute(world_path, backup) == OK
+			var digest = FileAccess.get_sha256(world_path)
+			valid = valid and not digest.is_empty() and FileAccess.get_sha256(backup) == digest
+			if not valid:
+				_game.load_error = "La copia de seguridad no coincide con el mapa v1"
+		if not valid:
+			push_warning("Mapa no cargado. Se conserva el archivo. " + _game.load_error)
+			_game = null
+			leave()
+			return ERR_FILE_CORRUPT
 	_time = 0.0
 	_tick = 0
 	return OK

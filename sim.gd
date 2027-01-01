@@ -54,7 +54,7 @@ func _init(bot_count: int = 10, infected_count: int = 12):
 				if expanded.has_point(Vector2(x + 0.5, y + 0.5)):
 					_nav.set_point_solid(Vector2i(x,y))
 	for it in world.loot:
-		_items.append({"x":it.x, "y":it.y, "type":it.type, "ready":0.0})
+		_items.append(_slot(it, 0, 0.0))
 	for i in bot_count:
 		_add(NAMES[i % NAMES.size()], true, false)
 	for i in infected_count:
@@ -158,7 +158,7 @@ func _spawn(p, first: bool):
 		"weapon":"pistol", "primary":null, "guns":{"pistol":{"mag":12, "reserve":36}},
 		"reload":0.0, "cooldown":0.0, "use_delay":0.0, "exhausted":false,
 		"stance":"standing",
-		"intent":{}, "action":"", "tap":false, "target":0, "goal":point, "rethink":0.0,
+		"carried":{}, "intent":{}, "action":"", "tap":false, "target":0, "goal":point, "rethink":0.0,
 		"route":PackedVector2Array(), "next_shot":0.0, "alert":0.0, "patrol":0.0
 	}, true)
 	if p.bot and not p.infected and _rng.randf() < 0.5:
@@ -201,6 +201,38 @@ func _equip(p, kind):
 	p.reload = 0.0
 
 
+func _slot(point: Dictionary, generation: int, ready: float) -> Dictionary:
+	var row := point.duplicate()
+	row.generation = generation
+	row.ready = ready
+	row.item_id = "%s:%d" % [point.spawn_id, generation]
+	return row
+
+
+func _identify(it: Dictionary) -> void:
+	if not it.has("item_id"):
+		it.item_id = "extra-" + Crypto.new().generate_random_bytes(16).hex_encode()
+		it.spawn_id = ""
+		it.def_id = it.type
+
+
+func _remember(p, it):
+	_identify(it)
+	if it.type in ["armor", "rifle", "shotgun"] or not p.carried.has(it.type):
+		p.carried[it.type] = []
+	p.carried[it.type].append({"item_id":it.item_id,"spawn_id":it.spawn_id,"def_id":it.type})
+
+
+func _take_origin(p, kind):
+	var stack = p.carried.get(kind, [])
+	if stack.is_empty():
+		return {}
+	var origin = stack.pop_back()
+	if stack.is_empty():
+		p.carried.erase(kind)
+	return origin
+
+
 func _drop(p, kind: String, offset: Vector2):
 	var point = _pos(p) + offset
 	if not _free(point):
@@ -210,6 +242,8 @@ func _drop(p, kind: String, offset: Vector2):
 		it.armor = p.armor
 	elif kind in ["rifle","shotgun"]:
 		it.gun = p.guns[kind].duplicate()
+	it.merge(_take_origin(p,kind))
+	_identify(it)
 	_items.append(it)
 
 
@@ -228,6 +262,7 @@ func _loot(p):
 				_message(p, "Tu chaleco está en igual o mejor estado")
 				return
 			p.armor = chosen.get("armor",100)
+			_remember(p, chosen)
 		"rifle", "shotgun":
 			if p.primary == kind:
 				# A duplicate dropped weapon only contributes its remaining rounds.
@@ -241,6 +276,7 @@ func _loot(p):
 					_drop(p, p.primary, Vector2(-0.7,0))
 					p.guns.erase(p.primary)
 				_equip(p, kind)
+				_remember(p, chosen)
 				if chosen.has("gun"):
 					p.guns[kind] = chosen.gun.duplicate()
 		_:
@@ -248,10 +284,16 @@ func _loot(p):
 				_message(p, "Inventario lleno")
 				return
 			p[kind] += 1
+			_remember(p, chosen)
 	if chosen.has("expires"):
 		_items.erase(chosen)
 	else:
 		chosen.ready = _clock + REFILL_SECONDS
+		if chosen.has("generation"):
+			chosen.generation += 1
+			chosen.item_id = "%s:%d" % [chosen.spawn_id, chosen.generation]
+		else:
+			chosen.erase("item_id")
 	_message(p, "+ " + LABELS[kind])
 
 
@@ -289,6 +331,7 @@ func _perform(p, action):
 				var amount = minf(CONSUMABLES[action][1], 100 - p[stat])
 				p[stat] += amount
 				p[action] -= 1
+				_take_origin(p,action)
 				p.use_delay = 1.5
 				_emit("use", {"id":p.id, "action":action})
 				_message(p, LABELS[action] + " +" + str(roundi(amount)))
@@ -324,11 +367,14 @@ func _die(p, killer = null):
 			_drop(p, kind, Vector2(0,0.63 if count else -0.63))
 			count += 1
 		p[kind] = 0
+	p.carried.clear()
 
 
 func _damage(victim, attacker, power: int):
 	var blocked = mini(victim.armor, floori(power * 0.55))
 	victim.armor -= blocked
+	if victim.armor == 0:
+		victim.carried.erase("armor")
 	victim.hp -= power - blocked
 	if victim.hp <= 0:
 		_die(victim, attacker)
@@ -526,13 +572,16 @@ func snapshot() -> Dictionary:
 		state.players.append(row)
 	for it in _items:
 		if it.ready <= _clock:
-			state.loot.append({"x":it.x, "y":it.y, "type":it.type})
+			_identify(it)
+			state.loot.append({"x":it.x, "y":it.y, "type":it.type, "def_id":it.def_id,
+				"spawn_id":it.spawn_id, "item_id":it.item_id})
 	return state
 
 
 # Store seconds remaining, independent of the previous process clock. Static loot
 # is rebuilt from the current map. Only spent slots and genuine drops need disk.
 func save_world() -> Dictionary:
+	var generations = {}
 	var depleted = []
 	var drops = []
 	for it in _items:
@@ -541,9 +590,11 @@ func save_world() -> Dictionary:
 			copy.erase("ready")
 			copy.expires -= _clock
 			drops.append(copy)
-		elif it.ready > _clock:
-			depleted.append({"x":it.x,"y":it.y,"type":it.type,"wait":it.ready - _clock})
-	return {"version":1,"depleted":depleted,"drops":drops}
+		elif it.has("generation"):
+			generations[it.spawn_id] = it.generation
+			if it.ready > _clock:
+				depleted.append({"spawn_id":it.spawn_id,"type":it.type,"wait":it.ready - _clock})
+	return {"version":2,"generations":generations,"depleted":depleted,"drops":drops}
 
 
 func _valid_gun(kind, gun) -> bool:
@@ -558,36 +609,96 @@ func _valid_item(it, timer: String, limit: float) -> bool:
 		and it.get(timer) is float and it[timer] > 0.0 and it[timer] <= limit + 0.001
 
 
-func load_world(data: Dictionary) -> void:
-	if data.get("version") != 1 or not data.get("depleted") is Array or not data.get("drops") is Array:
-		return
+func _identity_ok(it, kind, used: Dictionary) -> bool:
+	if not it is Dictionary or it.get("def_id") != kind or not it.get("spawn_id") is String:
+		return false
+	var key = it.get("item_id")
+	if not key is String or key.is_empty() or used.has(key):
+		return false
+	used[key] = true
+	return true
+
+
+var load_error := ""
+
+
+func load_world(data: Dictionary) -> bool:
+	load_error = "Datos de mundo inválidos"
+	if data.get("version") not in [1,2] or not data.get("depleted") is Array or not data.get("drops") is Array:
+		return false
 	if data.drops.size() > 4096 or data.depleted.size() > 4096:
-		return
-	var rebuilt = []
+		return false
+	var legacy = data.version == 1
+	var generations = {} if legacy else data.get("generations")
+	if not generations is Dictionary:
+		return false
+	var points = {}
 	var delays = {}
+	var rebuilt = []
+	var used = {}
+	for point in world.loot:
+		if points.has(point.spawn_id):
+			load_error = "spawn_id repetido: " + point.spawn_id
+			return false
+		points[point.spawn_id] = point
+	if not legacy and not generations.has_all(points.keys()):
+		load_error = "Faltan generaciones de puntos"
+		return false
+	for key in generations:
+		if not points.has(key) or not generations[key] is int or generations[key] < 0 or generations[key] >= 9223372036854775807:
+			return false
 	for it in data.depleted:
-		if not _valid_item(it,"wait",REFILL_SECONDS):
-			return
-		delays[[_pos(it),it.type]] = it.wait
-	for it in world.loot:
-		var wait_time = delays.get([_pos(it),it.type],0.0)
-		rebuilt.append({"x":it.x,"y":it.y,"type":it.type,"ready":_clock + wait_time})
+		if not it is Dictionary or not it.get("wait") is float or not (it.wait > 0 and it.wait <= REFILL_SECONDS + 0.001):
+			return false
+		var key = it.get("spawn_id")
+		if legacy:
+			if not _valid_item(it,"wait",REFILL_SECONDS):
+				return false
+			var matches = world.loot.filter(func(point): return point.type == it.type and _pos(point) == _pos(it))
+			if matches.size() != 1:
+				load_error = "Origen v1 ambiguo o ausente: %s %s" % [it.type, _pos(it)]
+				return false
+			key = matches[0].spawn_id
+			generations[key] = 1
+		if not points.has(key) or delays.has(key) or points[key].type != it.get("type"):
+			return false
+		delays[key] = it.wait
+	for point in world.loot:
+		var row = _slot(point, generations.get(point.spawn_id,0), _clock + delays.get(point.spawn_id,0.0))
+		used[row.item_id] = true
+		rebuilt.append(row)
 	for it in data.drops:
-		if not _valid_item(it,"expires",DROP_SECONDS) or it.type == "ammo":
-			return
-		if not _free(_pos(it)):
-			continue
+		if not _valid_item(it,"expires",DROP_SECONDS) or it.type == "ammo" or not _free(_pos(it)):
+			return false
 		var drop = {"type":it.type,"x":it.x,"y":it.y,"ready":_clock,"expires":_clock + it.expires}
+		if legacy:
+			_identify(drop)
+		else:
+			if not _identity_ok(it,it.type,used):
+				return false
+			if not it.spawn_id.is_empty():
+				if not points.has(it.spawn_id) or points[it.spawn_id].type != it.type:
+					return false
+				var index = it.item_id.get_slice(":",1).to_int()
+				if index < 0 or index >= generations[it.spawn_id] or it.item_id != "%s:%d" % [it.spawn_id,index]:
+					load_error = "Generación inválida de objeto soltado"
+					return false
+			elif not it.item_id.begins_with("extra-"):
+				return false
+			for field in ["def_id","spawn_id","item_id"]:
+				drop[field] = it[field]
 		if it.type == "armor":
 			if not it.get("armor") is int or it.armor <= 0 or it.armor > 100:
-				return
+				return false
 			drop.armor = it.armor
 		elif it.type in ["rifle","shotgun"]:
 			if not _valid_gun(it.type,it.get("gun")):
-				return
+				return false
 			drop.gun = {"mag":it.gun.mag,"reserve":it.gun.reserve}
 		rebuilt.append(drop)
 	_items = rebuilt
+	load_error = ""
+	return true
 
 
 # Server-owned saves. Reconnecting must not reset cooldowns, add protection,
@@ -604,6 +715,7 @@ func save_character(id: int) -> Dictionary:
 		for field in SAVE:
 			data[field] = p[field]
 		data.stance = p.stance
+		data.carried = p.carried
 	return data.duplicate(true)
 
 
@@ -636,6 +748,20 @@ func load_character(id: int, data: Dictionary) -> void:
 		var gun = data.guns[w]
 		if not _valid_gun(w,gun):
 			return
+	var carried = data.get("carried",{})
+	if not carried is Dictionary:
+		return
+	var used = {}
+	for kind in carried:
+		if kind not in ["med","food","water","rifle","shotgun","armor"] or not carried[kind] is Array:
+			return
+		var limit = data[kind] if kind in ["med","food","water"] else int(data.primary == kind or (kind == "armor" and data.armor > 0))
+		if carried[kind].size() > limit:
+			return
+		for origin in carried[kind]:
+			if not _identity_ok(origin,kind,used):
+				return
+	p.carried = carried.duplicate(true)
 	var spawn_position = _pos(p)
 	for field in SAVE:
 		p[field] = data[field]

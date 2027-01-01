@@ -10,12 +10,13 @@ const TIMEOUT_MS := 8500
 const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn", "crouch"]
 enum { LEGACY_LOGIN = 1, CONTROL, FRAME, REJECT, LOGIN }
 # El tipo nuevo evita que un host antiguo trate la cabecera como identidad.
-const SESSION := "2|1|survival|arena|" # protocolo, catálogo, modo, mundo
+const SESSION := "3|1|survival|arena|" # protocolo, catálogo, modo, mundo
 const VISIBLE := ["id","name","bot","infected","x","y","angle","alive","weapon","reload","stance"]
 var save_dir := "user://jugadores"
 var _peer: ENetMultiplayerPeer
 var _game
 var _users := {}
+var _autosave := Thread.new()
 var _pending := {}
 var _time := 0.0
 var _tick := 0
@@ -79,6 +80,7 @@ func _connected(peer_id: int) -> void:
 func _departed(peer_id: int) -> void:
 	_pending.erase(peer_id)
 	if _users.has(peer_id):
+		_finish_save()
 		var user: Dictionary = _users[peer_id]
 		_save(user)
 		_store(save_dir.path_join("mapa.dat"), _game.save_world())
@@ -86,7 +88,30 @@ func _departed(peer_id: int) -> void:
 		_users.erase(peer_id)
 
 
+func _finish_save() -> void:
+	if _autosave.is_started():
+		_autosave.wait_to_finish()
+
+
+func _schedule_save() -> void:
+	# El hilo solo consume copias. Una salida o guardado manual debe escribir después.
+	_finish_save()
+	var batch := {}
+	batch[save_dir.path_join("mapa.dat")] = _game.save_world().duplicate(true)
+	for user in _users.values():
+		var path := save_dir.path_join(user.key + ".dat")
+		batch[path] = {"v":1, "character":_game.save_character(user.id).duplicate(true)}
+	if _autosave.start(_write_batch.bind(batch)) != OK:
+		_write_batch(batch)
+
+
+func _write_batch(batch: Dictionary) -> void:
+	for path in batch:
+		_store(path, batch[path])
+
+
 func flush() -> void:
+	_finish_save()
 	if _game:
 		_store(save_dir.path_join("mapa.dat"), _game.save_world())
 		for user in _users.values():
@@ -241,14 +266,19 @@ func _advance() -> void:
 			user.input = {}
 	_game.step(STEP)
 	if _tick % 240 == 0:
-		flush()
+		_schedule_save()
 	if _tick % 2 or _users.is_empty():
 		return
 	var state: Dictionary = _game.snapshot()
 	var common := _public_view(state)
+	# Un bloque público por paso. La extensión personal viaja en el mismo cuadro.
+	var shared := _pack(common)
+	var owners := {}
+	for player in state.players:
+		owners[player.id] = player
 	for peer in _users:
 		var owner: int = _users[peer].id
-		_send_frame(peer, owner, _personal_view(state, common, owner))
+		_send_frame(peer, owner, shared, _pack(_personal_view(state, owners[owner])))
 
 
 func _public_view(state: Dictionary) -> Dictionary:
@@ -260,41 +290,61 @@ func _public_view(state: Dictionary) -> Dictionary:
 		common.players.append(row)
 		if not p.bot:
 			common.roster.append({"id":p.id, "name":p.name, "alive":p.alive, "kills":p.kills})
+	common.events = []
+	for event in state.events:
+		match event.type:
+			"shot":
+				var shot: Dictionary = event.duplicate()
+				shot.hit = true if event.hit != null else null
+				common.events.append(shot)
+			"use", "kill":
+				common.events.append(event)
 	return common
 
 
-func _personal_view(state: Dictionary, common: Dictionary, owner: int) -> Dictionary:
-	var view := common.duplicate()
-	view.players = common.players.duplicate()
-	for i in state.players.size():
-		if state.players[i].id == owner:
-			view.players[i] = state.players[i]
-			break
-	view.events = []
+func _personal_view(state: Dictionary, player: Dictionary) -> Dictionary:
+	var owner: int = player.id
+	var view := {"player":player, "messages":[], "hits":{}}
 	for event in state.events:
-		match event.type:
-			"message":
-				if event.id == owner:
-					view.events.append(event)
-			"shot":
-				var shot: Dictionary = event.duplicate()
-				if shot.id != owner:
-					shot.hit = true if event.hit != null else null
-				view.events.append(shot)
-			"use", "kill":
-				view.events.append(event)
+		if event.get("id") != owner:
+			continue
+		if event.type == "message":
+			view.messages.append(event)
+		elif event.type == "shot" and event.hit != null:
+			view.hits[event.seq] = event.hit
 	return view
 
 
-func _send_frame(peer: int, owner: int, view: Dictionary) -> void:
+func _pack(view: Dictionary) -> PackedByteArray:
 	var raw := var_to_bytes(view)
-	var compressed = raw.compress(FileAccess.COMPRESSION_ZSTD)
+	var block := PackedByteArray()
+	block.resize(4)
+	block.encode_u32(0, raw.size())
+	block.append_array(raw.compress(FileAccess.COMPRESSION_ZSTD))
+	return block
+
+
+func _unpack(block: PackedByteArray) -> Dictionary:
+	if block.size() <= 4:
+		return {}
+	var length := block.decode_u32(0)
+	if length < 1 or length > 1048576:
+		return {}
+	var raw := block.slice(4).decompress(length, FileAccess.COMPRESSION_ZSTD)
+	if raw.size() != length:
+		return {}
+	var value: Variant = bytes_to_var(raw)
+	return value if value is Dictionary else {}
+
+
+func _send_frame(peer: int, owner: int, shared: PackedByteArray, personal: PackedByteArray) -> void:
+	var compressed := shared + personal
 	var total = ceili(float(compressed.size()) / CHUNK)
 	for part in total:
 		var packet := PackedByteArray([FRAME])
 		packet.resize(15)
 		packet.encode_u32(1, _tick)
-		packet.encode_u32(5, raw.size())
+		packet.encode_u32(5, shared.size())
 		packet[13] = part
 		packet[14] = total
 		packet.append_array(compressed.slice(part*CHUNK,(part+1)*CHUNK))
@@ -323,11 +373,25 @@ func _read_frame(data: PackedByteArray) -> void:
 	_parts.append_array(data.slice(15))
 	_next_part+=1
 	if _next_part < data[14]:return
-	var raw := _parts.decompress(size, FileAccess.COMPRESSION_ZSTD)
-	if raw.size() != size:
+	if size >= _parts.size():
 		return
-	var state: Variant = bytes_to_var(raw)
-	if state is Dictionary and state.get("players") is Array and state.get("loot") is Array and state.get("events") is Array:
-		_last_frame = tick
-		_deadline = Time.get_ticks_msec() + TIMEOUT_MS
-		received.emit(state, data.decode_u32(9))
+	var state := _unpack(_parts.slice(0, size))
+	var personal := _unpack(_parts.slice(size))
+	var owner := data.decode_u32(9)
+	if not (state.get("players") is Array and state.get("loot") is Array and state.get("roster") is Array):
+		return
+	if not (state.get("events") is Array and personal.get("messages") is Array and personal.get("hits") is Dictionary and personal.get("player") is Dictionary and personal.player.get("id") == owner):
+		return
+	for i in state.players.size():
+		if state.players[i].id == owner:
+			state.players[i] = personal.player
+			for event in state.events:
+				if event.type == "shot" and personal.hits.has(event.seq):
+					event.hit = personal.hits[event.seq]
+			if not personal.messages.is_empty():
+				state.events.append_array(personal.messages)
+				state.events.sort_custom(func(a, b): return a.seq < b.seq)
+			_last_frame = tick
+			_deadline = Time.get_ticks_msec() + TIMEOUT_MS
+			received.emit(state, owner)
+			return

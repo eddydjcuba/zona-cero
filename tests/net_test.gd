@@ -37,9 +37,13 @@ func _loss_test() -> void:
 	var writer := Capture.new()
 	var reader := Net.new()
 	reader.received.connect(func(_s, _id): delivered += 1)
-	var snapshot = Sim.new().snapshot()
+	var game = Sim.new()
+	var owner = game.add("Test")
+	var snapshot = game.snapshot()
+	var shared = writer._pack(writer._public_view(snapshot))
+	var personal = writer._pack(writer._personal_view(snapshot, game.snapshot().players.back()))
 	writer._tick = 2
-	writer._send_frame(1, 1, snapshot)
+	writer._send_frame(1, owner, shared, personal)
 	if writer.packets.size() < 2:
 		_error("La muestra debe ocupar varios fragmentos")
 	else:
@@ -50,7 +54,7 @@ func _loss_test() -> void:
 			_error("Se aceptó un cuadro incompleto")
 		writer.packets.clear()
 		writer._tick = 4
-		writer._send_frame(1, 1, snapshot)
+		writer._send_frame(1, owner, shared, personal)
 		for packet in writer.packets:
 			reader._read_frame(packet)
 		if delivered != 1 or reader._last_frame != 4:
@@ -240,7 +244,17 @@ func _exercise() -> void:
 	if shooter.hp != 100 or Vector2(shooter.x, shooter.y).distance_to(origin) > 0.01:
 		_error("Autoridad del servidor")
 		return
-	server.flush()
+	server._schedule_save()
+	server._finish_save()
+	var saved = FileAccess.open(server.save_dir.path_join(tokens[1].sha256_text() + ".dat"), FileAccess.READ)
+	if not saved or saved.get_var(false).character.hp != 74:
+		_error("Guardado automático de víctima")
+		return
+	saved.close()
+	# La salida debe prevalecer sobre una instantánea anterior aún en escritura.
+	victim.hp = 73.0
+	server._schedule_save()
+	victim.hp = 74.0
 	b.leave()
 	if not await _until(func(): return server._users.size() == 1 and state[0].players.size() == 1, "Salida del segundo cliente"):
 		return
@@ -259,6 +273,13 @@ func _exercise() -> void:
 		return
 	if Vector2(state[1].self.x, state[1].self.y).distance_to(origin + direction) > 0.01:
 		_error("Posición tras reinicio")
+		return
+	var again = server._game._players[state[0].self.id]
+	again.use_delay = 0.0
+	again.hp = 95.0
+	again.med = 1
+	a.send_input({"action":"med"})
+	if not await _until(func(): return again.med == 0 and state[0].self.hp == 100 and state[1].events.any(func(e): return e.type == "use" and e.action == "med" and e.id == again.id), "Cura privada tras reinicio"):
 		return
 	for i in 3:
 		await create_timer(0.35).timeout

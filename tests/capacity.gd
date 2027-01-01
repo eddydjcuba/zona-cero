@@ -18,7 +18,10 @@ class Meter extends Network:
 		super()
 		if _tick % 2 or _users.size() != 16:
 			return
-		samples[0].append(Time.get_ticks_usec()-started)
+		var elapsed = Time.get_ticks_usec()-started
+		samples[0].append(elapsed)
+		if _tick % 240 == 0 or elapsed > 15000:
+			print("tick ",_tick," us ",elapsed)
 		var state = _game.snapshot()
 		var old = var_to_bytes(state).compress(FileAccess.COMPRESSION_ZSTD).size()
 		var previous = ceili(float(old)/CHUNK)*16
@@ -65,7 +68,7 @@ func _test():
 		if c.join_server("127.0.0.1","Jugador %d"%i,str(i).sha256_text(),port)!=OK:
 			failures.append("Conexión %d"%i)
 	var started=Time.get_ticks_msec()
-	while Time.get_ticks_msec()-started<3500:
+	while Time.get_ticks_msec()-started<10500:
 		await create_timer(.07).timeout
 		for i in clients.size():
 			clients[i].send_input({"dx":cos(i),"dy":sin(i),"angle":i*.3,"fire":true})

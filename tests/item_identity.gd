@@ -77,7 +77,11 @@ func _initialize():
 	var original = FileAccess.get_sha256(path)
 	check(net.serve(randi_range(35000,46000)) == OK,"Abrir copia v1")
 	net.leave()
-	check(FileAccess.get_sha256(path+".v1.bak") == original and FileAccess.open(path,FileAccess.READ).get_var().version == 2,"Respaldo íntegro y escritura v2")
+	check(FileAccess.get_sha256(path+".v1.bak") == original and FileAccess.get_sha256(path)==original and net.storage.read_latest().world.version == 2,"Respaldo íntegro y escritura v2")
+	# Simular otra migración desde cero sin cambiar el respaldo original.
+	for name in DirAccess.get_files_at(net.save_dir):
+		if name.begins_with("zc-"):
+			DirAccess.remove_absolute(net.save_dir.path_join(name))
 	file = FileAccess.open(path,FileAccess.WRITE)
 	v1.depleted[0].wait = 11.0
 	file.store_var(v1)

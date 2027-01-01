@@ -13,10 +13,15 @@ var _waiting := {}
 var _orders := []
 
 const Sim = preload("res://sim.gd")
+const SaveStore = preload("res://save_store.gd")
+var storage = SaveStore.new()
+var _characters := {}
+var storage_failed := false
+var _halt_until := 0
 const STEP := 1.0 / 30.0
 const TIMEOUT_MS := 8500
 const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn", "crouch"]
-enum { LEGACY_LOGIN = 1, CONTROL, FRAME, REJECT, LOGIN, ORDER, RESULT }
+enum { LEGACY_LOGIN = 1, CONTROL, FRAME, REJECT, LOGIN, ORDER, RESULT, UNAVAILABLE }
 # El tipo nuevo evita que un host antiguo trate la cabecera como identidad.
 const SESSION := "5|1|survival|arena|" # protocolo, catálogo, modo, mundo
 const VISIBLE := ["id","name","bot","infected","x","y","angle","alive","weapon","reload","stance"]
@@ -25,6 +30,8 @@ var _peer: ENetMultiplayerPeer
 var _game
 var _users := {}
 var _autosave := Thread.new()
+var _outbox := []
+var _frame_due := false
 var _pending := {}
 var _time := 0.0
 var _tick := 0
@@ -50,26 +57,16 @@ func serve(port: int = 27740) -> Error:
 	_peer.peer_connected.connect(_connected)
 	_peer.peer_disconnected.connect(_departed)
 	_game = Sim.new()
-	var world_path = save_dir.path_join("mapa.dat")
-	if FileAccess.file_exists(world_path):
-		var file = FileAccess.open(world_path,FileAccess.READ)
-		var data = file.get_var(false) if file else null
-		if file:
-			file.close()
-		var valid = data is Dictionary and _game.load_world(data)
-		if valid and data.version == 1:
-			var backup = world_path + ".v1.bak"
-			if not FileAccess.file_exists(backup):
-				valid = DirAccess.copy_absolute(world_path, backup) == OK
-			var digest = FileAccess.get_sha256(world_path)
-			valid = valid and not digest.is_empty() and FileAccess.get_sha256(backup) == digest
-			if not valid:
-				_game.load_error = "La copia de seguridad no coincide con el mapa v1"
-		if not valid:
-			push_warning("Mapa no cargado. Se conserva el archivo. " + _game.load_error)
-			_game = null
-			leave()
-			return ERR_FILE_CORRUPT
+	storage_failed = false
+	_characters.clear()
+	var cut: Dictionary = storage.open(save_dir)
+	if not storage.error.is_empty() or (not cut.is_empty() and not _game.load_world(cut.world)):
+		push_warning("Mapa no cargado. " + storage.error + " " + _game.load_error)
+		_game = null
+		leave()
+		return ERR_FILE_CORRUPT
+	if not cut.is_empty():
+		_characters = cut.characters
 	_time = 0.0
 	_tick = 0
 	return OK
@@ -103,42 +100,73 @@ func _departed(peer_id: int) -> void:
 	_pending.erase(peer_id)
 	_orders = _orders.filter(func(order): return order.peer != peer_id)
 	if _users.has(peer_id):
-		_finish_save()
 		var user: Dictionary = _users[peer_id]
-		_save(user)
-		_store(save_dir.path_join("mapa.dat"), _game.save_world())
-		_game.remove(user.id)
 		_users.erase(peer_id)
+		_characters[user.key] = _game.save_character(user.id)
+		_game.remove(user.id)
+		if not storage_failed:
+			flush()
 
 
-func _finish_save() -> void:
-	if _autosave.is_started():
-		_autosave.wait_to_finish()
+func _halt() -> void:
+	if storage_failed:
+		return
+	storage_failed = true
+	_halt_until = Time.get_ticks_msec()+1500
+	_orders.clear()
+	var reason := "Servidor detenido por fallo de guardado. " + str(storage.error)
+	push_warning(reason)
+	for peer in _users:
+		_send(peer,PackedByteArray([UNAVAILABLE]),true)
+	failed.emit(reason)
 
 
-func _schedule_save() -> void:
-	# El hilo solo consume copias. Una salida o guardado manual debe escribir después.
-	_finish_save()
-	var batch := {}
-	batch[save_dir.path_join("mapa.dat")] = _game.save_world().duplicate(true)
+func _finish_save() -> bool:
+	if _autosave.is_started() and not _autosave.wait_to_finish():
+		_halt()
+	if storage_failed:
+		_outbox.clear()
+		_frame_due = false
+		return false
+	for reply in _outbox:
+		if _users.has(reply[0]):
+			_send(reply[0],PackedByteArray([RESULT]) + var_to_bytes(reply[1]),true)
+	_outbox.clear()
+	if _frame_due:
+		_frame_due = false
+		_broadcast()
+	return true
+
+
+func _capture() -> Dictionary:
+	# Las fichas desconectadas siguen formando parte del mismo corte.
 	for user in _users.values():
-		var path := save_dir.path_join(user.key + ".dat")
-		batch[path] = {"v":1, "character":_game.save_character(user.id).duplicate(true)}
-	if _autosave.start(_write_batch.bind(batch)) != OK:
-		_write_batch(batch)
+		_characters[user.key] = _game.save_character(user.id)
+	# save_character produce copias profundas. Nunca se modifica una ficha en
+	# uso por el hilo, se reemplaza completa en la próxima captura.
+	return {"world":_game.save_world(),"characters":_characters.duplicate()}
 
 
-func _write_batch(batch: Dictionary) -> void:
-	for path in batch:
-		_store(path, batch[path])
+func _schedule_save(replies: Array = []) -> void:
+	if not _finish_save():
+		return
+	_outbox = replies
+	var batch := _capture()
+	if _autosave.start(storage.commit.bind(batch.world,batch.characters))!=OK:
+		if not storage.commit(batch.world,batch.characters):
+			_halt()
+		_finish_save()
 
 
-func flush() -> void:
-	_finish_save()
+func flush() -> bool:
+	if not _finish_save():
+		return false
 	if _game:
-		_store(save_dir.path_join("mapa.dat"), _game.save_world())
-		for user in _users.values():
-			_save(user)
+		var cut := _capture()
+		if not storage.commit(cut.world,cut.characters):
+			_halt()
+			return false
+	return true
 
 
 func leave() -> void:
@@ -170,6 +198,12 @@ func _physics_process(delta: float) -> void:
 	if not _peer:
 		return
 	_peer.poll()
+	if _game and _autosave.is_started() and not _autosave.is_alive():
+		_finish_save()
+	if _game and storage_failed:
+		if Time.get_ticks_msec() >= _halt_until:
+			leave()
+		return
 	if _game:
 		for id in _pending.keys():
 			if Time.get_ticks_msec() > absi(_pending[id]):
@@ -202,7 +236,7 @@ func _physics_process(delta: float) -> void:
 				pending.retry = Time.get_ticks_msec() + RETRY_MS
 	if _game:
 		_time += delta
-		while _time >= STEP:
+		while _time >= STEP and not storage_failed:
 			_time -= STEP
 			_advance()
 
@@ -309,40 +343,31 @@ func _register(sender: int, packet: PackedByteArray) -> void:
 			_send(sender, PackedByteArray([REJECT]), true)
 			_pending[sender] = -(Time.get_ticks_msec() + 2000)
 			return
+	if not _characters.has(key) and _characters.size()>=Sim.MAX_CHARACTERS:
+		_send(sender,PackedByteArray([REJECT,2]),true)
+		_pending[sender] = -(Time.get_ticks_msec()+2000)
+		return
 	var nickname := packet.slice(start + 32).get_string_from_utf8().strip_escapes().strip_edges().left(18)
 	var id: int = _game.add("Superviviente" if nickname.is_empty() else nickname)
-	var path := save_dir.path_join(key + ".dat")
-	if FileAccess.file_exists(path):
-		var file := FileAccess.open(path, FileAccess.READ)
-		if file:
-			var saved: Variant = file.get_var(false)
-			if saved is Dictionary and saved.get("v") == 1 and saved.get("character") is Dictionary:
-				_game.load_character(id, saved.character)
+	if _characters.has(key) and not _game.load_character(id,_characters[key]):
+		_game.remove(id)
+		storage.error = "No se pudo restaurar el personaje."
+		_send(sender,PackedByteArray([UNAVAILABLE]),true)
+		_halt()
+		return
+	# Reservar en memoria antes de admitir otro login en el mismo paso.
+	if not _characters.has(key):
+		_characters[key] = _game.save_character(id)
 	_pending.erase(sender)
 	_users[sender] = {"id": id, "key": key, "input": {}, "queued":0}
 
 
-func _save(user: Dictionary) -> void:
-	var path := save_dir.path_join(user.key + ".dat")
-	_store(path, {"v": 1, "character": _game.save_character(user.id)})
-
-
-func _store(path: String, data: Dictionary) -> void:
-	# Publicar solo la versión completa en disco si se interrumpe una escritura.
-	var temp := path + ".tmp"
-	var file := FileAccess.open(temp, FileAccess.WRITE)
-	if not file:
-		push_error("No se puede guardar el personaje.")
-		return
-	file.store_var(data, false)
-	file.flush()
-	var ok := file.get_error() == OK
-	file.close()
-	if not ok or DirAccess.rename_absolute(temp, path) != OK:
-		push_error("No se pudo actualizar el personaje.")
-
-
 func _advance() -> void:
+	if storage_failed:
+		return
+	if _autosave.is_started() and not _autosave.is_alive():
+		if not _finish_save():
+			return
 	_tick += 1
 	for user in _users.values():
 		if not user.input.is_empty():
@@ -350,15 +375,30 @@ func _advance() -> void:
 			user.input = {}
 	_game.step(STEP)
 	# Movimiento, caducidad y daño letal prevalecen sobre la recogida del mismo paso.
-	for order in _orders:
-		var user: Dictionary = _users[order.peer]
-		user.queued -= 1
-		var result: Dictionary = _game.operation(user.id,order.request)
-		_send(order.peer,PackedByteArray([RESULT]) + var_to_bytes(result),true)
-	_orders.clear()
-	if _tick % 240 == 0:
-		_schedule_save()
+	# No bloquear el paso de simulación por una escritura lenta. En ese caso
+	# se conserva la cola ordenada y se retiene el estado sin confirmar.
+	if not _autosave.is_started():
+		var replies := []
+		for order in _orders:
+			var user: Dictionary = _users[order.peer]
+			user.queued -= 1
+			var result: Dictionary = _game.operation(user.id,order.request)
+			replies.append([order.peer,result])
+		_orders.clear()
+		if not replies.is_empty() or _tick % 240 == 0:
+			_schedule_save(replies)
+			if storage_failed:
+				return
 	if _tick % 2 or _users.is_empty():
+		return
+	if not _outbox.is_empty():
+		_frame_due = true
+		return
+	_broadcast()
+
+
+func _broadcast() -> void:
+	if _users.is_empty():
 		return
 	var state: Dictionary = _game.snapshot()
 	var common := _public_view(state)
@@ -444,7 +484,13 @@ func _send_frame(peer: int, owner: int, shared: PackedByteArray, personal: Packe
 
 
 func _read_frame(data: PackedByteArray) -> void:
+	if data[0] == UNAVAILABLE:
+		_error("Guardado no disponible. El servidor ha detenido la partida.")
+		return
 	if data[0] == REJECT:
+		if data.size()==2 and data[1]==2:
+			_error("El servidor no admite más personajes nuevos.")
+			return
 		_error("Sesión incompatible. Revisa versión, catálogo, modo y mundo." if data.size() > 1 else "Este personaje ya está conectado al servidor.")
 		return
 	if data[0] != FRAME or data.size() <= 15 or data.size()>CHUNK+15:

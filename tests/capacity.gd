@@ -77,8 +77,8 @@ func _test():
 	print("Sesiones simultáneas ",seen.size()," de 16. Estados recibidos ",frames,". Errores ",failures)
 	for c in clients:c.leave()
 	server.leave()
-	for i in 16:DirAccess.remove_absolute(server.save_dir.path_join(str(i).sha256_text().sha256_text()+".dat"))
-	DirAccess.remove_absolute(server.save_dir.path_join("mapa.dat"))
+	for name in DirAccess.get_files_at(server.save_dir):
+		DirAccess.remove_absolute(server.save_dir.path_join(name))
 	DirAccess.remove_absolute(server.save_dir)
 	quit(0 if failures.is_empty() and seen.size()==16 and server.samples[0].size() > 0 and frames>200 else 1)
 

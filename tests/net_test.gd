@@ -211,6 +211,26 @@ func _exercise() -> void:
 		return
 	hint_a.free()
 	hint_b.free()
+	server._game._items.clear()
+	for rounds in [4,0]:
+		var gun = {"x":first.x,"y":first.y,"type":"rifle","gun":{"mag":rounds,"reserve":0},
+			"ready":0.0,"expires":server._game._clock + 20.0}
+		server._game._identify(gun)
+		server._game._items.append(gun)
+	if not await _until(func(): return state.all(func(s): return s.loot.size() == 2), "Dos fusiles superpuestos en ambos clientes"):
+		return
+	var ids = state[0].loot.map(func(it):return it.item_id)
+	ids.sort()
+	if ids[0] == ids[1] or state[1].loot.any(func(it):return it.item_id not in ids or it.has("gun")):
+		_error("Identificadores o privacidad de fusiles")
+		return
+	a.send_input({"action":"loot"})
+	if not await _until(func(): return state.all(func(s): return s.loot.size()==1 and s.loot[0].item_id==ids[1]), "Solo queda el segundo ID en ambos clientes"):
+		return
+	print("RED ",ids," -> ",state[1].loot[0].item_id)
+	a.send_input({"action":"1"})
+	if not await _until(func(): return state[0].self.weapon == "pistol", "Volver al arma inicial"):
+		return
 	server._game._items=old_items
 	first.hp = 95
 	a.send_input({"action":"med"})

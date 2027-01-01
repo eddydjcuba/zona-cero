@@ -8,6 +8,11 @@ const sites := [
 ]
 var obstacles: Array = []
 var loot: Array = []
+# Clave del asentamiento independiente del texto y del orden de las filas.
+const SITE_KEYS = {Vector2i(64,64):"paso", Vector2i(22,22):"aserradero",
+	Vector2i(66,19):"clinica", Vector2i(108,22):"arsenal", Vector2i(21,66):"deposito",
+	Vector2i(106,63):"estacion", Vector2i(25,106):"refugio", Vector2i(64,108):"antena",
+	Vector2i(107,107):"cantera"}
 var spawns: Array = []
 var houses: Array = []
 
@@ -20,6 +25,7 @@ func _init():
 		var s = sites[i]
 		var x = s[0]
 		var y = s[1]
+		var site = SITE_KEYS[Vector2i(x,y)]
 		_house(x-6,y-6,i)
 		_add(x+5,y-6,2.1,4.3,"car")
 		_add(x-6,y+4,2.2,1.4,"crate")
@@ -27,43 +33,43 @@ func _init():
 		_add(x+9,y+5,1.25,1.25,"barrel")
 		_add(x-11,y-1,0.5,4,"fence")
 		_add(x-8,y+8,5.5,0.5,"fence")
-		_item(x-6,y-6,["water","shotgun","med","rifle","armor","med","food","rifle","shotgun"][i])
-		_item(x-8,y-5,"med" if i==2 else "ammo")
-		_item(x+3,y-5,"food" if i%2 else "water")
-		_item(x-4,y+4,"armor" if i%2 else "med")
-		_item(x+6,y+4,"rifle" if i%3==0 else "shotgun")
-		_item(x+9,y+2,"ammo")
-		_item(x-2,y+1,"food")
+		_item(site + "-house", x-6,y-6,["water","shotgun","med","rifle","armor","med","food","rifle","shotgun"][i])
+		_item(site + "-shelf", x-8,y-5,"med" if i==2 else "ammo")
+		_item(site + "-car", x+3,y-5,"food" if i%2 else "water")
+		_item(site + "-crate", x-4,y+4,"armor" if i%2 else "med")
+		_item(site + "-barrier", x+6,y+4,"rifle" if i%3==0 else "shotgun")
+		_item(site + "-barrel", x+9,y+2,"ammo")
+		_item(site + "-yard", x-2,y+1,"food")
 		# Each settlement has different firing lanes and resources.
 		match i:
 			1:
 				for n in 3:_add(x+2+n*2.4,y+9,2.2,1.4,"crate")
-				_item(x+4,y+10,"food")
+				_item(site + "-pantry", x+4,y+10,"food")
 			2:
 				_add(x+9,y-6,2.1,4.3,"car")
-				_item(x+7,y-8,"med")
-				_item(x+9,y-2,"med")
+				_item(site + "-aid", x+7,y-8,"med")
+				_item(site + "-aid2", x+9,y-2,"med")
 			3:
 				for n in 3:_add(x+3+n*2.4,y-10,2.2,1.4,"crate")
 				_add(x-5,y+8,5.5,.55,"barrier")
-				_item(x+4,y-8,"armor")
-				_item(x-6,y+7,"ammo")
+				_item(site + "-vest", x+4,y-8,"armor")
+				_item(site + "-fence", x-6,y+7,"ammo")
 			4,5:
 				for n in 3:_add(x-10+n*1.55,y+6,1.25,1.25,"barrel")
-				_item(x-9,y+5,"water")
+				_item(site + "-well", x-9,y+5,"water")
 				_add(x+10,y-6,2.1,4.3,"car")
 			6:
 				_add(x-4,y+9,2.2,1.4,"crate")
-				_item(x-2,y+9,"food")
-				_item(x-2,y+8,"water")
+				_item(site + "-camp", x-2,y+9,"food")
+				_item(site + "-tank", x-2,y+8,"water")
 			7:
 				_add(x+7,y-9,1.6,1.6,"tower")
-				_item(x+8,y-8,"armor")
+				_item(site + "-tower", x+8,y-8,"armor")
 			8:
 				for n in 4:_add(x-9+n*2.4,y+9,1.9,1.55,"rock")
-				_item(x-6,y+7,"rifle")
-	_item(63.75,65.48,"rifle")
-	_item(68,62,"shotgun")
+				_item(site + "-rock", x-6,y+7,"rifle")
+	_item("start-west", 63.75,65.48,"rifle")
+	_item("start-east", 68,62,"shotgun")
 	for i in 295:
 		var x := rng.randf_range(1,127)
 		var y := rng.randf_range(1,127)
@@ -78,13 +84,13 @@ func _init():
 		if ok:
 			if i%5==0: _add(x,y,1.9,1.55,"rock")
 			else: _add(x,y,0.65,0.65,"pine")
-			if i%11==0: _item(x+1.1,y,["food","ammo","water"][i%3])
+			if i%11==0: _item("forest-%d" % i, x+1.1,y,["food","ammo","water"][i%3])
 
 func _add(x,y,w,h,type):
 	obstacles.append({"x":float(x),"y":float(y),"w":float(w),"h":float(h),"type":type})
 
-func _item(x,y,type):
-	loot.append({"x":float(x),"y":float(y),"type":type})
+func _item(key,x,y,type):
+	loot.append({"spawn_id":key,"def_id":type,"x":float(x),"y":float(y),"type":type})
 
 func _house(x,y,i):
 	houses.append({"x":x,"y":y,"index":i})

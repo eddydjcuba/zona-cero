@@ -110,6 +110,42 @@ func run():
 		check(arena.supplies.size()==1 and arena.supplies.values()[0].get_node("Acento").visible,"Selección desde dentro")
 		sim._loot(p)
 		check(p.water==water+2,"Recoger desde dentro")
+		sim._items.clear()
+		p.x = 63.0
+		p.y = 65.0
+		sim._equip(p,"rifle")
+		for rounds in [4,0]:
+			p.guns.rifle = {"mag":rounds,"reserve":0}
+			sim._drop(p,"rifle",Vector2(1.2,0))
+		app.hud.toast=""
+		var pair = sim.snapshot()
+		app._receive(pair,app.id)
+		arena.zoom=7.
+		arena.smooth_zoom=7.
+		for i in 6:
+			app._process(1./30.)
+			await process_frame
+		if not folder.is_empty() and DisplayServer.get_name()!="headless":
+			await RenderingServer.frame_post_draw
+			check(root.get_texture().get_image().save_png(folder.path_join("Par"+profile+".png"))==OK,"Captura de fusiles")
+		arena.sync_items(pair,p)
+		await process_frame
+		var ids = arena.supplies.keys()
+		ids.sort()
+		print("Fusiles ",ids)
+		check(ids.size()==2 and arena.supplies[ids[0]].get_node("Acento").visible,"Dos nodos, menor ID elegido")
+		check(is_equal_approx(floor_y(arena.supplies[ids[0]]),arena.supply_bounds.rifle.size.y),"Estuche superior apoyado")
+		arena.sync_items(pair,far)
+		await process_frame
+		pair.loot.reverse()
+		arena.sync_items(pair,p)
+		check(arena.supplies.has_all(ids) and arena.supplies.size()==2,"Mismos IDs tras volver")
+		pair.loot = pair.loot.filter(func(it):return it.item_id == ids[1])
+		arena.sync_items(pair,p)
+		check(arena.supplies.keys()==[ids[1]],"Retirar solo un nodo")
+		pair.loot[0].x += 0.5
+		arena.sync_items(pair,p)
+		check(is_equal_approx(arena.supplies[ids[1]].position.x,64.7),"Traslado sin cuadro intermedio")
 	app.sound.shutdown()
-	print("ZC-03 ",profile," pruebas ",checks," errores ",errors)
+	print("ZC-05 ",profile," pruebas ",checks," errores ",errors)
 	quit(int(errors>0))

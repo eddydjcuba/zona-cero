@@ -79,7 +79,7 @@ func _process(_delta: float):
 func refresh(player: Dictionary, state: Dictionary):
 	_update_trends(player)
 	_p = player
-	_roster = state.get("players", [])
+	_roster = state.get("roster", state.get("players", []))
 	_pickup = ""
 	_pickup_note = ""
 	if _p.get("alive",false) and _p.has_all(Sim.PUBLIC):
@@ -122,7 +122,7 @@ func _toast_hint():
 	_center(origin+Vector2(width*0.5,25),toast,20)
 
 func _scoreboard():
-	var roster = _roster.filter(func(q): return not q.bot)
+	var roster = _roster.filter(func(q): return not q.get("bot", false))
 	var base=Vector2(size.x*.5-244,148)
 	_cut(base,488,80+roster.size()*28,Color("0d1413f2"))
 	_text(base+Vector2(22,37),"SUPERVIVIENTES    %d / 16"%roster.size(),24,ORANGE,HEAD)

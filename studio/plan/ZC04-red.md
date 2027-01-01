@@ -1,0 +1,38 @@
+# ZC-04 · Pruebas de trabajo sobre 27dc25b
+
+Windows x64, Godot 4.6.3 estable, LAN de confianza. Ejecutar con
+`godot --headless --path . --script res://tests/net_test.gd` y repetir con
+`capacity.gd` y `sim_test.gd` en la misma carpeta.
+
+El tipo 5 exige protocolo 2, catálogo 1, survival y arena antes del token.
+El tipo 1 anterior se rechaza. El host antiguo ignora el tipo nuevo.
+El token y su almacenamiento siguen iguales. No hay migración ni cifrado nuevo.
+
+| Receptor | Campos |
+| --- | --- |
+| Propietario | Fila propia de Sim.PUBLIC, mag, reserve y mensajes propios |
+| Terceros | id, name, bot, infected, x, y, angle, alive, weapon, reload, stance y armor reducido a presencia |
+| Marcador | id, name, alive y kills de humanos |
+| Sucesos | Uso sin cantidades, bajas y trayectorias. Solo el tirador recibe el ID de impacto. Los demás reciben true o null. |
+| Mundo | Loot disponible. La relevancia por visión y distancia queda pendiente en M05 y ZC-37. |
+
+ENet local con pares independientes dentro de un proceso. Pasaron rechazo antiguo y cuatro incompatibilidades sin crear ficha ni archivo, continuidad, identidad repetida, descarte de fragmento incompleto y recuperación. Dos personajes con una unidad de agua cada uno disputaron otra y conservaron tres en total al repetir y reiniciar. Una medicina pasó de 1 a 0, recuperó 5 puntos y el observador recibió el uso sin el mensaje. El disparo dejó 74 de salud en servidor y víctima y 11 cartuchos en el tirador. Pasaron reinicio, baja y reaparición. Simulación con 55 comprobaciones sin fallos.
+
+## Carga local
+
+16 clientes moviéndose y disparando. Cada celda indica p50 / p95 / p99 / máximo.
+Se cuenta la carga entregada a ENet con cabecera de aplicación, sin transporte.
+La referencia comprime una vez el estado completo del mismo paso y calcula 16 copias.
+El cronómetro de avance incluye simulación y envíos, excluye el cálculo de referencia.
+
+| Medida | 3511 ms, 49 muestras, 711 estados | 3531 ms, 50 muestras, 693 estados |
+| --- | --- | --- |
+| Paso con envío en µs | 8794 / 14892 / 17088 / 17088 | 10341 / 22500 / 36750 / 36750 |
+| Bytes comunes de referencia | 49216 / 50416 / 50576 / 50576 | 49888 / 50784 / 50944 / 50944 |
+| Bytes personalizados | 46765 / 47818 / 47988 / 47988 | 47287 / 48029 / 48110 / 48110 |
+| Fragmentos antes y después | 48 / 48 / 48 / 48 | 48 / 48 / 48 / 48 |
+| Memoria estática del proceso en bytes | 24684157 / 24688085 / 24689301 / 24689301 | 24685397 / 24689093 / 24691853 / 24691853 |
+
+Un máximo superó 33,33 ms. Estas muestras cortas no acreditan rendimiento sostenido.
+Pendientes la comprobación visual de la cura en dos ventanas y la revisión integrada.
+Tras fijar el plazo de desconexión, pasó el reintento rechazado en el mismo canal. Repetición de 3570 ms con 16 clientes, 766 estados y 50 muestras. Paso en µs 8279 / 11610 / 15413 / 15413. Bytes comunes 49392 / 49952 / 50080 / 50080 y personalizados 47118 / 47576 / 47597 / 47597. Siempre 48 fragmentos. Memoria en bytes 24688245 / 24691973 / 24693453 / 24693453.

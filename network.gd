@@ -8,7 +8,10 @@ const Sim = preload("res://sim.gd")
 const STEP := 1.0 / 30.0
 const TIMEOUT_MS := 8500
 const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn", "crouch"]
-enum { LOGIN = 1, CONTROL, FRAME, REJECT }
+enum { LEGACY_LOGIN = 1, CONTROL, FRAME, REJECT, LOGIN }
+# El tipo nuevo evita que un host antiguo trate la cabecera como identidad.
+const SESSION := "2|1|survival|arena|" # protocolo, catálogo, modo, mundo
+const VISIBLE := ["id","name","bot","infected","x","y","angle","alive","weapon","reload","stance"]
 var save_dir := "user://jugadores"
 var _peer: ENetMultiplayerPeer
 var _game
@@ -62,6 +65,7 @@ func join_server(address: String, nickname: String, token: String, port: int = 2
 	_partial_tick = -1
 	_parts.clear()
 	_login = PackedByteArray([LOGIN])
+	_login.append_array(SESSION.to_ascii_buffer())
 	_login.append_array(token.hex_decode())
 	_login.append_array(nickname.left(18).to_utf8_buffer())
 	_deadline = Time.get_ticks_msec() + TIMEOUT_MS
@@ -116,7 +120,7 @@ func _physics_process(delta: float) -> void:
 	_peer.poll()
 	if _game:
 		for id in _pending.keys():
-			if Time.get_ticks_msec() > _pending[id]:
+			if Time.get_ticks_msec() > absi(_pending[id]):
 				_peer.disconnect_peer(id, true)
 				_pending.erase(id)
 	else:
@@ -162,7 +166,13 @@ func send_input(data: Dictionary) -> void:
 
 
 func _command(sender: int, packet: PackedByteArray) -> void:
-	if packet[0] == LOGIN and _pending.has(sender) and packet.size() >= 33 and packet.size() <= 105:
+	if packet[0] in [LOGIN, LEGACY_LOGIN] and _pending.get(sender, 0) > 0:
+		var header := SESSION.to_ascii_buffer()
+		if packet[0] != LOGIN or packet.size() < 33 + header.size() or packet.size() > 105 + header.size() or packet.slice(1, 1 + header.size()) != header:
+			_send(sender, PackedByteArray([REJECT, 1]), true)
+			# Plazo negativo fijo hasta desconectar. Solo se admite otra conexión.
+			_pending[sender] = -(Time.get_ticks_msec() + 2000)
+			return
 		_register(sender, packet)
 		return
 	if not _users.has(sender) or packet[0] != CONTROL or packet.size() != 16 or packet[1] >= ACTIONS.size():
@@ -183,13 +193,14 @@ func _command(sender: int, packet: PackedByteArray) -> void:
 
 
 func _register(sender: int, packet: PackedByteArray) -> void:
-	var key := packet.slice(1, 33).hex_encode().sha256_text()
+	var start := 1 + SESSION.length()
+	var key := packet.slice(start, start + 32).hex_encode().sha256_text()
 	for user in _users.values():
 		if user.key == key:
 			_send(sender, PackedByteArray([REJECT]), true)
-			_pending[sender] = Time.get_ticks_msec() + 2000
+			_pending[sender] = -(Time.get_ticks_msec() + 2000)
 			return
-	var nickname := packet.slice(33).get_string_from_utf8().strip_escapes().strip_edges().left(18)
+	var nickname := packet.slice(start + 32).get_string_from_utf8().strip_escapes().strip_edges().left(18)
 	var id: int = _game.add("Superviviente" if nickname.is_empty() else nickname)
 	var path := save_dir.path_join(key + ".dat")
 	if FileAccess.file_exists(path):
@@ -233,9 +244,50 @@ func _advance() -> void:
 		flush()
 	if _tick % 2 or _users.is_empty():
 		return
-	# Una compresión por paso compartida por todos los jugadores. Las pérdidas
-	# de paquetes se recuperan con el siguiente estado completo a 15 Hz.
-	var raw := var_to_bytes(_game.snapshot())
+	var state: Dictionary = _game.snapshot()
+	var common := _public_view(state)
+	for peer in _users:
+		var owner: int = _users[peer].id
+		_send_frame(peer, owner, _personal_view(state, common, owner))
+
+
+func _public_view(state: Dictionary) -> Dictionary:
+	var common := {"players":[], "roster":[], "loot":state.loot}
+	for p in state.players:
+		var row := {"armor":int(p.armor > 0)}
+		for field in VISIBLE:
+			row[field] = p[field]
+		common.players.append(row)
+		if not p.bot:
+			common.roster.append({"id":p.id, "name":p.name, "alive":p.alive, "kills":p.kills})
+	return common
+
+
+func _personal_view(state: Dictionary, common: Dictionary, owner: int) -> Dictionary:
+	var view := common.duplicate()
+	view.players = common.players.duplicate()
+	for i in state.players.size():
+		if state.players[i].id == owner:
+			view.players[i] = state.players[i]
+			break
+	view.events = []
+	for event in state.events:
+		match event.type:
+			"message":
+				if event.id == owner:
+					view.events.append(event)
+			"shot":
+				var shot: Dictionary = event.duplicate()
+				if shot.id != owner:
+					shot.hit = true if event.hit != null else null
+				view.events.append(shot)
+			"use", "kill":
+				view.events.append(event)
+	return view
+
+
+func _send_frame(peer: int, owner: int, view: Dictionary) -> void:
+	var raw := var_to_bytes(view)
 	var compressed = raw.compress(FileAccess.COMPRESSION_ZSTD)
 	var total = ceili(float(compressed.size()) / CHUNK)
 	for part in total:
@@ -246,14 +298,13 @@ func _advance() -> void:
 		packet[13] = part
 		packet[14] = total
 		packet.append_array(compressed.slice(part*CHUNK,(part+1)*CHUNK))
-		for id in _users:
-			packet.encode_u32(9, _users[id].id)
-			_send(id, packet, false)
+		packet.encode_u32(9, owner)
+		_send(peer, packet, false)
 
 
 func _read_frame(data: PackedByteArray) -> void:
 	if data[0] == REJECT:
-		_error("Este personaje ya está conectado al servidor.")
+		_error("Sesión incompatible. Revisa versión, catálogo, modo y mundo." if data.size() > 1 else "Este personaje ya está conectado al servidor.")
 		return
 	if data[0] != FRAME or data.size() <= 15 or data.size()>CHUNK+15:
 		return

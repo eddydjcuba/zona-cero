@@ -17,6 +17,8 @@ Un survival PvP isométrico original. Quieres llegar con vida a la siguiente dec
 
 ## Qué existe y qué falta
 
+[Auditoría de bases y prioridades gráficas](AUDITORIA.md) · La tabla siguiente describe la alfa inicial. Para la situación actual consultar las actas de la cola.
+
 Punto de partida auditado en [a6c36de](https://github.com/eddydjcuba/zona-cero/tree/a6c36de) · [proyecto](../PROJECT.md) · [pruebas base](PRUEBAS.md#referencia). Esta cola especifica trabajo futuro. Ningún sistema se considera entregado por aparecer en una ficha.
 
 | Área | Alfa 1.5 observada en código | Diferencia que hay que cerrar |

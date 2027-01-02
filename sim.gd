@@ -3,6 +3,7 @@ extends RefCounted
 # Only the host advances the match. Human input contains intentions, never state.
 const World = preload("res://world.gd")
 const Loot = preload("res://loot_selector.gd")
+const Inventory = preload("res://inventory.gd")
 const Catalog = preload("res://item_catalog.gd")
 const ItemText = preload("res://item_text_es.gd")
 const reach = Loot.REACH
@@ -11,7 +12,7 @@ const REFILL_SECONDS = 45.0
 const DROP_SECONDS = 40.0
 const RESERVE_LIMIT = 9999
 const OP_HISTORY := 32
-const DISCRETE := ["loot","reload","med","food","water","1","2","respawn","crouch"]
+const DISCRETE := ["loot","reload","med","food","water","1","2","respawn","crouch","unload"]
 const weapons = Catalog.WEAPONS
 const LABELS = ItemText.NAMES
 const CONSUMABLES = Catalog.CONSUMABLES
@@ -167,6 +168,7 @@ func _spawn(p, first: bool):
 	}, true)
 	if p.bot and not p.infected and _rng.randf() < 0.5:
 		_equip(p, "rifle" if _rng.randf() < 0.5 else "shotgun")
+	Inventory.migrate(p)
 
 
 func _number(value) -> float:
@@ -335,6 +337,7 @@ func _drop(p, kind: String, offset: Vector2):
 		it.gun = p.guns[kind].duplicate()
 	var origin = _take_origin(p,kind)
 	if not origin.is_empty():
+		origin.erase("slot")
 		it.merge(origin)
 		it.rev = origin.get("rev",1) + 1
 	_identify(it)
@@ -353,6 +356,9 @@ func _loot(p):
 # Una negativa no consume el punto ni produce un aviso positivo.
 func _collect(p, chosen: Dictionary) -> String:
 	var kind = chosen.type
+	var denied := Inventory.pickup_reason(Inventory.view(p),chosen)
+	if not denied.is_empty():
+		return denied
 	match kind:
 		"ammo":
 			if p.guns.values().all(func(gun): return gun.reserve >= RESERVE_LIMIT):
@@ -362,6 +368,8 @@ func _collect(p, chosen: Dictionary) -> String:
 		"armor":
 			if p.armor >= chosen.get("armor",100):
 				return "Tu chaleco está en igual o mejor estado"
+			if p.armor>0:
+				_drop(p,"armor",Vector2.ZERO)
 			p.armor = chosen.get("armor",100)
 			_remember(p, chosen)
 		"rifle", "shotgun":
@@ -380,10 +388,12 @@ func _collect(p, chosen: Dictionary) -> String:
 				if chosen.has("gun"):
 					p.guns[kind] = chosen.gun.duplicate()
 		_:
-			if p[kind] >= Catalog.definition(kind).max_stack:
-				return "Inventario lleno"
-			p[kind] += 1
-			_remember(p, chosen)
+			_identify(chosen)
+			var reason := Inventory.add(p,chosen)
+			if not reason.is_empty():
+				return reason
+	if kind not in CONSUMABLES:
+		p.bag_rev+=1
 	if chosen.has("expires"):
 		_items.erase(chosen)
 	else:
@@ -414,6 +424,17 @@ func _perform(p, action):
 
 func _apply_action(p, action) -> String:
 	match action:
+		"unload":
+			if not Inventory.view(p).overloaded:
+				return "No hay excedente"
+			for kind in ["water","med","food"]:
+				if p[kind]>0:
+					_drop(p,kind,Vector2.ZERO)
+					Inventory.recount(p)
+					p.bag_rev+=1
+					_message(p,"Has dejado " + LABELS[kind].to_lower())
+					return ""
+			return "No hay consumibles que soltar"
 		"crouch":
 			p.stance = "standing" if p.stance == "crouched" else "crouched"
 		"reload":
@@ -429,6 +450,7 @@ func _apply_action(p, action) -> String:
 			elif next != p.weapon:
 				p.reload = 0.0
 				p.weapon = next
+				p.bag_rev+=1
 		"water", "med", "food":
 			if p.use_delay > 0:
 				return "Espera antes de usar otro objeto"
@@ -440,8 +462,9 @@ func _apply_action(p, action) -> String:
 			else:
 				var amount = minf(CONSUMABLES[action][1], 100 - p[stat])
 				p[stat] += amount
-				p[action] -= 1
 				_take_origin(p,action)
+				Inventory.recount(p)
+				p.bag_rev+=1
 				p.use_delay = 1.5
 				_emit("use", {"id":p.id, "action":action})
 				_message(p, LABELS[action] + " +" + str(roundi(amount)))
@@ -479,11 +502,14 @@ func _die(p, killer = null):
 			count += 1
 		p[kind] = 0
 	p.carried.clear()
+	p.bag_rev+=1
 
 
 func _damage(victim, attacker, power: int):
 	var blocked = mini(victim.armor, floori(power * 0.55))
 	victim.armor -= blocked
+	if blocked>0:
+		victim.bag_rev+=1
 	if victim.armor == 0:
 		victim.carried.erase("armor")
 	victim.hp -= power - blocked
@@ -508,6 +534,7 @@ func _fire(p):
 	p.shield = 0.0
 	p.cooldown = w.delay
 	gun.mag -= 1
+	p.bag_rev+=1
 	var origin = _pos(p)
 	var direction = Vector2.from_angle(p.angle)
 	var limit = _trace(origin, direction, w.range)
@@ -654,6 +681,7 @@ func step(dt: float):
 				var gun = p.guns[p.weapon]
 				var amount = mini(weapons[p.weapon].capacity - gun.mag, gun.reserve)
 				gun.mag += amount
+				p.bag_rev+=1
 				gun.reserve -= amount
 		var intent = _ai(p) if p.bot else p.intent
 		if intent.get("expires",INF) < _clock:
@@ -681,6 +709,7 @@ func snapshot() -> Dictionary:
 		if not p.bot:
 			row.life_id = p.life_id
 			row.last_op = p.last_op
+			row.inventory = Inventory.view(p)
 		for field in PUBLIC:
 			row[field] = p[field]
 		state.players.append(row)
@@ -688,7 +717,7 @@ func snapshot() -> Dictionary:
 		if it.ready <= _clock:
 			_identify(it)
 			state.loot.append({"x":it.x, "y":it.y, "type":it.type, "def_id":it.def_id,
-				"spawn_id":it.spawn_id, "item_id":it.item_id, "rev":it.rev})
+				"spawn_id":it.spawn_id, "item_id":it.item_id, "rev":it.rev,"condition":it.get("condition",100)})
 	return state
 
 
@@ -838,6 +867,11 @@ func _read_world(data: Dictionary, native: bool, points: Dictionary) -> bool:
 			expected += 3 + int(it.has("rev"))
 			if native and not it.has("rev"):
 				return false
+		if it.has("condition"):
+			if legacy or it.type not in CONSUMABLES or not it.condition is int or it.condition<0 or it.condition>100:
+				return false
+			drop.condition = it.condition
+			expected+=1
 		if it.size() != expected:
 			return false
 		if not legacy:
@@ -884,6 +918,7 @@ func save_character(id: int) -> Dictionary:
 		for field in SAVE:
 			data[field] = p[field]
 		data.stance = p.stance
+		data.bag_rev = p.bag_rev
 		data.carried = p.carried
 		data.life_id = p.life_id
 		data.last_op = p.last_op
@@ -925,10 +960,11 @@ func _valid_history(data: Dictionary) -> bool:
 func _valid_character(data: Dictionary, native: bool) -> bool:
 	if not data.has_all(SAVE):
 		return false
-	var extra := 0
+	var has_bag := data.has("bag_rev")
+	var extra := int(has_bag)
 	for key in ["stance","carried","life_id","last_op","operations"]:
 		extra += int(data.has(key))
-	if data.size() != SAVE.size() + extra or (native and extra != 5):
+	if data.size() != SAVE.size() + extra or (native and extra != 5+int(has_bag)):
 		return false
 	for field in ["x","y","angle","hp","hunger","thirst","stamina","time","reload","shield","cooldown","use_delay"]:
 		if not data[field] is float or not is_finite(data[field]):
@@ -958,7 +994,8 @@ func _valid_character(data: Dictionary, native: bool) -> bool:
 		return false
 	for kind in CONSUMABLES:
 		var amount = data[kind]
-		if not amount is int or amount < 0 or amount > Catalog.definition(kind).max_stack or (not data.alive and amount):
+		var ceiling = Inventory.MAX_UNITS if has_bag else Catalog.definition(kind).max_stack
+		if not amount is int or amount < 0 or amount > ceiling or (not data.alive and amount):
 			return false
 	if not data.guns is Dictionary or data.guns.size() != 1 + int(data.primary != null):
 		return false
@@ -979,8 +1016,11 @@ func _valid_character(data: Dictionary, native: bool) -> bool:
 		for origin in carried[kind]:
 			if not _identity_ok(origin,kind,used):
 				return false
-			if (native and not origin.has("rev")) or origin.size() != 3 + int(origin.has("rev")):
+			var count = 3 + int(origin.has("rev")) + (2 if has_bag and kind in CONSUMABLES else 0)
+			if ((native or has_bag) and not origin.has("rev")) or origin.size() != count:
 				return false
+	if has_bag and not Inventory.valid(data):
+		return false
 	return _valid_history(data)
 
 
@@ -1001,6 +1041,10 @@ func load_character(id: int, data: Dictionary) -> bool:
 		p[field] = data[field]
 	p.stance = data.get("stance","standing")
 	p.guns = data.guns.duplicate(true)
+	if data.has("bag_rev"):
+		p.bag_rev = data.bag_rev
+	else:
+		Inventory.migrate(p)
 	p.tap = false
 	p.intent = {}
 	p.action = ""

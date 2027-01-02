@@ -1,5 +1,5 @@
 extends RefCounted
-## Stable, server-safe item rules. Weight and slots are descriptive until M03.
+## Stable, server-safe item rules. Masa en gramos. Una casilla por pila o pieza de equipo.
 
 const GROUND_ORDER = ["med", "rifle", "shotgun", "ammo", "water", "armor", "food"]
 const DEFINITIONS = [

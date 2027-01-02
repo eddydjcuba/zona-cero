@@ -102,6 +102,7 @@ func exercise():
 		for actor in actors:
 			actor.water=1
 			actor.carried.clear()
+			game.Inventory.migrate(actor)
 		game._events.clear()
 		if not neighbor.is_empty():
 			game._items.erase(neighbor)

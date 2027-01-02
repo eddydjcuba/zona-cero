@@ -42,7 +42,8 @@ func _selection():
 		game._items=order.duplicate(true)
 		_check(Loot.choose(Vector2(50,50),game._items,game._clock,game._loot_walls).type=="water",
 			"empate X ascendente en ambos órdenes")
-		p.water=1
+		p.carried.water.resize(1)
+		Sim.Inventory.recount(p)
 		game._loot(p)
 		_check(p.water==2,"E recoge agua en empate")
 		# Static supplies remain in the world until their refill timer expires.
@@ -75,11 +76,15 @@ func _selection():
 	_check(Loot.choose(Vector2(50,50),game._items,0.0,game._loot_walls).is_empty(),
 		"punto vacío sin sugerencia")
 	game._items=[{"x":51.0,"y":50.0,"type":"food","ready":0.0}]
-	p.food=5
+	# Una pila llena ya no agota toda la bolsa. Llenar los huecos restantes.
+	p.food=20
+	p.carried.erase("food")
+	Sim.Inventory.migrate(p)
 	game._loot(p)
-	_check(p.food==5 and game.snapshot().loot.size()==1 and game.snapshot().events.back().text=="Inventario lleno",
+	_check(p.food==20 and game.snapshot().loot.size()==1 and game.snapshot().events.back().text=="Inventario lleno",
 		"inventario lleno rechaza sin consumir")
-	p.food=0
+	p.carried.erase("food")
+	Sim.Inventory.recount(p)
 	game._loot(p)
 	game._loot(p)
 	_check(p.food==1 and game.snapshot().events.back().text=="Sin suministros al alcance",
@@ -232,6 +237,7 @@ func _world_loot():
 	for row in ground:
 		row.erase("item_id")
 		row.erase("rev")
+		row.erase("condition")
 	_check(ground == h.world.loot, "caducidad de último intercambio")
 	scavenger.med = 0
 	scavenger.water = 0

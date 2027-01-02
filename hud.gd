@@ -4,6 +4,7 @@ extends Control
 const Sim = preload("res://sim.gd")
 const Loot = preload("res://loot_selector.gd")
 const Catalog = preload("res://item_catalog.gd")
+const Inventory = preload("res://inventory.gd")
 const ItemText = preload("res://item_text_es.gd")
 const ItemArt = preload("res://item_presentation.gd")
 const World = preload("res://world.gd")
@@ -54,6 +55,7 @@ var pickup_target := {}
 var pickup_pending := 0
 var _pickup := ""
 var _pickup_note := ""
+var _load_warning := ""
 var _walls:Array[AABB] = []
 var _trend_actor = null
 var _trend_at := 0.0
@@ -85,13 +87,20 @@ func refresh(player: Dictionary, state: Dictionary):
 	pickup_target = {}
 	_pickup = ""
 	_pickup_note = ""
+	_load_warning = ""
 	if _p.get("alive",false) and _p.has_all(Sim.PUBLIC):
+		var inventory:Dictionary=_p.get("inventory",{})
+		if inventory.get("overloaded",false):
+			_load_warning="SOBRECARGA   %s / %s kg" % [_kg(inventory.mass_g),_kg(inventory.max_mass_g)]
 		_pos=Vector2(_p.x,_p.y)
 		var chosen=Loot.choose(_pos,state.get("loot",[]),0.0,_walls)
 		pickup_target = chosen
 		if not chosen.is_empty():
 			_pickup=ItemText.NAMES.get(chosen.type,"")
-			if chosen.type in Catalog.CONSUMABLES and _p.get(chosen.type,0)>=Catalog.definition(chosen.type).max_stack:
+			if not inventory.is_empty():
+				var reason=Inventory.pickup_reason(inventory,chosen)
+				_pickup_note="MOCHILA LLENA" if reason=="Inventario lleno" else reason.to_upper()
+			elif chosen.type in Catalog.CONSUMABLES and _p.get(chosen.type,0)>=Catalog.definition(chosen.type).max_stack:
 				_pickup_note="MOCHILA LLENA"
 	queue_redraw()
 
@@ -105,20 +114,36 @@ func _draw():
 	_player_panel()
 	_belt()
 	_vitals()
-	if pickup_pending or not _pickup.is_empty():_pickup_hint()
+	if pickup_pending or not _pickup.is_empty() or not _load_warning.is_empty():_pickup_hint()
 	if not toast.is_empty():_toast_hint()
 	if online and Input.is_key_pressed(KEY_TAB):
 		_scoreboard()
 
+func _kg(grams:int)->String:
+	# Un gramo decide la recogida. No redondear dos cargas distintas al mismo límite.
+	return String.num(grams*0.001,3).replace(".",",").rstrip("0").trim_suffix(",")
+
 func _pickup_hint():
-	var label=_pickup_note if not _pickup_note.is_empty() else "RECOGER   "+_pickup.to_upper()
-	if pickup_pending:label="RECOGIENDO…"
-	var width=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+66
+	var key="E"
+	var label="RECOGER   "+_pickup.to_upper()
+	if pickup_pending:
+		key=""
+		label="RECOGIENDO…"
+	elif not _load_warning.is_empty():
+		key="G"
+		label="SOLTAR 1   ·   "+_load_warning
+	elif not _pickup_note.is_empty():
+		key=""
+		label=_pickup_note
+	var width=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+(32 if key.is_empty() else 66)
 	var origin=Vector2((size.x-width)*0.5,size.y-150).round()
 	_cut(origin,width,40,Color("#0d1413ee"))
-	_box(origin+Vector2(7,7),26,26,ORANGE)
-	_text(origin+Vector2(16,27),"E",20,INK)
-	_text(origin+Vector2(44,27),label,19)
+	if key.is_empty():
+		_center(origin+Vector2(width*.5,27),label,19,IVORY if pickup_pending else GOLD)
+	else:
+		_box(origin+Vector2(7,7),26,26,ORANGE)
+		_text(origin+Vector2(16,27),key,20,INK)
+		_text(origin+Vector2(44,27),label,19)
 
 func _toast_hint():
 	var width=FONT.get_string_size(toast,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+32

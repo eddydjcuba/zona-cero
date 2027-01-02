@@ -59,6 +59,7 @@ func _run():
 	player.hp=55.0
 	game._items[0].ready=game._clock+10.0
 	game._drop(player,"rifle",Vector2(1,0))
+	Sim.Inventory.migrate(player)
 	var old_character=game.save_character(player_id)
 	var old_world=game.save_world()
 	var restored=Sim.new(0,0)

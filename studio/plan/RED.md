@@ -6,6 +6,10 @@
 
 En la alfa, `network.gd:serve` crea ENet para 16 clientes y un `Sim`. El cliente envía movimientos y acciones. El servidor avanza a 30 Hz. Cada dos pasos, `_advance` comprime un bloque común y adjunta una extensión privada para cada destinatario. Desde ZC-05 el mapa registra generaciones y los ejemplares conservan identidad. La lista pública sigue incluyendo posiciones fuera de la vista. La identidad local se vincula al servidor. Es una base para una LAN de confianza. El filtro visual de `arena.gd` no impide que los datos ya hayan llegado.
 
+ZC-08 usa protocolo 6, catálogo 1 y corte de datos 2. Actualizar cliente y servidor juntos. Solo el dueño recibe `inventory` con masa, casillas, equipo e identificadores. El servidor resuelve `unload` como operación discreta y calcula los contadores. Cada unidad conserva su origen y revisión. Las unidades sin identidad reciben una derivada de vida, tipo e índice.
+
+Antes de actualizar, detener el servidor y copiar el directorio completo. Abrir una copia con la nueva versión convierte las fichas del formato 1 y protocolo 5 en una generación conjunta, incluso para jugadores desconectados. Para volver, detener el servicio y abrir otra copia intacta con ZC-07. Los cambios posteriores a la copia quedan fuera de esa restauración. No mezclar generaciones ni usar una carpeta migrada con el servidor antiguo.
+
 ZC-07 sustituye las escrituras separadas por una publicación conjunta en `save_store.gd`. El protocolo de red se mantiene en 5. Véase la garantía y la restauración más abajo.
 
 Lo siguiente especifica objetivos de implementación, no API existentes.

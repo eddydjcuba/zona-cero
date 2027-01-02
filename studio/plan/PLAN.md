@@ -82,7 +82,7 @@ Esta tabla en `main` es la única fuente del orden y el estado. Las fichas descr
 | [ZC-05](M02.md#zc-05) | M02 | Identidad del ejemplar y su origen | CERRADO | [Acta](actas/ZC-05.md) |
 | [ZC-06](M02.md#zc-06) | M02 | Recogida dirigida y única bajo disputa | CERRADO | [Acta](actas/ZC-06.md) |
 | [ZC-07](M02.md#zc-07) | M02 | Guardado consistente y recuperación | CERRADO | [Acta](actas/ZC-07.md) |
-| [ZC-08](M03.md#zc-08) | M03 | Bolsa, pilas y carga | LISTO | — |
+| [ZC-08](M03.md#zc-08) | M03 | Bolsa, pilas y carga | EN_CURSO | — |
 | [ZC-09](M03.md#zc-09) | M03 | Panel de inventario jugable | PENDIENTE | — |
 | [ZC-10](M03.md#zc-10) | M03 | Mover, dividir, combinar y soltar | PENDIENTE | — |
 | [ZC-11](M03.md#zc-11) | M03 | Manos, accesos y fatiga | PENDIENTE | — |

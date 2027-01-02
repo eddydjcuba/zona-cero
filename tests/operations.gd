@@ -39,8 +39,8 @@ func _dispute():
 	var b = g._players[g.add("B")]
 	b.x = a.x
 	b.y = a.y
-	g._drop(a,"water",Vector2(0.6,0))
-	g._drop(b,"food",Vector2(0.1,0))
+	g._drop({"x":a.x,"y":a.y,"carried":{}},"water",Vector2(0.6,0))
+	g._drop({"x":b.x,"y":b.y,"carried":{}},"food",Vector2(0.1,0))
 	var ground = g.snapshot().loot
 	var bottle = ground[-2]
 	var adjacent = ground[-1]
@@ -96,7 +96,7 @@ func _rejections():
 	var g = Sim.new(0,0)
 	var a = g._players[g.add("A")]
 	g._items.clear()
-	g._drop(a,"water",Vector2.ZERO)
+	g._drop({"x":a.x,"y":a.y,"carried":{}},"water",Vector2.ZERO)
 	var it = g._items[0]
 	var claim = order(a,1,"loot",it)
 	var bad = claim.duplicate()
@@ -111,9 +111,13 @@ func _rejections():
 	check(not g.operation(a.id,order(a,2,"loot",it)).ok,"Un muro impide recoger")
 	a.x = 58.0
 	it.x = 58.0
-	a.water = 5
-	check(not g.operation(a.id,order(a,3,"loot",it)).ok and a.water == 5 and g._items.size() == 1,"Inventario lleno conserva la botella")
+	a.water = 13
+	a.carried.erase("water")
+	Sim.Inventory.migrate(a)
+	check(not g.operation(a.id,order(a,3,"loot",it)).ok and a.water == 13 and g._items.size() == 1,"Inventario lleno conserva la botella")
 	a.water = 1
+	a.carried.erase("water")
+	Sim.Inventory.migrate(a)
 	it.expires = g._clock
 	check(not g.operation(a.id,order(a,4,"loot",it)).ok and a.water == 1 and g._events.is_empty(),"La caducidad prevalece y los rechazos no emiten éxito")
 

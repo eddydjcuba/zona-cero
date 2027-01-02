@@ -4,6 +4,10 @@
 
 [Reglas para personas e IA](../../CONTRIBUTING.md) · [Mapa](MUNDO.md) · [Interfaz, arte y audio](EXPERIENCIA.md) · [Red y datos](RED.md) · [Pruebas](PRUEBAS.md) · [Rondas](../BATTLE-ROYALE.md)
 
+**Cambio de base aprobado por dirección el 2027-01-02.** Desde ZC-09 trabajar en Bahía del Vigía. Integrar #9 y las aportaciones del panel #10 con los avances de main dentro del punto activo, sin abrir otros IDs. El motivo es evitar versiones divergentes del personaje, inventario y escenario. Conservar la interfaz original, la apariencia adulta y la partida local de Bahía. El entrenamiento pequeño queda como prueba de regresión. Mantener la autoridad y el almacenamiento de servidor verificados hasta migrar el mundo de red con sus propias pruebas. No abrir guardados de arena como si fueran de la isla.
+
+En sustitución del aislamiento de la demo, exigir arranque de Bahía local, prueba de movimiento, controles de inventario, captura del personaje en el panel y repetición de SIM, RED y DATOS además de VISTA y ACCESO de ZC-09. Resolver colisiones de nombres y conservar las evidencias de las dos ramas. La unión no certifica mecánicas posteriores ni amplía por sí sola la capacidad del servidor. Ante regresión volver a la revisión anterior con su copia de datos. Aprobación explícita de la dirección registrada en #29.
+
 **Dirección del mapa.** [Bahía del Vigía](BAHIA-DEL-VIGIA.md) es el destino de 8 × 8 km representado por la imagen facilitada por la dirección. [El registro de arte](BAHIA-ARTE.md) distingue los modelos descargados de los candidatos. La escala actual de 128 × 128 m y las 16 plazas son el punto de partida. Se validará un sector piloto antes de extender el terreno y aumentar la capacidad. Se conservará la opción de evaluar primera persona mediante una prueba específica.
 
 ## Qué juego estamos construyendo

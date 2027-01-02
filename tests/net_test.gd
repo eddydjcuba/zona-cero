@@ -318,6 +318,7 @@ func _exercise() -> void:
 	again.use_delay = 0.0
 	again.hp = 95.0
 	again.med = 1
+	Sim.Inventory.migrate(again)
 	a.send_input({"action":"med"})
 	if not await _until(func(): return again.med == 0 and state[0].self.hp == 100 and state[1].events.any(func(e): return e.type == "use" and e.action == "med" and e.id == again.id), "Cura privada tras reinicio"):
 		return

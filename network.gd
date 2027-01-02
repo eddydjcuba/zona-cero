@@ -20,10 +20,10 @@ var storage_failed := false
 var _halt_until := 0
 const STEP := 1.0 / 30.0
 const TIMEOUT_MS := 8500
-const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn", "crouch"]
+const ACTIONS := ["", "loot", "reload", "med", "food", "water", "1", "2", "respawn", "crouch", "unload"]
 enum { LEGACY_LOGIN = 1, CONTROL, FRAME, REJECT, LOGIN, ORDER, RESULT, UNAVAILABLE }
 # El tipo nuevo evita que un host antiguo trate la cabecera como identidad.
-const SESSION := "5|1|survival|arena|" # protocolo, catálogo, modo, mundo
+const SESSION := "6|1|survival|arena|" # protocolo, catálogo, modo, mundo
 const VISIBLE := ["id","name","bot","infected","x","y","angle","alive","weapon","reload","stance"]
 var save_dir := "user://jugadores"
 var _peer: ENetMultiplayerPeer

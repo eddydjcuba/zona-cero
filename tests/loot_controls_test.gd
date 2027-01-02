@@ -63,7 +63,18 @@ func _run():
 		await physics_frame
 	if not app.me.is_empty():
 		prior=app.me.life_id
-		host._game._die(host._game._players[app.id])
+		var actor=host._game._players[app.id]
+		actor.water=14
+		app.Simulation.Inventory.migrate(actor)
+		while not app.me.inventory.overloaded and Time.get_ticks_msec()<end:
+			await physics_frame
+		_check(app.me.inventory.mass_g==15800,"Excedente recibido del servidor")
+		app._unhandled_input(_key(KEY_G))
+		app._physics_process(1.0/30)
+		while app.me.inventory.overloaded and Time.get_ticks_msec()<end:
+			await physics_frame
+		_check(actor.water==13 and app.me.inventory.mass_g==14800,"G descarga una sola botella en red")
+		host._game._die(actor)
 		while app.me.alive and Time.get_ticks_msec()<end:
 			await physics_frame
 		_check(app.menu.page=="dead","Menú de muerte en red")
@@ -80,5 +91,6 @@ func _run():
 		DirAccess.remove_absolute(folder.path_join(name))
 	DirAccess.remove_absolute(folder)
 	app.sound.shutdown()
+	await create_timer(0.18).timeout
 	print("Controles saqueo: ",checks," comprobaciones, ",failures," fallos.")
 	quit(1 if failures else 0)

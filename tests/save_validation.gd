@@ -193,8 +193,10 @@ func _legacy():
 	v2.drops[0].erase("rev")
 	check(validator.load_world(v2) and validator.save_world().drops[0].rev == 1,"Mapa anterior a las revisiones")
 	var data = players[alice].duplicate(true)
-	for field in ["life_id","operations","last_op","stance"]:
+	for field in ["life_id","operations","last_op","stance","bag_rev"]:
 		data.erase(field)
+	for field in Sim.Inventory.KINDS:
+		data.carried.erase(field)
 	data.carried.rifle[0].erase("rev")
 	var id = validator.add("Anterior")
 	check(validator.load_character(id,data),"Ficha sin vida ni revisión previa")
@@ -208,6 +210,8 @@ func _measure():
 	for i in 16:
 		var sample = players[bob].duplicate(true)
 		sample.life_id = str(i).sha256_text().left(32)
+		sample.carried.clear()
+		Sim.Inventory.migrate(sample)
 		people[str(i).sha256_text()] = sample
 	for count in [0,Sim.OP_HISTORY]:
 		for sample in people.values():

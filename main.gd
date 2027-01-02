@@ -6,7 +6,7 @@ const Menu=preload("res://menu.gd")
 const HUD=preload("res://hud.gd")
 const Sound=preload("res://sound.gd")
 
-const ACTIONS={KEY_E:"loot",KEY_R:"reload",KEY_1:"1",KEY_2:"2",KEY_3:"med",KEY_4:"food",KEY_5:"water",KEY_C:"crouch"}
+const ACTIONS={KEY_E:"loot",KEY_R:"reload",KEY_1:"1",KEY_2:"2",KEY_3:"med",KEY_4:"food",KEY_5:"water",KEY_C:"crouch",KEY_G:"unload"}
 var net=Network.new()
 var config=ConfigFile.new()
 var graphics

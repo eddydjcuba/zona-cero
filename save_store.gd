@@ -2,7 +2,7 @@ extends RefCounted
 ## Un solo escritor por mundo. Cada confirmación es un corte completo.
 ## La marca se publica después de cerrar y releer el contenido desde disco.
 const Sim = preload("res://sim.gd")
-const FORMAT := 1
+const FORMAT := 2
 const CATALOG := 1
 const MAX_BYTES := 128 * 1024 * 1024
 const MAX_CHARACTERS := Sim.MAX_CHARACTERS
@@ -53,12 +53,15 @@ func _valid(cut: Dictionary, number: int) -> bool:
 	for field in ["generation","format","catalog","protocol"]:
 		if not cut.get(field) is int:
 			return _fail("Falta una versión del guardado.")
-	if cut.size()!=8 or cut.format!=FORMAT or cut.generation!=number or cut.catalog!=CATALOG:
+	if cut.size()!=8 or cut.format not in [1,FORMAT] or cut.generation!=number or cut.catalog!=CATALOG:
 		return _fail("Versión o generación de datos incompatible.")
-	if cut.get("protocol") != 5 or cut.get("mode") != "survival" or cut.get("world_id") != "arena":
+	if cut.protocol != (5 if cut.format==1 else 6) or cut.get("mode") != "survival" or cut.get("world_id") != "arena":
 		return _fail("La partida no corresponde a este servidor.")
 	if not cut.get("world") is Dictionary or not cut.get("characters") is Dictionary:
 		return _fail("Faltan componentes del guardado.")
+	for character in cut.characters.values():
+		if not character is Dictionary or character.has("bag_rev")!=(cut.format==FORMAT):
+			return _fail("Versión de inventario incompatible con el corte.")
 	if not validator.validate_cut(cut.world,cut.characters):
 		return _fail("Corte rechazado. " + validator.load_error)
 	return true
@@ -118,6 +121,22 @@ func open(folder: String) -> Dictionary:
 		if not bytes.is_empty() and _read_file(seal,32)==_digest(bytes) and _valid(_decode(bytes),generation):
 			if not _publish(seal,base+".commit"):
 				return {}
+	var cut := read_latest()
+	if cut.is_empty() or cut.format==FORMAT:
+		return cut
+	# Migrar todas las fichas, incluidas las desconectadas, en un solo corte.
+	var migrated := {}
+	for key in cut.characters:
+		var id: int = validator.add("Migración")
+		var loaded: bool = validator.load_character(id,cut.characters[key])
+		if loaded:
+			migrated[key] = validator.save_character(id)
+		validator.remove(id)
+		if not loaded:
+			_fail("No se pudo migrar el inventario.")
+			return {}
+	if not commit(cut.world,migrated):
+		return {}
 	return read_latest()
 
 
@@ -202,7 +221,7 @@ func commit(world: Dictionary, characters: Dictionary) -> bool:
 	var number := generation+1
 	if number>MAX_GENERATION:
 		return _fail("Se agotó la numeración de generaciones.")
-	var cut := {"format":FORMAT,"catalog":CATALOG,"protocol":5,"world_id":"arena","mode":"survival",
+	var cut := {"format":FORMAT,"catalog":CATALOG,"protocol":6,"world_id":"arena","mode":"survival",
 		"generation":number,"world":world,"characters":characters}
 	if not _valid(cut,number):
 		return false

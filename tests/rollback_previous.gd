@@ -80,12 +80,15 @@ static func _check_host(server, base: String) -> bool:
 		if actor.name not in ["A","B"] or found.has(actor.name):
 			return false
 		var record := _reference(base,actor.name)
-		if record.is_empty() or actor.carried != record.carried or actor.operations != record.operations:
+		if record.is_empty() or actor.operations != record.operations:
 			return false
 		var item = WATER if actor.name == "A" else GUN
 		var kind = "water" if actor.name == "A" else "shotgun"
 		var carried = actor.carried.get(kind,[])
-		if carried.size() != 1 or carried[0].item_id != item:
+		var original = record.carried.get(kind,[]).filter(func(unit): return unit.item_id==item)
+		if original.size()!=1 or original[0].item_id!=item:
+			return false
+		if carried.filter(func(unit): return unit.item_id==item and unit.rev==original[0].rev).size()!=1:
 			return false
 		found[actor.name] = item
 	var state = server._game.snapshot()
